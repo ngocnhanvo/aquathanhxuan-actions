@@ -2,8 +2,8 @@
   "project": "aquathanhxuan.com",
   "environment": "production",
   "scope": "anonymous-root-rest-index-only",
-  "measurement": "DIAGNOSE_REST_INDEX_STRUCTURE",
+  "measurement": "BASELINE_WITH_NAMESPACE_MAP",
   "mode": "READ_ONLY",
   "date": "2026-12-04",
-  "attempt": 1
+  "attempt": 2
 }
