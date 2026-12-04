@@ -1,0 +1,6 @@
+{
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "source_sha": "435ab35e7ac51fd11d01f8128f90280584ceb778",
+  "reason": "Render checkout SSR without waiting for CoCart; hydrate authoritative Woo cart client-side and keep submit locked until sync completes."
+}
