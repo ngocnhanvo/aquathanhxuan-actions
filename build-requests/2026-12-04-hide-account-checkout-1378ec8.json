@@ -1,0 +1,6 @@
+{
+  "source_sha": "1378ec8b1ce8aec9d459a9b8b5a0071f22604656",
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "reason": "Hide customer account in header and guest checkout registration/login UI"
+}
