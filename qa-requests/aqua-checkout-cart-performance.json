@@ -4,8 +4,8 @@
   "frontend_host": "aquathanhxuan.io.vn",
   "mode": "NO_ORDERS_DISPOSABLE_CART",
   "source_sha": "c79252f17f2a832164493df82c71555edaa9fb3c",
-  "reason": "AFTER_COCART_PLUGIN_PROFILE_RELEASE: compare GET and sync POST, checkout SSR and native discounts; full disposable cart cleanup",
+  "reason": "Final post-deploy check with callback namespace guard: CoCart GET, sync-coupons-db POST, checkout SSR, MF5 coupon and cleanup",
   "compare_to_run": 47338467389,
-  "attempt": 2,
-  "php_source_sha": "9337a840fe41fca3891ffb97262deb0df52b1df4"
+  "attempt": 3,
+  "php_source_sha": "401cea0ce1527a53fa59c7b3b78ee44b57ecbf5d"
 }
