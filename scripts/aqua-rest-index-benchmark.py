@@ -44,10 +44,11 @@ with tempfile.TemporaryDirectory() as temp:
             raise RuntimeError("REST index response malformed")
         hdr=headers.read_text("utf-8",errors="replace").lower()
         cache_status=next((s.split(":",1)[1].strip() for s in hdr.splitlines() if s.startswith("x-aqua-rest-index-cache:")),None)
+        diagnostic=next((s.split(":",1)[1].strip() for s in hdr.splitlines() if s.startswith("x-aqua-rest-index-diagnostic:")),None)
         normalized=hashlib.sha256(json.dumps(obj,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
         record={"case":label,"status":int(status),"ttfb_ms":round(float(ttfb)*1000),
             "total_ms":round(float(total)*1000),"wire_bytes":int(transport),
-            "body_bytes":dest.stat().st_size,"cache":cache_status,
+            "body_bytes":dest.stat().st_size,"cache":cache_status,"diagnostic":diagnostic,
             "route_count":len(obj["routes"]),"namespace_count":len(obj["namespaces"]),
             "payload_sha256":normalized}
         records.append(record)
