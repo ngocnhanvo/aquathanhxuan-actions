@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "401cea0ce1527a53fa59c7b3b78ee44b57ecbf5d",
+  "reason": "Harden CoCart checkout fast path: keep full plugin bootstrap for update callbacks other than sync-coupons-db; preserve order and variation handlers."
+}
