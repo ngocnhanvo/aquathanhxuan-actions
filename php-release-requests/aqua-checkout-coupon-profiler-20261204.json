@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "49864f887139dc136e8d673ab7f5678d5ea358a8",
+  "reason": "Temporary response-header profiler for sync-coupons-db callback only; no cart/order data logged, no order writes."
+}
