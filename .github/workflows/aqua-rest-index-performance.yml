@@ -1,0 +1,27 @@
+name: Aqua REST root public index performance (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'qa-requests/aqua-rest-index-performance.json'
+permissions:
+  contents: read
+jobs:
+  rest-index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify benchmark syntax
+        run: python3 -m py_compile scripts/aqua-rest-index-benchmark.py
+      - name: Compare anonymous and bypass REST index semantics, timing and routes
+        run: python3 scripts/aqua-rest-index-benchmark.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqua-rest-root-performance
+          path: artifacts/aqua-rest-index/report.json
+          if-no-files-found: warn
+          retention-days: 7
