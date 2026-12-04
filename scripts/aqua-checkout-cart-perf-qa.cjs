@@ -40,6 +40,39 @@ async function benchmarkCheckoutGet(label,path,rounds=3) {
  console.log('AQUA_CHECKOUT_CART_SSR_PROFILE='+JSON.stringify(summary));
  result.checks.push(summary);save();
 }
+async function benchmarkUpstreamCart(label, url, cartKey, rounds=3, method='GET') {
+ const results=[];
+ for(let i=0;i<rounds;i++){
+  const start=performance.now();
+  const options={
+   method, headers:{'Accept':'application/json','Content-Type':'application/json','Cart-Key':cartKey,'Cache-Control':'no-store'},
+   signal:AbortSignal.timeout(40000)
+  };
+  if(method==='POST')options.body=JSON.stringify({namespace:'sync-coupons-db',data:{coupons:[]}});
+  try{
+   const res=await fetch(url,{...options});
+   const ttfb=Math.round(performance.now()-start);
+   const obj=await res.json();
+   const full=Math.round(performance.now()-start);
+   assert.equal(res.status,200,label+' HTTP status '+res.status);
+   assert.equal(obj.cart_key,cartKey,label+' CoCart session mismatched');
+   assert(Array.isArray(obj.items),label+' expected an items array');
+   const coupons=getCoupons(obj).sort();
+   results.push({ttfb_ms:ttfb,full_ms:full,items:obj.items.length,
+      coupons,subtotal:Number(obj?.totals?.subtotal||0),
+      discount:Number(obj?.totals?.discount_total||0)});
+  }catch(err){
+   results.push({error:String(err?.message||err).slice(0,160)});
+   break;
+  }
+ }
+ const valid=results.filter(x=>Number.isFinite(x.ttfb_ms));
+ const sorted=valid.map(x=>x.ttfb_ms).sort((a,b)=>a-b);
+ const summary={step:label,median_ttfb_ms:sorted.length?sorted[Math.floor(sorted.length/2)]:null,samples:results};
+ console.log('AQUA_COCART_TIMING='+JSON.stringify(summary));
+ result.checks.push(summary);save();
+ return summary;
+}
 (async()=>{
  let cartKey='',itemKey='';
  try{
@@ -65,6 +98,11 @@ async function benchmarkCheckoutGet(label,path,rounds=3) {
   const expectedDiscount=Math.round(subtotal*0.10);
   console.log('AQUA_CART_SYNCED_SUMMARY='+JSON.stringify({coupons,subtotal,discount,expectedDiscount}));
   result.checks.push({step:'after_sync',coupons,subtotal,discount,expectedDiscount});save();
+  // Profile CoCart itself without Astro: GET returns the live session, and
+  // POST uses the exact coupon callback invoked during checkout SSR.
+  const directBase='https://admin.aquathanhxuan.io.vn/wp-json/cocart/v2/cart';
+  await benchmarkUpstreamCart('cocart-direct-get',directBase+'?cart_key='+encodeURIComponent(cartKey),cartKey);
+  await benchmarkUpstreamCart('cocart-direct-sync-coupons-db',directBase+'/update?cart_key='+encodeURIComponent(cartKey),cartKey,3,'POST');
   // Measure the real checkout path with a disposable cart: all requests
   // remain GET/read-only here, no order is created, and the item is deleted
   // in the existing finally block.
