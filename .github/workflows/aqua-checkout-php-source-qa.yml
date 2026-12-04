@@ -33,6 +33,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          php -l source-php/wp-content/mu-plugins/disable-plugins-for-api.php
+          php source-php/tests/aqua-cod-api-plugin-profile.test.php
           php -l source-php/wp-content/themes/vibe-code-theme/inc/checkout/checkout_endpoint.php
           php -l source-php/wp-content/themes/vibe-code-theme/inc/checkout/index.php
           php -l source-php/tests/aqua-checkout-order-contract.test.php
