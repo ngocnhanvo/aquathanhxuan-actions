@@ -32,7 +32,7 @@ if (origin.scheme != "https" or origin.hostname != "admin.aquathanhxuan.io.vn"
 root = "/domains/" + origin.hostname + "/public_html"
 nonce = secrets.token_hex(18)
 auth = secrets.token_hex(32)
-name = ".aqua-opcache-check-" + nonce + ".php"
+name = "aqua-opcache-check-" + nonce + ".php"
 temp_name = ".aqua-opcache-check-" + nonce + ".upload"
 php = """<?php
 header('Content-Type: application/json; charset=utf-8');
