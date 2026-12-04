@@ -179,17 +179,18 @@ try {
   await page.locator('#main-header').waitFor({ state: 'visible', timeout: 20_000 });
   await page.locator('#header-product-search').waitFor({ state: 'visible', timeout: 20_000 });
 
-  const accountVisible = await page.getByText('Tài khoản', { exact: true }).first().isVisible().catch(() => false);
+  const accountControls = await page.locator('#header-brandbar .js-user-account-container, #mobile-menu-container a[href*="lich-su-mua-hang"]').count();
   const cartVisible = await page.getByText('Giỏ hàng', { exact: true }).first().isVisible().catch(() => false);
   const contactsVisible = await page.locator('#header-contacts').isVisible().catch(() => false);
   const navVisible = await page.locator('#header-navrow').isVisible().catch(() => false);
   const logoVisible = await page.locator('#header-brandbar a[aria-label="Về trang chủ"] img').isVisible().catch(() => false);
 
   const navBackground = await page.locator('#header-navrow').evaluate((el) => getComputedStyle(el).backgroundColor);
-  const required = { accountVisible, cartVisible, navVisible, logoVisible };
+  const required = { cartVisible, navVisible, logoVisible };
   for (const [check, value] of Object.entries(required)) {
     if (!value) throw new Error(`QA_FAILED check=${check} expected=true actual=false`);
   }
+  if (accountControls !== 0) throw new Error(`QA_FAILED check=accountControlsHidden expected=0 actual=${accountControls}`);
   if (contactsVisible) throw new Error('QA_FAILED check=headerContactsHidden expected=false actual=true');
   if (navBackground !== 'rgb(51, 43, 142)') {
     throw new Error(`QA_FAILED check=navBackground expected=rgb(51, 43, 142) actual=${navBackground}`);
@@ -204,29 +205,30 @@ try {
       const brand = bounds('#header-brandbar > div');
       const search = bounds('#header-desktop-search');
       const logo = bounds('#header-brandbar a[aria-label="Về trang chủ"]');
-      // Choose the visible header controls by their stable classes. Cart badges
-      // mutate the link text after hydration, and signed-in accounts use a button.
-      const visibleBounds = selector => [...document.querySelectorAll(selector)]
+      // Cart must remain clear of centered search after account controls are removed.
+      const cart = [...document.querySelectorAll('#header-brandbar .js-cart-navigation')]
         .map(el => el.getBoundingClientRect()).find(rect => rect.width > 0 && rect.height > 0);
-      const account = visibleBounds('#header-brandbar .js-user-account-container .js-account-guest, #header-brandbar .js-user-account-container .js-account-toggle');
-      const cart = visibleBounds('#header-brandbar .js-cart-navigation');
       const menu = document.querySelector('#header-navrow');
-      if (!brand || !search || !logo || !account || !cart || !menu) return { missingElement: true };
+      if (!brand || !search || !logo || !cart || !menu) return { missingElement: true };
       return {
         centerDeltaPx: Math.abs((search.left + search.right) / 2 - (brand.left + brand.right) / 2),
         logoClearancePx: search.left - logo.right,
-        accountClearancePx: account.left - search.right,
+        cartClearancePx: cart.left - search.right,
         searchWidth: search.width,
         menuBackground: getComputedStyle(menu).backgroundColor,
       };
     });
-    if (metrics.missingElement || metrics.centerDeltaPx > 2 || metrics.logoClearancePx < 8 || metrics.accountClearancePx < 8 || metrics.searchWidth < 180 || metrics.menuBackground !== 'rgb(51, 43, 142)') {
+    if (metrics.missingElement || metrics.centerDeltaPx > 2 || metrics.logoClearancePx < 8 || metrics.cartClearancePx < 8 || metrics.searchWidth < 180 || metrics.menuBackground !== 'rgb(51, 43, 142)') {
       throw new Error('QA_FAILED check=headerSearchTrueCenter viewport=' + width + ' measurements=' + JSON.stringify(metrics));
     }
     console.log('HEADER_SEARCH_CENTER_PASS=' + JSON.stringify({ width, ...metrics }));
   };
   for (const width of [900, 1024, 1440, 1920]) await verifySearchPosition(width);
   await page.setViewportSize({ width: 390, height: 844 });
+  if (await page.locator('#header-brandbar .js-user-account-container').count() !== 0 ||
+      await page.locator('#mobile-menu-container a').filter({ hasText: 'Tài khoản' }).count() !== 0) {
+    throw new Error('QA_FAILED check=mobileAccountHidden expected=no account controls');
+  }
   if (await page.locator('#header-desktop-search').isVisible()) {
     throw new Error('QA_FAILED check=mobileSearchVisibility expected=false actual=true');
   }
@@ -269,7 +271,7 @@ try {
 
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/aquathanhxuan-header-production.png', fullPage: false });
-  console.log('QA_PASS header_search=centered account=visible cart=visible contacts=hidden nav=purple logo=visible');
+  console.log('QA_PASS header_search=centered account=hidden cart=visible contacts=hidden nav=purple logo=visible');
 } finally {
   await browser?.close().catch(() => {});
 }
