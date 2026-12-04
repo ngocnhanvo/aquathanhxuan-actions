@@ -68,7 +68,8 @@ jobs:
             'src/astroutils/CheckoutPage/InfoForm.astro',
             'src/astroutils/CheckoutPage/LoginForm.astro',
             'src/astroutils/Header/Cart.astro',
-            'src/astro/pages/OrderHistoryPage.astro'
+            'src/astro/pages/OrderHistoryPage.astro',
+            'src/pages/ssr/cart/[slug]/index.astro'
           ];
           for (const path of files){
             const raw=fs.readFileSync(path,'utf8');
@@ -138,8 +139,16 @@ jobs:
             'Server checkout must accept empty phone and limit payment to COD');
           assert(fs.readFileSync('src/pages/api/cart/checkout.ts','utf8').includes('data.order_id'),'Checkout requires confirmed Woo order');
           assert(fs.readFileSync('src/pages/api/cart/checkout.ts','utf8').includes('checkout_request_id,'),'CoCart proxy must forward idempotency token');
+          const cartRoute=fs.readFileSync('src/pages/ssr/cart/[slug]/index.astro','utf8');
+          assert(cartRoute.includes('syncWooCartCoupons(WC_URL, cartKey, [])') &&
+            !cartRoute.includes('/api/cart?cart_key=') &&
+            !cartRoute.includes('getCacheProducts(avas)'),
+            'SSR checkout must skip self-HTTP and duplicate product reads');
           console.log('AQUA_CHECKOUT_SOURCE_QA_PASS');
           NODE
+      - name: CoCart direct sync parity, isolation and coupon contract
+        working-directory: source-astro
+        run: pnpm exec vitest run src/lib/wordpress/cartSync.test.ts
       - name: COD response cache TTL, concurrency, and fail-closed regression
         working-directory: source-astro
         run: pnpm exec vitest run src/lib/wordpress/codAvailabilityCache.test.ts
