@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "scope": "anonymous-root-rest-index-only",
+  "measurement": "BASELINE_BEFORE_CACHE",
+  "mode": "READ_ONLY",
+  "date": "2026-12-04"
+}
