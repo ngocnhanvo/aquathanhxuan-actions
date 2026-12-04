@@ -99,4 +99,4 @@ jobs:
           JS
       - name: Test Woo detail price/stock and recently viewed history
         working-directory: source-astro
-        run: pnpm exec vitest run src/lib/wordpress/products/detailFields.test.ts src/lib/wordpress/products/detailPrice.test.ts src/lib/wordpress/products/recentlyViewed.test.ts
+        run: pnpm exec vitest run src/lib/wordpress/products/detailFields.test.ts src/lib/wordpress/products/detailPrice.test.ts src/lib/wordpress/products/recentlyViewed.test.ts src/lib/wordpress/products/cartToProducts.test.ts
