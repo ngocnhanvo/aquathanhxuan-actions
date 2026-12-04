@@ -52,6 +52,10 @@ $result = array(
     'zend_opcache_loaded' => $loaded,
     'opcache_enable_ini' => $ini === '1' || $ini === 'On',
     'opcache_memory_mb' => (int) ini_get('opcache.memory_consumption'),
+    'opcache_max_accelerated_files' => (int) ini_get('opcache.max_accelerated_files'),
+    'opcache_interned_strings_buffer_mb' => (int) ini_get('opcache.interned_strings_buffer'),
+    'opcache_max_wasted_percentage' => (int) ini_get('opcache.max_wasted_percentage'),
+    'php_memory_limit' => ini_get('memory_limit'),
     'opcache_validate_timestamps' => ini_get('opcache.validate_timestamps'),
     'opcache_revalidate_freq_seconds' => ini_get('opcache.revalidate_freq'),
     'status_api_available' => function_exists('opcache_get_status')
@@ -64,8 +68,21 @@ if (function_exists('opcache_get_status')) {
         if (is_array($status)) {
             $stats = $status['opcache_statistics'] ?? array();
             $result['hit_rate_percent'] = round((float)($stats['opcache_hit_rate'] ?? 0), 2);
+            $result['cache_hits'] = (int)($stats['hits'] ?? 0);
+            $result['cache_misses'] = (int)($stats['misses'] ?? 0);
             $result['cached_scripts'] = (int)($stats['num_cached_scripts'] ?? 0);
+            $result['cached_keys'] = (int)($stats['num_cached_keys'] ?? 0);
+            $result['max_cached_keys'] = (int)($stats['max_cached_keys'] ?? 0);
+            $result['oom_restarts'] = (int)($stats['oom_restarts'] ?? 0);
+            $result['hash_restarts'] = (int)($stats['hash_restarts'] ?? 0);
+            $result['manual_restarts'] = (int)($stats['manual_restarts'] ?? 0);
+            $result['cache_start_time'] = (int)($stats['start_time'] ?? 0);
             $result['cache_full'] = (bool)($status['cache_full'] ?? false);
+            $memory = $status['memory_usage'] ?? array();
+            $result['used_memory_mb'] = round((float)($memory['used_memory'] ?? 0) / 1048576, 1);
+            $result['free_memory_mb'] = round((float)($memory['free_memory'] ?? 0) / 1048576, 1);
+            $result['wasted_memory_mb'] = round((float)($memory['wasted_memory'] ?? 0) / 1048576, 1);
+            $result['current_wasted_percentage'] = round((float)($memory['current_wasted_percentage'] ?? 0), 2);
         }
     } catch (Throwable $e) {
         $result['opcache_enabled_runtime'] = null;
