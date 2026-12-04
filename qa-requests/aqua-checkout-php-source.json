@@ -2,14 +2,14 @@
   "project": "aquathanhxuan.com",
   "source_repo": "ngocnhanvo/aquathanhxuan-php",
   "source_branch": "master",
-  "source_sha": "8c670c01ae32bf356a5468e48c24c342e032d180",
+  "source_sha": "afcf7de31f2a012ce8c261d0782ca30b85290bfd",
   "scope": "WORDPRESS_COUPON_GROUPS_AND_STACKING",
   "purpose": "Validate checkout shipping selector temporarily disabled, preserving address, COD and original shipping when re-enabled",
   "production_order_creation": false,
   "no_real_orders": true,
   "previous_live_customer_run": 42802133987,
   "previous_failed_run": 42884934241,
-  "reason": "REST public root full index 60s microcache, read-only security and payload parity",
-  "attempt": 6,
+  "reason": "REST root cache accepts native nonzero WordPress JSON encode flags",
+  "attempt": 7,
   "date": "2026-12-04"
 }
