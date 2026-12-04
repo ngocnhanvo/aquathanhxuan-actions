@@ -33,6 +33,14 @@ with tempfile.TemporaryDirectory() as temp:
         status,ttfb,total,transport=p.stdout.strip().split()
         obj=json.loads(dest.read_bytes())
         if not isinstance(obj,dict) or not isinstance(obj.get("routes"),dict) or not isinstance(obj.get("namespaces"),list):
+            print("AQUA_REST_INDEX_DIAG="+json.dumps({
+                "type":type(obj).__name__,
+                "top_keys":sorted(obj.keys())[:20] if isinstance(obj,dict) else [],
+                "route_count":len(obj.get("routes",{})) if isinstance(obj,dict) and isinstance(obj.get("routes"),dict) else None,
+                "namespace_count":len(obj.get("namespaces",[])) if isinstance(obj,dict) and isinstance(obj.get("namespaces"),list) else None,
+                "status":status,"size":dest.stat().st_size,
+                "content_type":next((x.strip() for x in headers.read_text("utf-8",errors="replace").splitlines() if x.lower().startswith("content-type:")),"")
+            },sort_keys=True))
             raise RuntimeError("REST index response malformed")
         hdr=headers.read_text("utf-8",errors="replace").lower()
         cache_status=next((s.split(":",1)[1].strip() for s in hdr.splitlines() if s.startswith("x-aqua-rest-index-cache:")),None)
