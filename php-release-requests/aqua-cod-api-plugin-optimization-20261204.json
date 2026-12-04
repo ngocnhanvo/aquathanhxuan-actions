@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "1b846e438c67644191b1e6b40096eece7d9533c5",
+  "reason": "Reduce plugins only on read-only WooCommerce native COD GET endpoint; preserve all cart/order and other REST handlers"
+}
