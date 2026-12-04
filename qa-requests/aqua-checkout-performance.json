@@ -6,8 +6,9 @@
   "mode": "READ_ONLY_NO_ORDERS",
   "purpose": "Compare checkout TTFB/API/browser timings and test PHP runtime Zend OPcache with automatic cleanup",
   "date": "2026-12-04",
-  "measurement": "AFTER_COD_PLUGIN_FILTER_DEPLOY",
+  "measurement": "AFTER_COD_30S_IN_PROCESS_CACHE_DEPLOY",
   "php_source_sha": "1b846e438c67644191b1e6b40096eece7d9533c5",
-  "compare_to_run_id": 47302343239,
-  "attempt": 1
+  "compare_to_run_id": 47305597937,
+  "attempt": 2,
+  "astro_source_sha": "79e3894f98b692f13be1812f2d6dc8861be97d0a"
 }
