@@ -136,6 +136,9 @@ jobs:
           assert(fs.readFileSync('src/pages/api/cart/checkout.ts','utf8').includes('checkout_request_id,'),'CoCart proxy must forward idempotency token');
           console.log('AQUA_CHECKOUT_SOURCE_QA_PASS');
           NODE
+      - name: COD response cache TTL, concurrency, and fail-closed regression
+        working-directory: source-astro
+        run: pnpm exec vitest run src/lib/wordpress/codAvailabilityCache.test.ts
       - name: Existing cart product buttons regression
         working-directory: source-astro
         run: pnpm exec vitest run src/astroreact/productCardCart.test.ts src/lib/wordpress/pages/ssrActionAudit.test.ts src/lib/utils/signedSession.test.ts src/lib/utils/orderHistoryApi.test.ts src/lib/utils/linkWooOrderCustomer.test.ts src/lib/utils/escapeCartHtml.test.ts src/lib/wordpress/cartCouponNotes.test.ts
