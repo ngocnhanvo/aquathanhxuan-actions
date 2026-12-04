@@ -140,10 +140,16 @@ jobs:
           assert(fs.readFileSync('src/pages/api/cart/checkout.ts','utf8').includes('data.order_id'),'Checkout requires confirmed Woo order');
           assert(fs.readFileSync('src/pages/api/cart/checkout.ts','utf8').includes('checkout_request_id,'),'CoCart proxy must forward idempotency token');
           const cartRoute=fs.readFileSync('src/pages/ssr/cart/[slug]/index.astro','utf8');
-          assert(cartRoute.includes('syncWooCartCoupons(WC_URL, cartKey, [])') &&
+          assert(!cartRoute.includes('syncWooCartCoupons(') &&
             !cartRoute.includes('/api/cart?cart_key=') &&
-            !cartRoute.includes('getCacheProducts(avas)'),
-            'SSR checkout must skip self-HTTP and duplicate product reads');
+            !cartRoute.includes('getCacheProducts(avas)') &&
+            cartRoute.includes('initialCartKey={cartKey}'),
+            'SSR checkout must render without waiting for CoCart and avoid duplicate product reads');
+          assert(form.includes('authoritativeCartReady') &&
+            form.includes('void syncAuthoritativeCart()') &&
+            form.includes('/api/cart?cart_key=') &&
+            form.includes('!authoritativeCartReady'),
+            'Checkout must hydrate Woo cart client-side and keep order submission locked until authoritative sync');
           console.log('AQUA_CHECKOUT_SOURCE_QA_PASS');
           NODE
       - name: CoCart direct sync parity, isolation and coupon contract
