@@ -1,24 +1,15 @@
 {
-  "scope": "POST_NATIVE_WOO_SHIPPING_NO_ORDER_PRODUCTION_REGRESSION",
+  "scope": "POST_BACKGROUND_CART_HYDRATION_PRODUCTION_REGRESSION",
   "project": "aquathanhxuan.com",
   "frontend": "https://aquathanhxuan.io.vn",
-  "astro_sha": "089d05c6f9d0b49fa67d7801c9c7248edf2568b1",
-  "routes_run": 42807110476,
+  "astro_sha": "435ab35e7ac51fd11d01f8128f90280584ceb778",
   "no_order_creation": true,
   "no_payment_attempt": true,
   "cleanup_required": true,
-  "php_release_run": 42886074121,
-  "reason": "Recheck verified Checkout SSR and Woo quote after restoring six native checkout UI ESC labels (59 preserved, 65 total) and signed Astro redeployment.",
-  "attempt": 12,
-  "source_qa_run": 42885078315,
-  "astro_deploy_run": 42888200487,
-  "woo_tax_settings_qa_run": 42814147919,
-  "previous_browser_qa_run": 42887181154,
-  "cod_gateway_run": 42817289132,
+  "reason": "Verify real cart to checkout flow after checkout renders before WooCommerce cart hydration; order creation remains disabled.",
+  "attempt": 13,
+  "php_source_sha": "3bf78b5c3f9a56cd9711111aaf589851d787e210",
   "expected_payment_methods": [
     "cod"
-  ],
-  "shipping_php_source_qa_run": 42885613310,
-  "cms_esc_labels_run": 42887729026,
-  "previous_browser_qa_issue": "checkout navigation HTTP2 protocol error before ESC-label CMS append"
+  ]
 }
