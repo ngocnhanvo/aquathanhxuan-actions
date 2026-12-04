@@ -2,10 +2,9 @@
   "project": "aquathanhxuan.com",
   "environment": "production",
   "scope": "anonymous-root-rest-index-only",
-  "measurement": "AFTER_JSON_OPTIONS_CACHE_FIX",
+  "measurement": "POST_CHECKOUT_OPTIMIZATION_RECHECK",
   "mode": "READ_ONLY",
   "date": "2026-12-04",
-  "attempt": 5,
-  "php_source_sha": "afcf7de31f2a012ce8c261d0782ca30b85290bfd",
-  "compare_to_run_id": 47312766964
+  "attempt": 6,
+  "php_source_sha": "3bf78b5c3f9a56cd9711111aaf589851d787e210"
 }
