@@ -48,10 +48,14 @@ async function benchmarkUpstreamCart(label, url, cartKey, rounds=3, method='GET'
    method, headers:{'Accept':'application/json','Content-Type':'application/json','Cart-Key':cartKey,'Cache-Control':'no-store'},
    signal:AbortSignal.timeout(40000)
   };
-  if(method==='POST')options.body=JSON.stringify({namespace:'sync-coupons-db',data:{coupons:[]}});
+  if(method==='POST'){
+   options.body=JSON.stringify({namespace:'sync-coupons-db',data:{coupons:[]}});
+   options.headers['X-Aqua-Checkout-Profile']='sync-coupons-db-v1';
+  }
   try{
    const res=await fetch(url,{...options});
    const ttfb=Math.round(performance.now()-start);
+   const profile=res.headers.get('x-aqua-checkout-profile')||null;
    const obj=await res.json();
    const full=Math.round(performance.now()-start);
    assert.equal(res.status,200,label+' HTTP status '+res.status);
@@ -60,7 +64,7 @@ async function benchmarkUpstreamCart(label, url, cartKey, rounds=3, method='GET'
    const coupons=getCoupons(obj).sort();
    results.push({ttfb_ms:ttfb,full_ms:full,items:obj.items.length,
       coupons,subtotal:Number(obj?.totals?.subtotal||0),
-      discount:Number(obj?.totals?.discount_total||0)});
+      discount:Number(obj?.totals?.discount_total||0),profile});
   }catch(err){
    results.push({error:String(err?.message||err).slice(0,160)});
    break;
