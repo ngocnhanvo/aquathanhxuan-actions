@@ -1,0 +1,6 @@
+{
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "source_sha": "79e3894f98b692f13be1812f2d6dc8861be97d0a",
+  "reason": "Short in-process cache and concurrent request deduplication for read-only COD availability; Woo checkout continues live gateway validation."
+}
