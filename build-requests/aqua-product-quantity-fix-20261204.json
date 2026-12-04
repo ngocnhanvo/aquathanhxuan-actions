@@ -1,0 +1,6 @@
+{
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "source_sha": "b0742c4122ad3d9d2e49161a4a3fd0679c7b9975",
+  "reason": "Correct product detail quantity selector and preserve per-item Woo cart IDs after add to cart."
+}
