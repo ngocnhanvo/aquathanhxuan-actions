@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "3dd07ba608ccfa5368bc221e34c369c59e0c4f3c",
+  "reason": "Extend temporary checkout profiler with bootstrap query count and persistent object cache status only."
+}
