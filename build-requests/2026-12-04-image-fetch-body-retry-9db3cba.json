@@ -1,0 +1,6 @@
+{
+  "source_sha": "9db3cbaf364426b7e4a01420eb635bdbaffe6dc0",
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "reason": "Fix full-image download timeout and retry ECONNRESET during Astro build"
+}
