@@ -2,14 +2,14 @@
   "project": "aquathanhxuan.com",
   "source_repo": "ngocnhanvo/aquathanhxuan-php",
   "source_branch": "master",
-  "source_sha": "ff56182ac437f76fc7c10b8f3d04035ba46a5d11",
+  "source_sha": "1b846e438c67644191b1e6b40096eece7d9533c5",
   "scope": "WORDPRESS_COUPON_GROUPS_AND_STACKING",
   "purpose": "Validate checkout shipping selector temporarily disabled, preserving address, COD and original shipping when re-enabled",
   "production_order_creation": false,
   "no_real_orders": true,
   "previous_live_customer_run": 42802133987,
   "previous_failed_run": 42884934241,
-  "reason": "Shipping choice disabled in frontend and server; regression QA only, no orders",
-  "attempt": 4,
+  "reason": "COD GET plugin allowlist with WooCommerce only; no cart/order mutations",
+  "attempt": 5,
   "date": "2026-12-04"
 }
