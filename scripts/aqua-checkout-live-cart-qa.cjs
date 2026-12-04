@@ -22,6 +22,24 @@ const get=async(path)=>{
  return json.data;
 };
 const getCoupons=c=>(c.coupons||[]).map(x=>String(typeof x==='string'?x:(x.coupon||x.code||'')));
+async function benchmarkCheckoutGet(label,path,rounds=3) {
+ const samples=[];
+ for(let i=0;i<rounds;i++){
+  const begin=performance.now();
+  const r=await fetch(FRONT+path,{headers:{Accept:'text/html','Cache-Control':'no-store'},signal:AbortSignal.timeout(40000)});
+  const ttfbMs=Math.round(performance.now()-begin);
+  const body=await r.text();
+  const fullMs=Math.round(performance.now()-begin);
+  assert.equal(r.status,200,label+' HTTP failed');
+  assert(body.includes('checkout-data-bridge')&&body.includes('checkout-form'),label+' missing checkout SSR');
+  if(label==='checkout-with-cart')assert(body.includes('82477'), 'SSR lost current Woo cart item');
+  samples.push({ttfb_ms:ttfbMs,full_ms:fullMs,body_bytes:Buffer.byteLength(body)});
+ }
+ const ordered=samples.map(x=>x.ttfb_ms).sort((a,b)=>a-b);
+ const summary={step:label,median_ttfb_ms:ordered[Math.floor(ordered.length/2)],samples};
+ console.log('AQUA_CHECKOUT_CART_SSR_PROFILE='+JSON.stringify(summary));
+ result.checks.push(summary);save();
+}
 (async()=>{
  let cartKey='',itemKey='';
  try{
@@ -47,6 +65,11 @@ const getCoupons=c=>(c.coupons||[]).map(x=>String(typeof x==='string'?x:(x.coupo
   const expectedDiscount=Math.round(subtotal*0.10);
   console.log('AQUA_CART_SYNCED_SUMMARY='+JSON.stringify({coupons,subtotal,discount,expectedDiscount}));
   result.checks.push({step:'after_sync',coupons,subtotal,discount,expectedDiscount});save();
+  // Measure the real checkout path with a disposable cart: all requests
+  // remain GET/read-only here, no order is created, and the item is deleted
+  // in the existing finally block.
+  await benchmarkCheckoutGet('checkout-without-cart','/checkout');
+  await benchmarkCheckoutGet('checkout-with-cart','/checkout?cart_key='+encodeURIComponent(cartKey));
   assert(subtotal>200000,'Test product subtotal did not meet promotion threshold: '+subtotal);
   assert.deepEqual(coupons,['mf10'],'High-value 2.7m cart must use only MF10 (not MF5): '+JSON.stringify(coupons));
   assert(discount>0,'WooCommerce returned no discount');
