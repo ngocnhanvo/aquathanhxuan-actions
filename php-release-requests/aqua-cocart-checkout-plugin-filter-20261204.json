@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "9337a840fe41fca3891ffb97262deb0df52b1df4",
+  "reason": "Checkout CoCart GET and sync-coupons-db POST reduce only editor/SEO/utility plugin bootstrap. Preserve WooCommerce CoCart coupon pricing and checkout endpoints."
+}
