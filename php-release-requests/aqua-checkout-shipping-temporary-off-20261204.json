@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "ff56182ac437f76fc7c10b8f3d04035ba46a5d11",
+  "reason": "Temporarily disable checkout shipping choice and server-side shipping method requirement; preserve billing address and Woo order protections."
+}
