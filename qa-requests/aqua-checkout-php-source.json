@@ -2,14 +2,14 @@
   "project": "aquathanhxuan.com",
   "source_repo": "ngocnhanvo/aquathanhxuan-php",
   "source_branch": "master",
-  "source_sha": "0f2ef126deb7ecdbb090cd086a4482652a560e5c",
+  "source_sha": "ff56182ac437f76fc7c10b8f3d04035ba46a5d11",
   "scope": "WORDPRESS_COUPON_GROUPS_AND_STACKING",
-  "purpose": "Rerun complete offline Woo shipping source fixtures after correcting enabled/disabled quote test phases",
+  "purpose": "Validate checkout shipping selector temporarily disabled, preserving address, COD and original shipping when re-enabled",
   "production_order_creation": false,
   "no_real_orders": true,
   "previous_live_customer_run": 42802133987,
   "previous_failed_run": 42884934241,
-  "reason": "Regression before production release: WordPress coupon groups and one discovery query per cart calculation",
-  "attempt": 3,
-  "date": "2026-11-11"
+  "reason": "Shipping choice disabled in frontend and server; regression QA only, no orders",
+  "attempt": 4,
+  "date": "2026-12-04"
 }
