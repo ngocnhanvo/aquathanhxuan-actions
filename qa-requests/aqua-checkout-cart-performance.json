@@ -4,6 +4,7 @@
   "frontend_host": "aquathanhxuan.io.vn",
   "mode": "NO_ORDERS_DISPOSABLE_CART",
   "source_sha": "c79252f17f2a832164493df82c71555edaa9fb3c",
-  "reason": "Measure checkout SSR with real Woo cart after direct CoCart sync; verify cleanup",
-  "compare_to_run": 47332563093
+  "reason": "Compare direct CoCart cart GET vs POST sync-coupons-db vs checkout SSR for disposable session; preserve coupon/price and cleanup",
+  "compare_to_run": 47332563093,
+  "attempt": 1
 }
