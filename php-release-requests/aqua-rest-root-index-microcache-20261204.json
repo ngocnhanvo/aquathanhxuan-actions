@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "8c670c01ae32bf356a5468e48c24c342e032d180",
+  "reason": "Cache anonymous bare GET /wp-json/ root index for 60s after recording complete WordPress route discovery. Authenticated/credential/cookie/CORS/query and all sub-routes bypass cache. Maintain full route parity."
+}
