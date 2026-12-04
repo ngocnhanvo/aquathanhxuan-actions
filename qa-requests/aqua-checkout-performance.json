@@ -1,0 +1,9 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "target": "https://aquathanhxuan.io.vn/checkout",
+  "php_target": "https://admin.aquathanhxuan.io.vn",
+  "mode": "READ_ONLY_NO_ORDERS",
+  "purpose": "Compare checkout TTFB/API/browser timings and test PHP runtime Zend OPcache with automatic cleanup",
+  "date": "2026-12-04"
+}
