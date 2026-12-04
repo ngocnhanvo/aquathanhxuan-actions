@@ -8,8 +8,8 @@
   "nativeCouponPassRun": 42775054145,
   "astroBuildRun": 42775644106,
   "astroSourceSha": "0ac8af50be65a4ead280d2368bd69195c27bcc01",
-  "attempt": 7,
+  "attempt": 8,
   "previousRun": 42776962551,
-  "reason": "Verify real 2.7m cart auto-selects only MF10 10% after grouping, and temporary cart cleanup (NO ORDERS)",
+  "reason": "Baseline checkout SSR timing with a real disposable Woo cart and verified cleanup; no orders",
   "groupSetupRun": 42902485026
 }
