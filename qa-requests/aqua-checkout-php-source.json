@@ -2,14 +2,14 @@
   "project": "aquathanhxuan.com",
   "source_repo": "ngocnhanvo/aquathanhxuan-php",
   "source_branch": "master",
-  "source_sha": "3dd07ba608ccfa5368bc221e34c369c59e0c4f3c",
+  "source_sha": "6a57d2518463cb9537520631896196c0cda000a2",
   "scope": "WORDPRESS_COUPON_GROUPS_AND_STACKING",
   "purpose": "Validate checkout shipping selector temporarily disabled, preserving address, COD and original shipping when re-enabled",
   "production_order_creation": false,
   "no_real_orders": true,
   "previous_live_customer_run": 42802133987,
   "previous_failed_run": 42884934241,
-  "reason": "Profiler adds bootstrap query count and external object cache status only",
-  "attempt": 11,
+  "reason": "Stage2 CoCart bootstrap optimization: exclude payment/UI/tracking plugins only on guarded cart GET and sync-coupons-db POST; preserve pricing/coupon plugins",
+  "attempt": 12,
   "date": "2026-12-04"
 }
