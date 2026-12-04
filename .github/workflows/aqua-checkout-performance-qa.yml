@@ -1,0 +1,48 @@
+name: Aqua checkout latency and PHP OPcache diagnostics (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'qa-requests/aqua-checkout-performance.json'
+permissions:
+  contents: read
+jobs:
+  measure-checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify diagnostic script
+        run: node --check scripts/aqua-checkout-performance-qa.cjs
+      - name: Install Playwright driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Profile read-only checkout HTML, API, and browser timings
+        run: node scripts/aqua-checkout-performance-qa.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqua-checkout-performance-readonly
+          path: artifacts/aqua-checkout-performance
+          if-no-files-found: warn
+          retention-days: 7
+  inspect-opcache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check probe script syntax
+        run: python3 -m py_compile scripts/aqua-checkout-opcache-probe.py
+      - name: One-time private OPcache query via HTTPS; guaranteed FTP cleanup
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: python3 scripts/aqua-checkout-opcache-probe.py
