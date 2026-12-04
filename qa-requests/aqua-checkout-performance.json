@@ -4,11 +4,10 @@
   "target": "https://aquathanhxuan.io.vn/checkout",
   "php_target": "https://admin.aquathanhxuan.io.vn",
   "mode": "READ_ONLY_NO_ORDERS",
-  "purpose": "Fresh read-only PHP-FPM Zend OPcache status with memory usage, hit/miss, restarts, plus current checkout timings; auto delete diagnostic file.",
+  "purpose": "Post-deploy benchmark after removing CoCart from checkout SSR and hydrating cart in background; verify current PHP-FPM Zend OPcache status.",
   "date": "2026-12-04",
-  "measurement": "PHP_FPM_OPCACHE_FRESH_STATUS_2026_12_04",
-  "php_source_sha": "1b846e438c67644191b1e6b40096eece7d9533c5",
-  "compare_to_run_id": 47305597937,
-  "attempt": 3,
-  "astro_source_sha": "79e3894f98b692f13be1812f2d6dc8861be97d0a"
+  "measurement": "POST_BACKGROUND_CART_HYDRATION",
+  "php_source_sha": "3bf78b5c3f9a56cd9711111aaf589851d787e210",
+  "attempt": 4,
+  "astro_source_sha": "435ab35e7ac51fd11d01f8128f90280584ceb778"
 }
