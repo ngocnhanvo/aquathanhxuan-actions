@@ -4,11 +4,11 @@
   "target": "https://aquathanhxuan.io.vn/checkout",
   "php_target": "https://admin.aquathanhxuan.io.vn",
   "mode": "READ_ONLY_NO_ORDERS",
-  "purpose": "Compare checkout TTFB/API/browser timings and test PHP runtime Zend OPcache with automatic cleanup",
+  "purpose": "Fresh read-only PHP-FPM Zend OPcache status with memory usage, hit/miss, restarts, plus current checkout timings; auto delete diagnostic file.",
   "date": "2026-12-04",
-  "measurement": "AFTER_COD_30S_IN_PROCESS_CACHE_DEPLOY",
+  "measurement": "PHP_FPM_OPCACHE_FRESH_STATUS_2026_12_04",
   "php_source_sha": "1b846e438c67644191b1e6b40096eece7d9533c5",
   "compare_to_run_id": 47305597937,
-  "attempt": 2,
+  "attempt": 3,
   "astro_source_sha": "79e3894f98b692f13be1812f2d6dc8861be97d0a"
 }
