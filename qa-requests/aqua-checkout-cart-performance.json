@@ -4,8 +4,8 @@
   "frontend_host": "aquathanhxuan.io.vn",
   "mode": "NO_ORDERS_DISPOSABLE_CART",
   "source_sha": "c79252f17f2a832164493df82c71555edaa9fb3c",
-  "reason": "STAGE1B: measure bootstrap query count and persistent object cache status after profiler deploy; disposable cart cleanup required",
-  "compare_to_run": 47338467389,
-  "attempt": 5,
-  "php_source_sha": "3dd07ba608ccfa5368bc221e34c369c59e0c4f3c"
+  "reason": "STAGE2 A/B: measure CoCart and checkout after excluding payment/UI/tracking plugins on guarded cart GET and sync-coupons-db POST; disposable cart cleanup required",
+  "compare_to_run": 47357831483,
+  "attempt": 6,
+  "php_source_sha": "3bf78b5c3f9a56cd9711111aaf589851d787e210"
 }
