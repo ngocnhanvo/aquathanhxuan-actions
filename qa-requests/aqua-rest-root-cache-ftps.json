@@ -1,0 +1,7 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "mode": "READ_ONLY",
+  "purpose": "Inspect public WordPress REST root cache existence after release",
+  "date": "2026-12-04"
+}
