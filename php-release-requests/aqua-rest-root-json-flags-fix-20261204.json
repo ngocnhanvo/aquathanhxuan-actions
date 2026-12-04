@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "afcf7de31f2a012ce8c261d0782ca30b85290bfd",
+  "reason": "Fix REST root cache write when WordPress uses nonzero JSON encoding options; preserve full routes and auth bypass"
+}
