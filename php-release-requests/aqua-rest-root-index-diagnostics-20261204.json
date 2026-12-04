@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "4353cf102dd6c87e552b5fcd0df9f0ca76f7b49b",
+  "reason": "Diagnose REST index cache miss using fixed-category response header on anonymous root only; no sensitive values"
+}
