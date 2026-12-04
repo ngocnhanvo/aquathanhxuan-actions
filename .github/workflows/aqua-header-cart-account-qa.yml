@@ -56,8 +56,8 @@ jobs:
           const read=path=>fs.readFileSync(path,'utf8');
           const h=read(files[0]), m=read(files[1]), c=read(files[2]), u=read(files[3]);
           assert(h.includes('page.key === "ssr-cart"'),'Header must use Woo cart SSR route');
-          assert(h.includes('UserAccount accountUrl={accountUrl}') && h.includes('showLabel'),'Desktop account and unified cart must render');
-          assert(h.includes('iconOnly'),'Mobile header account must use same signed session control');
+          assert(!h.includes('<UserAccount') && h.includes('showLabel'),'Desktop header must hide account while preserving cart');
+          assert(!h.includes('iconOnly') && !m.includes('accountUrl'),'Mobile header and menu must hide account controls');
           assert(m.includes('showLabel') && !m.includes('href={cartUrl}'),'Mobile menu must not split cart label and icon');
           assert(c.includes('data-base-href') && c.includes('cart:updated') && c.includes('searchParams.delete("cart_key")'),'Cart must sync badge/key and clear stale key');
           assert(c.includes('showLabel') && c.includes('js-cart-badge'),'Cart icon and text must share one live link');
