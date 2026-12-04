@@ -1,0 +1,6 @@
+{
+  "source_sha": "3f75c6c9acce386787aab225a8363105a9ab9892",
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "reason": "Adapt mobile Home00 hero frame to original desktop artwork aspect ratio without letterboxing"
+}
