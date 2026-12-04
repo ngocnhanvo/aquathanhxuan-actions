@@ -1,0 +1,30 @@
+name: Aqua real cart checkout SSR performance (NO ORDERS)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'qa-requests/aqua-checkout-cart-performance.json'
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check benchmark syntax
+        run: node --check scripts/aqua-checkout-cart-perf-qa.cjs
+      - name: Measure checkout with one disposable WooCommerce cart, clean up always
+        run: node scripts/aqua-checkout-cart-perf-qa.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqua-checkout-cart-performance
+          path: artifacts/aqua-checkout-cart-perf/
+          if-no-files-found: warn
+          retention-days: 7
