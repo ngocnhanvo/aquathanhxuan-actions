@@ -3,11 +3,11 @@
   "mode": "NO_LIVE_ORDER",
   "source_repo": "ngocnhanvo/aquathanhxuan-astro",
   "branch": "master",
-  "source_sha": "75ebf52676494f2e06de5f8f303a32c95af2be43",
+  "source_sha": "f2bb7a2cda6e6007b5f37b165c77f1318a566967",
   "php_release_run": 42771082969,
-  "attempt": 8,
-  "reason": "Coupon description from WordPress in cart; MF10 removal preserved; new Vitest and Astro compile",
-  "purpose": "Compile Astro cart/checkout incl shipping and verify source/regression without build/deploy/orders",
+  "attempt": 9,
+  "reason": "Shipping choice disabled in frontend and server; regression QA only, no orders",
+  "purpose": "Validate checkout shipping selector temporarily disabled, preserving address, COD and original shipping when re-enabled",
   "previous_source_qa": 42809623082,
   "no_orders": true,
   "cms_page_run": 42796129841,
@@ -15,5 +15,6 @@
   "previous_source_qa_failure": 42797892376,
   "fixed_case": "Reject alternate base64url representation of HMAC signature",
   "previous_production_build_failure": 42798682090,
-  "php_source_sha": "58f8fde24040d04fccd0301dd6af411a1645eb5d"
+  "php_source_sha": "58f8fde24040d04fccd0301dd6af411a1645eb5d",
+  "date": "2026-12-04"
 }
