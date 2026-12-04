@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as temp:
         if p.returncode:raise RuntimeError("Read-only REST probe failed: "+str(p.returncode)+" "+p.stderr[:150])
         status,ttfb,total,transport=p.stdout.strip().split()
         obj=json.loads(dest.read_bytes())
-        if not isinstance(obj,dict) or not isinstance(obj.get("routes"),dict) or not isinstance(obj.get("namespaces"),list):
+        if not isinstance(obj,dict) or not isinstance(obj.get("routes"),dict) or not isinstance(obj.get("namespaces"),(list,dict)):
             print("AQUA_REST_INDEX_DIAG="+json.dumps({
                 "type":type(obj).__name__,
                 "top_keys":sorted(obj.keys())[:20] if isinstance(obj,dict) else [],
