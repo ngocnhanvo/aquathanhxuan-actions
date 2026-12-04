@@ -1,0 +1,6 @@
+{
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "source_sha": "f2bb7a2cda6e6007b5f37b165c77f1318a566967",
+  "reason": "Temporarily hide shipping selection and remove shipping gating during Aqua checkout."
+}
