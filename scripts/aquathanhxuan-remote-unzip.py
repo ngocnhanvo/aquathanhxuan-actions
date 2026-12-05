@@ -299,6 +299,26 @@ def main():
     unpack_body = {
         "action": "unpack", **common, "sha256": expected,
     }
+
+    chunk_ticket_path = Path("source/.aquathanhxuan-ftps-chunks.json")
+    if chunk_ticket_path.is_file() and not chunk_ticket_path.is_symlink():
+        chunk_ticket = json.loads(chunk_ticket_path.read_text(encoding="utf-8"))
+        chunk_count = chunk_ticket.get("chunk_count") if isinstance(chunk_ticket, dict) else None
+        chunk_sizes = chunk_ticket.get("chunk_sizes") if isinstance(chunk_ticket, dict) else None
+        if (chunk_ticket.get("format") != 1
+                or chunk_ticket.get("transport") != "ftps_chunks_v1"
+                or chunk_ticket.get("sha256") != expected
+                or type(chunk_count) is not int or not 2 <= chunk_count <= 8
+                or not isinstance(chunk_sizes, list) or len(chunk_sizes) != chunk_count
+                or any(type(size) is not int or size <= 0 or size > 67108864 for size in chunk_sizes)
+                or sum(chunk_sizes) != archive.stat().st_size):
+            raise RuntimeError("Invalid local FTPS chunk ticket")
+        unpack_body.update({
+            "transport": "ftps_chunks_v1",
+            "chunk_count": chunk_count,
+            "chunk_sizes": chunk_sizes,
+        })
+
     ticket_path = Path("source/.aquathanhxuan-prepared-reuse.json")
     if ticket_path.is_file() and not ticket_path.is_symlink():
         ticket = json.loads(ticket_path.read_text(encoding="utf-8"))
@@ -315,13 +335,17 @@ def main():
     print("SIGNED_UNZIP_SUCCESS: target=%s files=%s" % (ftp_target, result["files_activated"]))
     if ticket_path.exists() or ticket_path.is_symlink():
         ticket_path.unlink()
+    if chunk_ticket_path.exists() or chunk_ticket_path.is_symlink():
+        chunk_ticket_path.unlink()
     timings = result.get("timings_ms")
-    allowed = ("bootstrap", "auth_target_lock", "archive_sha256", "zip_extract",
-               "image_restore", "static_restore", "sitemap_activate", "cleanup")
+    required = ("bootstrap", "auth_target_lock", "archive_sha256", "zip_extract",
+                "image_restore", "static_restore", "sitemap_activate", "cleanup")
     if isinstance(timings, dict) and all(type(timings.get(k)) is int
-            and 0 <= timings[k] <= 240000 for k in allowed):
-        print("AQUA_ACTIVATE_PHP_MS " +
-              json.dumps({k: timings[k] for k in allowed}, sort_keys=True))
+            and 0 <= timings[k] <= 240000 for k in required):
+        selected = {k: timings[k] for k in required}
+        if type(timings.get("chunk_merge")) is int and 0 <= timings["chunk_merge"] <= 240000:
+            selected["chunk_merge"] = timings["chunk_merge"]
+        print("AQUA_ACTIVATE_PHP_MS " + json.dumps(selected, sort_keys=True))
 
 
 if __name__ == "__main__":
