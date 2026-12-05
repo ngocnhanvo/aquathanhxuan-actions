@@ -165,7 +165,7 @@ async function capture(page,key,route,extra={}){
   // The preview can use admin-ajax POST for read-only bootstrap; avoid blocking
   // those requests, but intercept all known editing, product and order writes.
   await context.unroute('**/*');
-  const risky = url => ['/wp-json/cocart/','/wp-json/wc/','/api/cart/'].some(part=>url.includes(part)) || (url.includes('/wp-json/esc-builder/v1/') && ['save','insert','delete','swap','update','item','section','text','image'].some(part=>url.includes('/'+part)));
+  const risky = url => ['/wp-json/cocart/','/wp-json/wc/','/api/cart/'].some(part=>url.includes(part)) || (url.includes('/wp-json/esc-builder/v1/') && ['save','insert','delete','swap','update'].some(part=>url.includes('/'+part)));
   await context.route('**/*', route=>{
     const req=route.request();
     if (!['GET','HEAD'].includes(req.method()) && risky(req.url()))
@@ -187,7 +187,7 @@ async function capture(page,key,route,extra={}){
     const sale=preview.locator('[data-aqua-home-sale]').first();
     await hero.waitFor({state:'visible',timeout:55000});
     await sale.waitFor({state:'visible',timeout:55000});
-    await page.waitForTimeout(1100);
+    await page.waitForTimeout(2600);
     await captureState('20b-builder-home-ready','Visual Builder - trang chủ đã tải');
 
     // Select section and show contextual item management.
