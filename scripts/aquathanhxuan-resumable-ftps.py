@@ -79,10 +79,16 @@ def connect_ftps(host: str, port: int, target: str) -> ftplib.FTP_TLS:
 
 
 def transfer_once(ftp: ftplib.FTP_TLS, archive: Path, digest: str) -> None:
-    """Resume only SHA-addressed temp; signed PHP verifies the final ZIP digest."""
+    """Resume SHA-addressed staging and atomically expose the verified final name."""
     total = archive.stat().st_size
     temp = f".aquathanhxuan-astro.{digest}.zip.uploading"
+
+    phase_start = time.monotonic()
     offset = remote_size(ftp, temp)
+    print(
+        f"AQUA_FTPS_DETAIL phase=remote_probe elapsed_ms={round((time.monotonic() - phase_start) * 1000)}",
+        flush=True,
+    )
     if offset is None:
         offset = 0
     elif offset > total:
@@ -102,15 +108,13 @@ def transfer_once(ftp: ftplib.FTP_TLS, archive: Path, digest: str) -> None:
 
     if offset < total:
         print(f"AQUA_FTPS_TRANSFER offset={offset} total={total}", flush=True)
+        phase_start = time.monotonic()
         with archive.open("rb") as inp:
             inp.seek(offset)
             if offset:
                 try:
                     ftp.storbinary("STOR " + temp, inp, BLOCK_SIZE, on_block, rest=offset)
                 except ftplib.error_perm as exc:
-                    # Some FTP servers reject REST+STOR. Only those explicit
-                    # command errors allow a fresh STOR after removing our own
-                    # SHA-specific temporary file; network errors retry later.
                     if not str(exc).startswith(("500", "501", "502", "504", "550")):
                         raise
                     print("AQUA_FTPS_RESUME_UNSUPPORTED: restart this SHA archive", flush=True)
@@ -119,17 +123,39 @@ def transfer_once(ftp: ftplib.FTP_TLS, archive: Path, digest: str) -> None:
                         ftp.storbinary("STOR " + temp, fresh, BLOCK_SIZE, on_block)
             else:
                 ftp.storbinary("STOR " + temp, inp, BLOCK_SIZE, on_block)
+        print(
+            f"AQUA_FTPS_DETAIL phase=transfer elapsed_ms={round((time.monotonic() - phase_start) * 1000)} bytes={total-offset}",
+            flush=True,
+        )
 
+    phase_start = time.monotonic()
     if remote_size(ftp, temp) != total:
         raise UploadError("Remote temporary ZIP size differs from local ZIP")
+    print(
+        f"AQUA_FTPS_DETAIL phase=verify_temp_size elapsed_ms={round((time.monotonic() - phase_start) * 1000)}",
+        flush=True,
+    )
 
-    # The legacy endpoint reads this fixed filename. Its signed unpack operation
-    # verifies SHA-256 before staging and switches live content with rollback.
-    if remote_size(ftp, FINAL_NAME) is not None:
+    # PSE parity: try the server-side rename first. This avoids an unconditional
+    # SIZE + DELETE of the previous fixed archive on servers that can replace it
+    # atomically. If the server refuses because the destination exists, replace
+    # only that known archive and retry; signed PHP still verifies the SHA.
+    phase_start = time.monotonic()
+    try:
+        ftp.rename(temp, FINAL_NAME)
+    except ftplib.error_perm:
+        prior = remote_size(ftp, FINAL_NAME)
+        if prior is None or prior <= 0:
+            raise
         ftp.delete(FINAL_NAME)
-    ftp.rename(temp, FINAL_NAME)
+        ftp.rename(temp, FINAL_NAME)
+
     if remote_size(ftp, FINAL_NAME) != total:
         raise UploadError("Activated upload filename has an unexpected size")
+    print(
+        f"AQUA_FTPS_DETAIL phase=rename_verify elapsed_ms={round((time.monotonic() - phase_start) * 1000)}",
+        flush=True,
+    )
     print("AQUA_FTPS_UPLOAD_READY size_verified=PASS signed_php_sha256=NEXT", flush=True)
 
 
