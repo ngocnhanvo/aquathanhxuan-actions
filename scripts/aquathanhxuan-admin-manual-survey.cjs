@@ -103,12 +103,22 @@ async function capture(page,key,route,extra={}){
     result.screens.push({key:'04b-profile-password',file:'04b-profile-password.png',path:'/wp-admin/profile.php',heading:'Quản lý tài khoản - mật khẩu',status:200});
   }
   await capture(page,'05-products-list','/wp-admin/edit.php?post_type=product');
+  await capture(page,'05b-product-new','/wp-admin/post-new.php?post_type=product');
+  await capture(page,'05-products-list','/wp-admin/edit.php?post_type=product');
   const productEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   await capture(page,'06-product-categories','/wp-admin/edit-tags.php?taxonomy=product_cat&post_type=product');
   if(productEdit){
     const u=new URL(productEdit,WP+'/wp-admin/');
     if(u.origin===new URL(WP).origin&&u.pathname.endsWith('/post.php')){
       await capture(page,'07-product-edit-general',u.toString());
+      // Screenshot the genuine product-category checkboxes in the existing edit form.
+      const categoryBox=page.locator('#product_catdiv').first();
+      if(await categoryBox.count()){
+        await categoryBox.scrollIntoViewIfNeeded().catch(()=>{});
+        await mask(page);
+        await page.screenshot({path:path.join(OUT,'07c-product-category-assign.png'),fullPage:false,animations:'disabled'});
+        result.screens.push({key:'07c-product-category-assign',file:'07c-product-category-assign.png',path:safePath(page.url()),heading:'Chọn danh mục khi sửa sản phẩm',status:200});
+      }
       // WooCommerce Product data is a collapsible WordPress meta box.
       // Expand it strictly in the browser DOM for screenshots; no POST/save.
       await page.evaluate(()=>{
@@ -213,6 +223,19 @@ async function capture(page,key,route,extra={}){
       await saleName.click();
       await page.locator('#esc-vb-item-delete').waitFor({state:'visible',timeout:15000});
       await captureState('20g-builder-item-selected','Visual Builder - sản phẩm đang chọn');
+    }
+    // Click live banner text/image to show their editor panels; no save.
+    const titleLink=hero.locator('[data-hero-slide][data-active="true"] h2[data-esc-builder-cell-field]').first();
+    if(await titleLink.count()){
+      await titleLink.click({timeout:10000}).catch(()=>{});
+      await page.waitForTimeout(600);
+      await captureState('20j-builder-text-edit','Visual Builder - chọn chữ banner');
+    }
+    const heroImage=hero.locator('[data-hero-slide][data-active="true"] [data-esc-builder-image-row]').first();
+    if(await heroImage.count()){
+      await heroImage.click({timeout:10000}).catch(()=>{});
+      await page.waitForTimeout(600);
+      await captureState('20k-builder-image-edit','Visual Builder - chọn ảnh banner');
     }
     // Capture a non-Sale curated product block too, if present.
     const substrate=preview.locator('[data-aqua-home-substrate]').first();
