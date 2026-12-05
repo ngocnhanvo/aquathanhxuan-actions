@@ -3,10 +3,10 @@
   "mode": "NO_LIVE_ORDER",
   "source_repo": "ngocnhanvo/aquathanhxuan-astro",
   "branch": "master",
-  "source_sha": "435ab35e7ac51fd11d01f8128f90280584ceb778",
+  "source_sha": "b4165f39e7430123d5e3c0f4eace7d2f87f54358",
   "php_release_run": 42771082969,
-  "attempt": 13,
-  "reason": "Checkout SSR renders immediately, client hydrates authoritative Woo cart, submit locked until sync",
+  "attempt": 14,
+  "reason": "Validate client cart hydration from query cart_key and removal path without redundant Woo cart refresh",
   "purpose": "Validate checkout shipping selector temporarily disabled, preserving address, COD and original shipping when re-enabled",
   "previous_source_qa": 42809623082,
   "no_orders": true,
@@ -16,5 +16,5 @@
   "fixed_case": "Reject alternate base64url representation of HMAC signature",
   "previous_production_build_failure": 42798682090,
   "php_source_sha": "58f8fde24040d04fccd0301dd6af411a1645eb5d",
-  "date": "2026-12-04"
+  "date": "2026-12-05"
 }
