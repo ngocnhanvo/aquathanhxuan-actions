@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "0c23539dbd9919ea33d814d435005047d9165b31",
+  "reason": "Fix shared inspector skeleton: reset text loading only, keep concurrent section/item loading visible; preserve session cache."
+}
