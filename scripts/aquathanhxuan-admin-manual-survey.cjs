@@ -155,10 +155,10 @@ async function capture(page,key,route,extra={}){
   // The preview can use admin-ajax POST for read-only bootstrap; avoid blocking
   // those requests, but intercept all known editing, product and order writes.
   await context.unroute('**/*');
-  const risky = /(?:\\/wp-json\\/esc-builder\\/v1\\/(?:save|insert|delete|swap|update|item|section|text|image)|\\/wp-json\\/(?:cocart|wc\\/)|\\/api\\/cart\\/)/i;
+  const risky = url => ['/wp-json/cocart/','/wp-json/wc/','/api/cart/'].some(part=>url.includes(part)) || (url.includes('/wp-json/esc-builder/v1/') && ['save','insert','delete','swap','update','item','section','text','image'].some(part=>url.includes('/'+part)));
   await context.route('**/*', route=>{
     const req=route.request();
-    if (!['GET','HEAD'].includes(req.method()) && risky.test(req.url()))
+    if (!['GET','HEAD'].includes(req.method()) && risky(req.url()))
       return route.abort('blockedbyclient');
     return route.continue();
   });
