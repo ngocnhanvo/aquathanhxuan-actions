@@ -80,12 +80,11 @@ jobs:
             scripts/aquathanhxuan-remote-unzip.py \
             scripts/aquathanhxuan-image-delta-package.py \
             scripts/aquathanhxuan-static-delta-package.py
-          python3 -m unittest \
-            tests.aquathanhxuan-resumable-ftps.test \
-            tests.aquathanhxuan-image-delta-package.test \
-            tests.aquathanhxuan-static-delta-package.test \
-            tests.aquathanhxuan-remote-unzip-manifest.test \
-            tests.aquathanhxuan-delta-roundtrip.test
+          python3 tests/aquathanhxuan-resumable-ftps.test.py
+          python3 tests/aquathanhxuan-image-delta-package.test.py
+          python3 tests/aquathanhxuan-static-delta-package.test.py
+          python3 tests/aquathanhxuan-remote-unzip-manifest.test.py
+          python3 tests/aquathanhxuan-delta-roundtrip.test.py
           echo 'AQUA_DEPLOY_OPT_SOURCE_QA=PASS'
 
       - uses: pnpm/action-setup@v4
