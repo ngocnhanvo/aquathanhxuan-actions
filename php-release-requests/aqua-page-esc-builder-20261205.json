@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "94305241f9991e9856751ca76b7844d2a1f8e377",
+  "reason": "Thay Rewrite & Republish bằng ESC Builder trong danh sách Trang WordPress; mở đúng Page trong tab mới."
+}
