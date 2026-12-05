@@ -2,13 +2,14 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-06",
   "mode": "readonly",
-  "purpose": "Final Live Builder Footer QA after Astro build refreshed the canonical eight-field WordPress Info projection. Verify exact text parity, blue selected outline, reversible draft, native ESC Table links.",
-  "attempt": 42,
-  "note": "Read-only Playwright, no WordPress save or CMS mutation. PHP released 47551609124, Astro rebuilt with refreshed Info 47552325857.",
-  "focused_test": "footer_copy_fields",
+  "purpose": "Controlled WordPress Info Footer copyright label Save / REST readback / rollback to exact original; verify every other Footer copy unchanged.",
+  "attempt": 43,
+  "note": "Scoped POST save-footer-info only for footer_copyright_prefix original and original + QA. Automated cleanup verifies complete original projection. PHP and Astro production already released.",
+  "focused_test": "footer_copy_save_restore",
   "php_source_sha": "fd336a3735b3be16d7734b8c45799f5fc567bca9",
   "php_release_run": 47551609124,
   "astro_source_sha": "b228c3f8ccaef3b264d4a220db38a301187f3d4e",
   "astro_build_run": 47552325857,
-  "astro_deploy_run": 47546117554
+  "astro_deploy_run": 47546117554,
+  "qa_script_sha": "0cbaf7af544f165cb12e4983d1164f15675bddf3"
 }
