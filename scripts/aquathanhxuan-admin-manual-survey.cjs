@@ -270,21 +270,18 @@ async function capture(page,key,route,extra={}){
           throw Error('Footer field '+field+' editor readback mismatch: '+JSON.stringify(diagnostic));
         }
         if(field==='footer_tagline'){
-          const originalSentence='Chúng tôi đáp ứng mọi nhu cầu cho bể cá của bạn.';
-          if(original!==originalSentence){
-            const diag=await page.evaluate(async()=>{
-              const res=await fetch('/wp-json/wp/v2/thong-tin-chung?status=publish&per_page=100&_fields=id,esc_footer_copy',{credentials:'same-origin',cache:'no-store'});
-              const list=await res.json().catch(()=>[]);
-              return {status:res.status,
-                serverTagline:Array.isArray(list)?String(list[0]?.esc_footer_copy?.footer_tagline??''):null};
-            });
-            console.log('MANUAL_BUILDER_FOOTER_TAGLINE_DIAG '+JSON.stringify({
-              originalDisplay:original,serverTagline:diag.serverTagline,status:diag.status,
-              displayLength:original.length,serverLength:diag.serverTagline?.length}));
-            throw Error('Footer tagline changed from approved original copy: displayedLength='+original.length);
-          }
+          // Match the actual canonical WordPress Info record. A content editor
+          // must not enforce a fixed slogan or overwrite customer copy.
+          const source=await page.evaluate(async()=>{
+            const res=await fetch('/wp-json/wp/v2/thong-tin-chung?status=publish&per_page=100&_fields=id,esc_footer_copy',{credentials:'same-origin',cache:'no-store'});
+            const records=await res.json().catch(()=>[]);
+            return {status:res.status,count:Array.isArray(records)?records.length:0,
+              value:Array.isArray(records)?records[0]?.esc_footer_copy?.footer_tagline:null};
+          });
+          if(source.status!==200||source.count!==1||source.value!==original)
+            throw Error('Footer tagline differs from WordPress Info source');
           console.log('MANUAL_BUILDER_FOOTER_TAGLINE_PARITY=PASS '+JSON.stringify({
-            matchesOriginalScreenshot:true,textLength:original.length
+            matchesWordPressInfo:true,textLength:original.length
           }));
         }
         await footer.locator('[data-esc-vb-text-selected][data-esc-vb-footer-field="'+field+'"]')
