@@ -20,8 +20,8 @@ jobs:
       options: --ipc=host
     env:
       WP_URL: https://admin.aquathanhxuan.io.vn
-      WP_ADMIN_USERNAME: \${{ secrets.WP_ADMIN_USERNAME }}
-      WP_ADMIN_PASSWORD: \${{ secrets.WP_ADMIN_PASSWORD }}
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - name: Install Playwright driver only
