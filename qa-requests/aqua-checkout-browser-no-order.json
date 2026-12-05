@@ -6,8 +6,8 @@
   "no_order_creation": true,
   "no_payment_attempt": true,
   "cleanup_required": true,
-  "reason": "Re-run production browser regression with QA aligned to current intentional checkout configuration: shipping selector disabled and account/login controls hidden; no real order/payment.",
-  "attempt": 15,
+  "reason": "Final production browser regression aligned to intentionally disabled shipping selector: checkout payload must omit shipping_methods; account/login controls remain hidden; no order/payment.",
+  "attempt": 16,
   "php_source_sha": "0e4f9cd77faf3670179eecad0625c92bb4836d61",
   "expected_payment_methods": [
     "cod"
