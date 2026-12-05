@@ -2,8 +2,8 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Final read-only QA: cold skeleton and cached revisit PASS, cold section home_01, warm revisit and invalidation refetch with exact source ready checks.",
-  "attempt": 15,
+  "purpose": "Final QA: first-load item and section skeleton, warm cache no redundant schema read, then changed source invalidated and switching away/back triggers one refetch.",
+  "attempt": 16,
   "note": "UI verification only: blocked all WordPress CMS writes by Playwright route.",
   "focused_test": "selection_skeleton"
 }
