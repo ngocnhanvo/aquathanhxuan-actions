@@ -60,6 +60,8 @@ body{font:16px/1.5 system-ui;margin:0;background:#f1f5f9;color:#0f172a}header,ma
 </nav></header>
 <main>
 <section data-tablepress-preview="sample_07"><h1>Preview interaction fixture</h1>
+<a id="readonly-preview-link" href="/san-pham/cibi">Readonly category</a>
+<span id="mapped-title" data-esc-builder-cell-row="0" data-esc-builder-cell-field="title">Editable title</span>
 <button type="button" data-esc-builder-preview-action id="slide">Next slide</button>
 <div id="native-carousel-track" data-active-slide="0">Carousel content</div>
 <button type="button" id="native-prev" aria-controls="native-carousel-track">Previous</button>
@@ -195,6 +197,21 @@ try {
     assert.equal(await page.evaluate(() => window.__events.unknown + window.__events.submit), 0);
     await page.click('#slide', { modifiers: ['Alt'] });
     assert.equal(await page.evaluate(() => window.__events.ui), 5);
+
+    // The first click must mark a readonly visual item even if the deferred
+    // builderSectionDrafts module has not mounted yet. Clicking the exact
+    // mapped text field clears the neutral mark and opens only that source.
+    await page.click('#readonly-preview-link');
+    assert.equal(await page.locator('#readonly-preview-link').getAttribute('data-esc-vb-item-selected'),'',
+      'Inline preview must preserve the readonly selection on first click');
+    await page.click('#mapped-title');
+    assert.equal(await page.locator('#readonly-preview-link').getAttribute('data-esc-vb-item-selected'),null,
+      'An editable text field click must clear the previous readonly selection');
+    assert.deepEqual(await page.evaluate(() => {
+      const section=window.__events.messages.filter(x=>x.type==='esc-vb-section').at(-1)?.section;
+      return [section?.tableId,section?.field,section?.row];
+    }),['sample_07','title',0],
+      'A text click must select the precise mapped source field, never a sibling');
 
     // A nested Product item must switch the section inspector to its Page
     // wrapper while keeping item operations bound to the child Product table.
