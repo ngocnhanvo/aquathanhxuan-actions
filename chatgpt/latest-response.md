@@ -1,26 +1,18 @@
-Đã hoàn tất sửa ESC Visual Builder theo capability thật của từng nguồn/item.
+Đã hoàn tất ESC Visual Builder: chỉ mở sửa chữ khi nhấp đúng field có quyền, giữ viền xám trên item readonly.
 
-- Lỗi cũ: khi chọn `home_02` (editor_mode=intro, không phải danh sách item), panel vẫn dựng các nút Thêm/Sửa/Nhân bản/Xóa/Sắp xếp rồi backend mới báo `item_not_repeater`.
-- PHP production source: `ff71b88e9190fceaefc67e47d053aaf5fbfada48`.
-  - REST error giữ lại `code` để UI phân loại capability.
-  - `item_not_repeater` và `item_dynamic_owner` chuyển panel item sang trạng thái riêng `Quản lý item: Không hỗ trợ`.
-  - Khi không hỗ trợ, toàn bộ action group item bị ẩn, không để nút disabled gây hiểu nhầm.
-  - Khi có hỗ trợ một phần, UI chỉ hiện đúng nút có capability thật; Product không hiện Sửa/Nhân bản thuộc tính WooCommerce.
-  - Không thay đổi section/text capability: text editor vẫn hoạt động nếu nguồn ESC Table thật sự cho sửa chữ.
-- Source QA run `47543963165`: PASS toàn bộ preview-browser/native-cells/homepage-data/home02-status.
-- PHP release run `47544095423`: PASS.
-- Lượt QA tổng hợp `47544298244` bị timeout ở bài test cũ trước assertion home_02; không phải lỗi release.
-- Focused production QA run `47544589267`: PASS, errors=0.
-  - context: `home_02 · dòng 1`
-  - unsupportedVisible: true
-  - unsupportedText: `Quản lý item: Không hỗ trợ Section này không phải danh sách item.`
-  - actionsVisible: false
-  - visibleActionButtons: []
-  - status: rỗng
-  - textCaption: `home_02 · sửa chữ giới thiệu, video, nút liên hệ.`
-  - textVisible: true
-- QA read-only, không Save/mutation CMS.
-- Không cần Astro build vì thay đổi chỉ thuộc PHP/Admin Visual Builder.
+- Dự án: aquathanhxuan.com; Astro master PRODUCTION `b8c7fb4745238c75ecb5af259c2e7bb9b984fcc5`; PHP master `41c1d88dcbe84f0b9ad6b006cd31c32d15622239`.
+- Astro Preview: click item/tab readonly giữ viền xám đứt `#94a3b8` trên chính item đã chọn; chuyển item thì xóa marker cũ. Lớp click handler inline giữ viền ngay cả ở click đầu trước khi module Astro tải xong; không thay public UI.
+- PHP Text Editor: chọn item không có field thì ẩn editor; field có marker nhưng WordPress trả về không writable hoặc không khớp nguồn thật thì cũng ẩn. Chỉ khi field/row đúng và `editable=true` mới hiện editor; không mượn chữ từ item/section khác.
+- Chức năng section/item đã có vẫn giữ nguyên, không dùng Save hay sửa dữ liệu CMS trong QA.
+- Source QA `47546932096`: completed/success (browser desktop/mobile, native PHP, homepage-data).
+- Astro production release `47546860214` và release cùng SHA `47547059719`: completed/success.
+- PHP production release `47547032795`: completed/success (SHA, syntax, FTPS, ready probe).
+- Final production Playwright read-only `47547237296`: completed/success, `errors=0`.
+  - Click tab Cibi (`home_02`): item capability unsupported, action buttons hidden, text editor hidden.
+  - Selected border: `present=true`, `outlineStyle=dashed`, `outlineColor=rgb(148, 163, 184)`.
+  - Click mapped editable heading: text editor visible, selectedValue=`title`, stale gray marker cleared.
+  - Click Cibi again: text editor hidden and gray marker restored.
+- QA read-only, no Save/WordPress mutations, no additional Astro build required.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
