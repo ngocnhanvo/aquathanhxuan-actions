@@ -95,6 +95,9 @@ jobs:
           php -l source-php/wp-content/plugins/esc-visual-builder/includes/text-editor-ui.php
           php -l source-php/wp-content/plugins/esc-visual-builder/includes/image-editor-ui.php
           php -l source-php/wp-content/plugins/esc-visual-builder/includes/shared-menu-ui.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/shared-footer.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/shared-footer-source.test.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/shared-footer-write.test.php
           php -l source-php/wp-content/plugins/esc-visual-builder/includes/shared-footer-ui.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/site-config.dynamic.test.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/shared-footer-links-source.test.php
@@ -137,6 +140,24 @@ jobs:
           php source-php/wp-content/plugins/github-trigger/tests/build-status-regression.php
           test "$(cat source-php/aquathanhxuan-unzip-v2.ready)" = 'AQUATHANHXUAN_ASTRO_UNZIP_PROTOCOL=2'
           python3 -m py_compile scripts/aquathanhxuan-php-live-release.py
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          tree=ast.parse(Path('scripts/aquathanhxuan-php-live-release.py').read_text())
+          allow=None
+          for stmt in tree.body:
+              if isinstance(stmt,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='FILES' for t in stmt.targets):
+                  allow=set(ast.literal_eval(stmt.value))
+                  break
+          required={
+              'wp-content/plugins/esc-visual-builder/esc-visual-builder.php',
+              'wp-content/plugins/esc-visual-builder/includes/shared-footer.php',
+              'wp-content/plugins/esc-visual-builder/includes/shared-footer-ui.php',
+          }
+          if allow is None or not required.issubset(allow):
+              raise SystemExit('Footer source/UI dependency is missing from signed PHP FTPS allowlist')
+          print('AQUA_PHP_FOOTER_DEPLOY_ALLOWLIST=PASS')
+          PY
       - name: Release only AQUATHANHXUAN WordPress PHP files with protected FTPS
         shell: bash
         env:
