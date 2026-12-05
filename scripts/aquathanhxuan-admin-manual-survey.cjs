@@ -271,8 +271,18 @@ async function capture(page,key,route,extra={}){
         }
         if(field==='footer_tagline'){
           const originalSentence='Chúng tôi đáp ứng mọi nhu cầu cho bể cá của bạn.';
-          if(original!==originalSentence)
+          if(original!==originalSentence){
+            const diag=await page.evaluate(async()=>{
+              const res=await fetch('/wp-json/wp/v2/thong-tin-chung?status=publish&per_page=100&_fields=id,esc_footer_copy',{credentials:'same-origin',cache:'no-store'});
+              const list=await res.json().catch(()=>[]);
+              return {status:res.status,
+                serverTagline:Array.isArray(list)?String(list[0]?.esc_footer_copy?.footer_tagline??''):null};
+            });
+            console.log('MANUAL_BUILDER_FOOTER_TAGLINE_DIAG '+JSON.stringify({
+              originalDisplay:original,serverTagline:diag.serverTagline,status:diag.status,
+              displayLength:original.length,serverLength:diag.serverTagline?.length}));
             throw Error('Footer tagline changed from approved original copy: displayedLength='+original.length);
+          }
           console.log('MANUAL_BUILDER_FOOTER_TAGLINE_PARITY=PASS '+JSON.stringify({
             matchesOriginalScreenshot:true,textLength:original.length
           }));
