@@ -2,8 +2,8 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Trace selection skeleton begin/finish/reset call order in live WordPress while first item-schema request is delayed, read-only.",
-  "attempt": 13,
+  "purpose": "Final production QA for scoped text/menu/footer skeleton resets, item-schema cold and cached behavior; no CMS writes.",
+  "attempt": 14,
   "note": "UI verification only: blocked all WordPress CMS writes by Playwright route.",
   "focused_test": "selection_skeleton"
 }
