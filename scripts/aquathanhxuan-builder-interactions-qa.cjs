@@ -199,7 +199,7 @@ const stamp = Date.now();
         indexedList:document.querySelectorAll('#esc-vb-item-sort-preview-list li button').length
       }));
       console.log('BUILDER_PRODUCT_PICK_INITIAL='+JSON.stringify({...pickDebug,itemSchemaRequests,ticketType:await admin.evaluate(()=>typeof window.escVBGetTicket)}));
-      assert(pickDebug.status?.includes('Nhấp sản phẩm'),
+      assert(/Nhấp (?:trực tiếp )?(?:sản phẩm|item nguồn)/.test(String(pickDebug.status||'')),
         'Expected visual Product source picker: '+JSON.stringify(pickDebug));
       const selectedSource=cards.nth(0);
       const selectedTarget=cards.nth(1);
