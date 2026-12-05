@@ -74,11 +74,49 @@ async function apiPost(path,body){
   let href=await go.getAttribute('href');
   assert(href?.startsWith('/checkout'),'Wrong checkout destination');
   assert(href.includes('cart_key='),'Checkout must retain CoCart cart key');
+  // Hold the first authoritative checkout cart refresh so the QA can prove
+  // accepting terms unlocks the button immediately instead of waiting ~2-3s
+  // for WordPress/CoCart. The request is released before any submit attempt.
+  let releaseCheckoutCartSync;
+  let checkoutCartSyncHeld=false;
+  const checkoutCartSyncGate=new Promise(resolve=>{ releaseCheckoutCartSync=resolve; });
+  await page.route('**/api/cart?*',async route=>{
+   try{
+    const url=new URL(route.request().url());
+    if(!checkoutCartSyncHeld && url.pathname==='/api/cart' && url.searchParams.get('cart_key')===cartKey){
+     checkoutCartSyncHeld=true;
+     await checkoutCartSyncGate;
+    }
+   }catch{}
+   await route.continue();
+  });
+
   const checkout=await page.goto(FRONT+href,{waitUntil:'domcontentloaded',timeout:30000});
   assert.equal(checkout?.status(),200,'Checkout SSR route failed');
   await page.locator('h1').filter({hasText:'Thanh toán'}).waitFor({timeout:12000});
   await page.locator('#checkout-form').waitFor({timeout:8000});
   result.checks.push({stage:'SSR checkout route with real cart',status:'PASS',http:200});save();
+
+  await page.waitForFunction(()=>{
+   const el=document.querySelector('#checkout-payment-methods');
+   return !!el?.querySelector('input[name="payment_method"]');
+  },null,{timeout:20000}).catch(()=>{throw Error('Payment methods did not load before terms unlock QA');});
+  for(let i=0;i<50 && !checkoutCartSyncHeld;i++)await new Promise(r=>setTimeout(r,20));
+  assert(checkoutCartSyncHeld,'Authoritative cart sync was not held for unlock timing QA');
+  const earlyTerms=page.locator('#terms-checkbox');
+  const earlySubmit=page.locator('#submit-checkout-btn');
+  assert(await earlySubmit.isDisabled(),'Submit must start disabled before terms');
+  const unlockStarted=performance.now();
+  await earlyTerms.check();
+  await page.waitForFunction(()=>document.querySelector('#submit-checkout-btn')?.disabled===false,
+    null,{timeout:800});
+  const unlockMs=Math.round(performance.now()-unlockStarted);
+  assert(unlockMs<500,'Terms checkbox unlock must not wait for authoritative cart API');
+  result.checks.push({stage:'Terms checkbox unlocks submit before authoritative cart sync completes',
+    status:'PASS',unlock_ms:unlockMs,authoritative_sync_held:true});save();
+  await earlyTerms.uncheck();
+  releaseCheckoutCartSync();
+  await page.unroute('**/api/cart?*');
   await page.waitForFunction(()=>{
     const c=document.querySelector('#checkout-cart-container');
     return c && /2[.,]700[.,]000/.test(c.textContent||'') &&
@@ -109,7 +147,7 @@ async function apiPost(path,body){
   await page.waitForFunction(()=>{
    const el=document.querySelector('#checkout-payment-methods');
    return !!el?.querySelector('input[name="payment_method"]');
-  },{timeout:20000}).catch(()=>{throw Error('Payment methods did not load from WordPress');});
+  },null,{timeout:20000}).catch(()=>{throw Error('Payment methods did not load from WordPress');});
   const methods=await page.locator('input[name="payment_method"]').evaluateAll(els=>els.map(e=>e.value));
   assert.deepEqual(methods,['cod'],'Only native COD may be offered (OnePay temporarily hidden)');
   assert.equal(await page.locator('#checkout-payment-methods').innerText(),'Thanh toán khi nhận hàng',
