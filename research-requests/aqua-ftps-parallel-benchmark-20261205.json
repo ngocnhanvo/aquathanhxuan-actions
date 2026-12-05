@@ -1,0 +1,6 @@
+{
+  "project": "aquathanhxuan.com",
+  "purpose": "compare single FTPS vs four concurrent FTPS connections",
+  "bytes": 2158234,
+  "no_deploy": true
+}
