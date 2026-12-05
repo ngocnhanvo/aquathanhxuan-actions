@@ -6,8 +6,11 @@ temporary archive, exact docroot, signed server-side hash check and rollback.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 import ftplib
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -20,6 +23,9 @@ BLOCK_SIZE = 256 * 1024
 MAX_ATTEMPTS = 4
 SOCKET_TIMEOUT = 25
 FINAL_NAME = "aquathanhxuan-astro.zip"
+PARALLEL_CHUNKS = 4
+PARALLEL_MIN_BYTES = 1_000_000
+CHUNK_TICKET = Path("source/.aquathanhxuan-ftps-chunks.json")
 
 
 class UploadError(RuntimeError):
@@ -190,6 +196,131 @@ def upload_with_retry(
                     pass
 
 
+def parallel_chunk_name(digest: str, index: int) -> str:
+    if not re.fullmatch(r"[0-9a-f]{64}", digest) or not 0 <= index < 8:
+        raise ValueError("Invalid parallel chunk identity")
+    return f".aquathanhxuan-astro.{digest}.part-{index}"
+
+
+def upload_chunk_once(ftp: ftplib.FTP_TLS, name: str, payload: bytes) -> None:
+    remote = remote_size(ftp, name)
+    if remote == len(payload):
+        return
+    if remote is not None:
+        ftp.delete(name)
+    ftp.storbinary("STOR " + name, BytesIO(payload), BLOCK_SIZE)
+    if remote_size(ftp, name) != len(payload):
+        raise UploadError("Remote parallel chunk size differs from local chunk")
+
+
+def upload_chunk_with_retry(
+    host: str, port: int, target: str, name: str, payload: bytes,
+    connector=connect_ftps, sleep=time.sleep,
+) -> dict[str, int]:
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        ftp = None
+        try:
+            started = time.monotonic()
+            ftp = connector(host, port, target)
+            connected = time.monotonic()
+            upload_chunk_once(ftp, name, payload)
+            completed = time.monotonic()
+            print(
+                f"AQUA_FTPS_CHUNK name={name.rsplit('-',1)[-1]} attempt={attempt} "
+                f"bytes={len(payload)} connect_ms={round((connected-started)*1000)} "
+                f"transfer_verify_ms={round((completed-connected)*1000)}",
+                flush=True,
+            )
+            return {
+                "connect_ms": round((connected - started) * 1000),
+                "transfer_verify_ms": round((completed - connected) * 1000),
+            }
+        except (OSError, EOFError, ftplib.Error, UploadError) as exc:
+            if isinstance(exc, ftplib.error_perm) and str(exc).startswith(("530", "534")):
+                raise
+            if attempt == MAX_ATTEMPTS:
+                raise
+            print(
+                f"AQUA_FTPS_CHUNK_RETRY name={name.rsplit('-',1)[-1]} "
+                f"attempt={attempt} class={type(exc).__name__}",
+                flush=True,
+            )
+            sleep(min(attempt * 2, 6))
+        finally:
+            if ftp is not None:
+                try:
+                    ftp.close()
+                except Exception:
+                    pass
+    raise UploadError("Parallel chunk exhausted retries")
+
+
+def cleanup_parallel_chunks(
+    host: str, port: int, target: str, digest: str, count: int,
+    connector=connect_ftps,
+) -> None:
+    ftp = connector(host, port, target)
+    try:
+        for index in range(count):
+            name = parallel_chunk_name(digest, index)
+            if remote_size(ftp, name) is not None:
+                ftp.delete(name)
+        for index in range(count):
+            if remote_size(ftp, parallel_chunk_name(digest, index)) is not None:
+                raise UploadError("Parallel chunk cleanup left remote residue")
+    finally:
+        try:
+            ftp.close()
+        except Exception:
+            pass
+
+
+def upload_parallel_chunks(
+    host: str, port: int, target: str, archive: Path, digest: str,
+    count: int = PARALLEL_CHUNKS, connector=connect_ftps, sleep=time.sleep,
+    ticket_path: Path = CHUNK_TICKET,
+) -> list[int]:
+    if count < 2 or count > 8:
+        raise ValueError("Parallel chunk count out of bounds")
+    data = archive.read_bytes()
+    base = len(data) // count
+    chunks = [
+        data[i * base:(i + 1) * base] if i < count - 1 else data[i * base:]
+        for i in range(count)
+    ]
+    if any(not chunk for chunk in chunks):
+        raise ValueError("Archive too small for parallel chunking")
+
+    started = time.monotonic()
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        futures = [
+            pool.submit(
+                upload_chunk_with_retry,
+                host, port, target, parallel_chunk_name(digest, i), chunks[i],
+                connector, sleep,
+            )
+            for i in range(count)
+        ]
+        for future in futures:
+            future.result()
+    elapsed = round((time.monotonic() - started) * 1000)
+    sizes = [len(chunk) for chunk in chunks]
+
+    ticket_path.parent.mkdir(parents=True, exist_ok=True)
+    ticket_path.write_text(json.dumps({
+        "format": 1,
+        "transport": "ftps_chunks_v1",
+        "sha256": digest,
+        "chunk_count": count,
+        "chunk_sizes": sizes,
+    }, sort_keys=True), encoding="utf-8")
+    print(
+        f"AQUA_FTPS_PARALLEL_READY chunks={count} bytes={sum(sizes)} wall_ms={elapsed}",
+        flush=True,
+    )
+    return sizes
+
+
 def main() -> int:
     started = time.monotonic()
     try:
@@ -200,12 +331,31 @@ def main() -> int:
                 digest.update(chunk)
         archive_sha = digest.hexdigest()
         print(f"AQUA_FTPS_UPLOAD_START bytes={archive.stat().st_size} sha256={archive_sha}", flush=True)
-        upload_with_retry(host, port, target, archive, archive_sha)
+        if CHUNK_TICKET.exists() or CHUNK_TICKET.is_symlink():
+            CHUNK_TICKET.unlink()
+        mode = "single"
+        if archive.stat().st_size >= PARALLEL_MIN_BYTES:
+            try:
+                upload_parallel_chunks(host, port, target, archive, archive_sha)
+                mode = "parallel4"
+            except (OSError, EOFError, ftplib.Error, UploadError, ValueError) as exc:
+                if isinstance(exc, ftplib.error_perm) and str(exc).startswith(("530", "534")):
+                    raise
+                print(
+                    f"AQUA_FTPS_PARALLEL_FALLBACK class={type(exc).__name__}",
+                    flush=True,
+                )
+                cleanup_parallel_chunks(host, port, target, archive_sha, PARALLEL_CHUNKS)
+                if CHUNK_TICKET.exists() or CHUNK_TICKET.is_symlink():
+                    CHUNK_TICKET.unlink()
+                upload_with_retry(host, port, target, archive, archive_sha)
+        else:
+            upload_with_retry(host, port, target, archive, archive_sha)
         seconds = round(time.monotonic() - started, 1)
-        print(f"AQUA_FTPS_UPLOAD_SUCCESS seconds={seconds}", flush=True)
+        print(f"AQUA_FTPS_UPLOAD_SUCCESS seconds={seconds} mode={mode}", flush=True)
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
-                out.write(f"- Python FTPS upload: {archive.stat().st_size} bytes, {seconds}s, SHA prefix {archive_sha[:12]}; signed PHP verification follows.\n")
+                out.write(f"- Python FTPS upload: {archive.stat().st_size} bytes, {seconds}s, mode {mode}, SHA prefix {archive_sha[:12]}; signed PHP verification follows.\n")
         return 0
     except Exception as exc:
         print(f"::error::AQUA_FTPS_UPLOAD_FAILED class={type(exc).__name__}", file=sys.stderr, flush=True)
