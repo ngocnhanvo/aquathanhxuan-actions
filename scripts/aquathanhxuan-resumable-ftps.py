@@ -60,7 +60,9 @@ def remote_size(ftp: ftplib.FTP_TLS, name: str) -> int | None:
 
 
 def connect_ftps(host: str, port: int, target: str) -> ftplib.FTP_TLS:
-    ftp = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=SOCKET_TIMEOUT)
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    ftp = ftplib.FTP_TLS(context=context, timeout=SOCKET_TIMEOUT)
     try:
         ftp.connect(host, port)
         ftp.auth()
@@ -139,8 +141,12 @@ def upload_with_retry(
         ftp = None
         try:
             print(f"AQUA_FTPS_ATTEMPT={attempt}/{MAX_ATTEMPTS}", flush=True)
+            phase_start = time.monotonic()
             ftp = connector(host, port, target)
+            print(f"AQUA_FTPS_PHASE attempt={attempt} phase=connect_tls elapsed_ms={round((time.monotonic() - phase_start) * 1000)}", flush=True)
+            phase_start = time.monotonic()
             transfer_once(ftp, archive, digest)
+            print(f"AQUA_FTPS_PHASE attempt={attempt} phase=transfer_probe_rename elapsed_ms={round((time.monotonic() - phase_start) * 1000)}", flush=True)
             return
         except (OSError, EOFError, ftplib.Error, UploadError) as exc:
             # Do not hide permanent authentication failures behind retries.
