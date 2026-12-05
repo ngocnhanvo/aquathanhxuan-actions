@@ -1,0 +1,232 @@
+name: Aqua optimized pipeline QA (NO DEPLOY)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'qa-requests/aqua-optimized-pipeline-20261205.json'
+
+permissions:
+  contents: read
+
+jobs:
+  optimized-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      SOURCE_REPO_PAT: ${{ secrets.SOURCE_REPO_PAT }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      AQUATHANHXUAN_PRODUCTION_SOURCE: master
+      AQUATHANHXUAN_DEPLOY_SOURCE_BRANCH: master
+      AQUATHANHXUAN_DEPLOY_REQUEST_DOMAIN: aquathanhxuan.io.vn
+      AQUATHANHXUAN_CANONICAL_WP_ORIGIN: https://admin.aquathanhxuan.io.vn
+      AQUATHANHXUAN_CANONICAL_CLIENT_ORIGIN: https://aquathanhxuan.io.vn
+      ASTRO_SHA: 93243a59203848fc46e691183360fa50ed9e6c63
+
+    steps:
+      - name: Checkout exact Actions controller
+        uses: actions/checkout@v4
+        with:
+          path: actions-hub
+          persist-credentials: false
+
+      - name: Checkout exact Astro production source
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/aquathanhxuan-astro
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source
+          persist-credentials: false
+
+      - name: Verify exact source and canonical target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = "$ASTRO_SHA"
+          echo "AQUATHANHXUAN_DEPLOY_COMMIT=$ASTRO_SHA" >> "$GITHUB_ENV"
+          echo "AQUATHANHXUAN_CLIENT_HOST=aquathanhxuan.io.vn" >> "$GITHUB_ENV"
+          echo "AQUATHANHXUAN_CLIENT_ORIGIN=https://aquathanhxuan.io.vn" >> "$GITHUB_ENV"
+          echo "AQUATHANHXUAN_WP_ORIGIN=https://admin.aquathanhxuan.io.vn" >> "$GITHUB_ENV"
+          echo "ASTRO_FTP_TARGET=/domains/aquathanhxuan.io.vn/public_html/" >> "$GITHUB_ENV"
+          echo "FTP_ASTRO_DIR=/domains/aquathanhxuan.io.vn/public_html/" >> "$GITHUB_ENV"
+          test -n "$ENV_FILE" && test -n "$SOURCE_REPO_PAT"
+          echo "AQUA_OPT_QA_SOURCE=PASS"
+
+      - name: Read signed preflight in background
+        id: signed_preflight
+        background: true
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          set +x
+          python3 -m py_compile actions-hub/scripts/aquathanhxuan-remote-unzip.py
+          verify_log="$(mktemp)"
+          inventory_log="$(mktemp)"
+          trap 'rm -f "$verify_log" "$inventory_log"' EXIT
+          python3 actions-hub/scripts/aquathanhxuan-remote-unzip.py verify >"$verify_log" 2>&1 &
+          verify_pid=$!
+          python3 actions-hub/scripts/aquathanhxuan-remote-unzip.py manifest >"$inventory_log" 2>&1 &
+          inventory_pid=$!
+          verify_status=0
+          inventory_status=0
+          wait "$verify_pid" || verify_status=$?
+          wait "$inventory_pid" || inventory_status=$?
+          cat "$verify_log"
+          cat "$inventory_log"
+          (( verify_status == 0 && inventory_status == 0 ))
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+          run_install: false
+
+      - name: Restore production exact-lock node_modules
+        id: node_modules_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: source/node_modules
+          key: aquathanhxuan-prod-node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node24-pnpm9-${{ hashFiles('source/package.json', 'source/pnpm-lock.yaml') }}
+
+      - name: Setup Node on exact node_modules hit
+        if: steps.node_modules_cache.outputs.cache-hit == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup Node with pnpm-store fallback
+        if: steps.node_modules_cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+
+      - name: Restore production Astro cache read-only
+        id: astro_cache_restore
+        uses: actions/cache/restore@v4
+        with:
+          path: source/.cache
+          key: aquathanhxuan-prod-dot-cache-v3-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            aquathanhxuan-prod-dot-cache-v3-${{ runner.os }}-
+            aquathanhxuan-prod-dot-cache-v2-${{ runner.os }}-
+
+      - name: Fingerprint cache before build
+        id: cache_before
+        working-directory: source
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import hashlib
+          from pathlib import Path
+          root=Path('.cache'); h=hashlib.sha256(); files=0; total=0
+          if root.is_dir():
+              for p in sorted(x for x in root.rglob('*') if x.is_file()):
+                  rel=p.relative_to(root).as_posix().encode(); raw=p.read_bytes()
+                  h.update(len(rel).to_bytes(4,'big')); h.update(rel)
+                  h.update(len(raw).to_bytes(8,'big')); h.update(hashlib.sha256(raw).digest())
+                  files+=1; total+=len(raw)
+          print('fingerprint='+h.hexdigest()); print('files='+str(files)); print('bytes='+str(total))
+          PY
+
+      - name: Install only on exact node_modules miss
+        if: steps.node_modules_cache.outputs.cache-hit != 'true'
+        working-directory: source
+        shell: bash
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Validate dependency tree
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x node_modules/.bin/astro
+          pnpm exec astro --version
+          echo "AQUA_OPT_QA_NODE_MODULES_CACHE_HIT=${{ steps.node_modules_cache.outputs.cache-hit }}"
+
+      - name: Wait for signed preflight
+        wait: signed_preflight
+
+      - name: Prepare canonical build environment
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,re
+          kept=[]
+          for line in os.environ['ENV_FILE'].splitlines():
+              m=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=',line)
+              if m and m.group(1) in ('WC_URL','WC_URL_CLIENT'): continue
+              kept.append(line)
+          kept += ['WC_URL=https://admin.aquathanhxuan.io.vn','WC_URL_CLIENT=https://aquathanhxuan.io.vn']
+          open('.env','w',encoding='utf8').write('\n'.join(kept).rstrip()+'\n')
+          PY
+
+      - name: Warm Astro build, no deploy
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          start="$(date +%s%3N)"
+          pnpm run build-git
+          end="$(date +%s%3N)"
+          echo "AQUA_OPT_QA_BUILD_MS=$((end-start))"
+
+      - name: Fingerprint cache after build
+        id: cache_after
+        working-directory: source
+        shell: bash
+        env:
+          BEFORE: ${{ steps.cache_before.outputs.fingerprint }}
+          MATCHED: ${{ steps.astro_cache_restore.outputs.cache-matched-key }}
+          PREFIX: aquathanhxuan-prod-dot-cache-v3-${{ runner.os }}-
+        run: |
+          python3 - <<'PY'
+          import hashlib,os
+          from pathlib import Path
+          root=Path('.cache'); h=hashlib.sha256(); files=0; total=0
+          if root.is_dir():
+              for p in sorted(x for x in root.rglob('*') if x.is_file()):
+                  rel=p.relative_to(root).as_posix().encode(); raw=p.read_bytes()
+                  h.update(len(rel).to_bytes(4,'big')); h.update(rel)
+                  h.update(len(raw).to_bytes(8,'big')); h.update(hashlib.sha256(raw).digest())
+                  files+=1; total+=len(raw)
+          fp=h.hexdigest()
+          unchanged=fp==os.environ.get('BEFORE','')
+          save_required=(not unchanged) or not os.environ.get('MATCHED','').startswith(os.environ.get('PREFIX',''))
+          with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf8') as out:
+              out.write('fingerprint='+fp+'\n')
+              out.write('save_required='+('true' if save_required else 'false')+'\n')
+          print('AQUA_OPT_QA_DOT_CACHE files=%d bytes=%d unchanged=%d save_required=%d' % (
+              files,total,1 if unchanged else 0,1 if save_required else 0))
+          PY
+
+      - name: Seed exact-lock node_modules after QA pass
+        if: steps.node_modules_cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: source/node_modules
+          key: aquathanhxuan-prod-node-modules-v1-${{ runner.os }}-${{ runner.arch }}-node24-pnpm9-${{ hashFiles('source/package.json', 'source/pnpm-lock.yaml') }}
+
+      - name: Seed v3 Astro cache after QA pass
+        if: steps.cache_after.outputs.save_required == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: source/.cache
+          key: aquathanhxuan-prod-dot-cache-v3-${{ runner.os }}-${{ steps.cache_after.outputs.fingerprint }}
+
+      - name: Confirm NO DEPLOY contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s source/dist/server/entry.mjs
+          test -s source/dist/client/index.html
+          echo "AQUA_OPTIMIZED_PIPELINE_QA=PASS NO_DEPLOY=1"
