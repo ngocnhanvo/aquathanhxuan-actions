@@ -190,10 +190,24 @@ async function capture(page,key,route,extra={}){
     await page.waitForTimeout(2600);
     await captureState('20b-builder-home-ready','Visual Builder - trang chủ đã tải');
 
+    // Exercise the real authenticated inspector without CMS writes.
+    // One slow first schema read makes the skeleton observable; subsequent
+    // selections must reuse the in-session versioned cache.
+    const itemReads=new Map();
+    await page.route('**/wp-json/esc-builder/v1/item-schema',async route=>{
+      const body=route.request().postDataJSON()||{};
+      const id=String(body.table_id||'');
+      const count=(itemReads.get(id)||0)+1;
+      itemReads.set(id,count);
+      if(id==='home_00'&&count===1)await pause(1100);
+      await route.continue();
+    });
+
     // Verify a genuine static ESC Table row exposes Edit without writing CMS.
     const staticHeroItem=hero.locator('[data-home-slide][data-esc-builder-row]').first();
     if(await staticHeroItem.count()){
       await staticHeroItem.click({position:{x:12,y:12},timeout:15000});
+      await page.locator('#esc-vb-selection-skeleton').waitFor({state:'visible',timeout:5500});
       await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:15000});
       await page.waitForFunction(() => {
         const edit=document.querySelector('#esc-vb-item-edit');
@@ -201,6 +215,16 @@ async function capture(page,key,route,extra={}){
       },null,{timeout:15000});
       const staticContext=(await page.locator('#esc-vb-item-context').textContent()||'').trim();
       if(!staticContext.includes('dòng'))throw new Error('Static item row was not selected: '+staticContext);
+      await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:15000});
+      if(itemReads.get('home_00')!==1)
+        throw new Error('First home_00 selection should read item-schema exactly once: '+
+          itemReads.get('home_00'));
+      await staticHeroItem.click({position:{x:12,y:12},timeout:15000});
+      await page.waitForTimeout(250);
+      if(itemReads.get('home_00')!==1 ||
+         !await page.locator('#esc-vb-selection-skeleton').isHidden())
+        throw new Error('Cached home_00 item selection refetched or showed skeleton');
+      console.log('MANUAL_BUILDER_SELECTION_SKELETON=PASS first=visible cached=instant reads=1');
 
       const addStatic=page.locator('#esc-vb-item-new');
       const editStatic=page.locator('#esc-vb-item-edit');
@@ -243,6 +267,26 @@ async function capture(page,key,route,extra={}){
     // Select section and show contextual item management.
     await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
     await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:15000});
+    await page.waitForFunction(() => !document.querySelector('#esc-vb-item-new')?.disabled,
+      null,{timeout:15000});
+    if(itemReads.get('home_01')!==1)throw new Error('First home_01 section selection did not read once');
+    await staticHeroItem.click({position:{x:12,y:12},timeout:15000});
+    await page.waitForTimeout(150);
+    await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
+    await page.waitForTimeout(150);
+    if(itemReads.get('home_00')!==1||itemReads.get('home_01')!==1||
+       !await page.locator('#esc-vb-selection-skeleton').isHidden())
+      throw new Error('Re-selecting cached sections caused redundant reads/skeleton');
+    // Pure client-side cache invalidation simulates the notification sent
+    // after a confirmed save; no API mutation is executed.
+    await page.evaluate(()=>window.dispatchEvent(
+      new CustomEvent('esc-vb-source-changed',{detail:{tableId:'home_01'}})));
+    await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
+    await page.waitForFunction(() => !document.querySelector('#esc-vb-item-new')?.disabled,
+      null,{timeout:15000});
+    if(itemReads.get('home_01')!==2)
+      throw new Error('Invalidated home_01 section should refetch once: '+itemReads.get('home_01'));
+    console.log('MANUAL_BUILDER_SELECTION_CACHE=PASS first=1 revisit=0 invalidated=1');
     await captureState('20c-builder-sale-selected','Visual Builder - đã chọn khối Sale và công cụ item');
 
     // A read-only preview of the Product chooser: do not press Save.
