@@ -3,8 +3,8 @@
   "requested_at": "2026-12-05",
   "mode": "readonly",
   "purpose": "Final post-deploy QA for compact Visual Builder sidebar: item panel first, internal bulk diagnostics hidden, footer only Hoán đổi section + Làm mới section.",
-  "attempt": 21,
-  "note": "Read-only Playwright; verify compact Builder layout on production without CMS mutation.",
+  "attempt": 22,
+  "note": "Read-only Playwright; wait for selection loading to finish, then verify compact Builder layout on production without CMS mutation.",
   "focused_test": "selection_skeleton",
   "php_source_sha": "4887f00e09629f713acf3e042340d5457be9edd2",
   "php_release_run": 47536884783
