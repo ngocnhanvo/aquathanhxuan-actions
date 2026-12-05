@@ -2,9 +2,10 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Post-FTP production QA for PHP revision 7acb331: selection skeleton, cached selection, refetch on invalidation",
-  "attempt": 18,
-  "note": "Read-only Playwright. FTP release run 47531953208 succeeded at 2026-12-05 14:43:49 UTC before this QA.",
+  "purpose": "Post-deploy QA: full right sidebar lock while selection skeleton is loading, then restore controls after all reads finish.",
+  "attempt": 19,
+  "note": "Read-only Playwright; verify loading sidebar exposes no functional controls and cached selections remain instant.",
   "focused_test": "selection_skeleton",
-  "php_source_sha": "7acb331ffffb65b7514a12af034a7c96dcf6f71d"
+  "php_source_sha": "27c8949aa8fff7d776ab1a0961a30cbb429475f1",
+  "php_release_run": 47533414294
 }
