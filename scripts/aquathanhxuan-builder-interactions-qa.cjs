@@ -168,6 +168,23 @@ const stamp = Date.now();
       console.log('BUILDER_HOME01_RENDERED_IDS='+JSON.stringify(
         await cards.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-esc-builder-product-id')).filter(Boolean))
       ));
+      const productAudit=await admin.evaluate(async ids=>{
+        const response=await fetch('/wp-json/wp/v2/product?status=publish&per_page=20&include='+ids.join(','),{
+          credentials:'same-origin',cache:'no-store'
+        });
+        const rows=await response.json();
+        return Array.isArray(rows)?rows.map(item=>({
+          id:String(item?.id||''),
+          title:item?.title?.rendered||'',
+          slug:item?.slug||'',
+          price:Number(item?.price||0),
+          regular_price:Number(item?.regular_price??item?.prices?.price_register??0),
+          price_register:Number(item?.prices?.price_register||0),
+          price_register_sale:Number(item?.prices?.price_register_sale||0),
+          status:item?.status||''
+        })):[];
+      },['82477','82481','82483','82485','82493','82495','82497','83589','82786']);
+      console.log('BUILDER_HOME01_PRODUCT_AUDIT='+JSON.stringify(productAudit));
       await sale.locator('.aqua-sale__bolt').click();
       await admin.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:20000});
       await admin.locator('#esc-vb-item-sort-open').click();
