@@ -203,7 +203,12 @@ async function capture(page,key,route,extra={}){
       if(response.url().includes('/esc-builder/v1/item-schema')){
         const entry={status:response.status(),duration:Date.now(),url:'/wp-json/esc-builder/v1/item-schema'};
         itemNetwork.push(entry);
-        void response.text().then(body=>{entry.body=body.slice(0,280);}).catch(()=>{});
+        void response.json().then(body=>{
+          entry.code=String(body?.code||'').slice(0,80);
+          entry.message=String(body?.message||'').slice(0,120);
+          entry.tableId=String(body?.table_id||'').slice(0,80);
+          entry.count=Array.isArray(body?.items)?body.items.length:null;
+        }).catch(()=>{});
         console.log('MANUAL_ITEM_SCHEMA_RESPONSE '+JSON.stringify(entry));
       }
     });
