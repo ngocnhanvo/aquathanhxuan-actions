@@ -2,7 +2,7 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Capture Visual Builder real home preview and read-only add/select/sort product, plus general site information screens for client Word guide. No CMS writes, no orders, no builds.",
-  "attempt": 2,
-  "note": "Client guide uses Visual Builder only for home placement, and WooCommerce for product/catalog editing; omit direct table editing."
+  "purpose": "Read-only capture of actual Visual Builder Product chooser and curated homepage editing, WooCommerce product category assignment, site general information, for client Word tutorial; no writes to CMS or production.",
+  "attempt": 3,
+  "note": "Retry now that item-schema read request is allowed; capture complete product-chooser and Visual Builder workflow."
 }
