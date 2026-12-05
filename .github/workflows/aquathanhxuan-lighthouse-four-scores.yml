@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/aquathanhxuan-lighthouse-four-scores.yml'
+      - 'qa-requests/lighthouse-page.json'
 
 permissions:
   contents: read
@@ -17,6 +18,20 @@ jobs:
     env:
       TARGET_URL: https://aquathanhxuan.io.vn/
     steps:
+      - uses: actions/checkout@v4
+      - name: Resolve requested Lighthouse target
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f qa-requests/lighthouse-page.json ]; then
+            url="$(node -p "JSON.parse(require('fs').readFileSync('qa-requests/lighthouse-page.json','utf8')).url")"
+            case "$url" in
+              https://aquathanhxuan.io.vn/*) ;;
+              *) echo "::error::Unexpected Lighthouse target: $url"; exit 1 ;;
+            esac
+            echo "TARGET_URL=$url" >> "$GITHUB_ENV"
+          fi
+          echo "LIGHTHOUSE_TARGET=$TARGET_URL"
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -50,7 +65,22 @@ jobs:
           const report=JSON.parse(fs.readFileSync('lighthouse-reports/'+device+'.json','utf8'));
           const score=Object.fromEntries(['performance','accessibility','best-practices','seo'].map(k=>[k,report.categories?.[k]?.score==null?null:Math.round(100*report.categories[k].score)]));
           const metrics=Object.fromEntries(['first-contentful-paint','largest-contentful-paint','speed-index','total-blocking-time','cumulative-layout-shift'].map(k=>[k,{value:report.audits?.[k]?.numericValue??null,display:report.audits?.[k]?.displayValue??null}]));
-          const failingAudits=Object.entries(report.audits||{}).filter(([id,a])=>a.score!==null&&a.score!==undefined&&a.score<0.9&&a.scoreDisplayMode==='binary').map(([id,a])=>({id,title:a.title,score:a.score})).slice(0,20);
+          const failingAudits=Object.entries(report.audits||{})
+            .filter(([id,a])=>a.score!==null&&a.score!==undefined&&a.score<1&&a.scoreDisplayMode==='binary')
+            .map(([id,a])=>({
+              id,title:a.title,score:a.score,
+              description:a.description,
+              items:(a.details?.items||[]).slice(0,12).map(item=>({
+                node:item.node?{
+                  selector:item.node.selector,
+                  snippet:item.node.snippet,
+                  explanation:item.node.explanation,
+                  path:item.node.path
+                }:undefined,
+                subItems:item.subItems?.items?.slice?.(0,8)
+              }))
+            }))
+            .slice(0,40);
           const summary={device,at:new Date().toISOString(),url:report.finalDisplayedUrl||report.finalUrl,scores:score,metrics,failingAudits,runtimeError:report.runtimeError||null,lighthouseVersion:report.lighthouseVersion};
           console.log('LIGHTHOUSE_FOUR_SCORES '+JSON.stringify(summary));
           fs.writeFileSync('lighthouse-reports/'+device+'-summary.json',JSON.stringify(summary,null,2)+'\n');
