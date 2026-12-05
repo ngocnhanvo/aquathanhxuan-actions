@@ -78,8 +78,13 @@ jobs:
           php -l source-php/aquathanhxuan-unzip.php
           php source-php/tests/aquathanhxuan-image-delta.php
           php source-php/tests/aquathanhxuan-static-delta.php
+          php -l source-php/wp-content/mu-plugins/disable-plugins-for-api.php
+          php source-php/tests/aqua-cod-api-plugin-profile.test.php
           php -l source-php/wp-content/plugins/github-trigger/vcs-build-trigger.php
           php -l source-php/wp-content/plugins/github-trigger/products/endpoint.php
+          php -l source-php/wp-content/plugins/github-trigger/product-categories/endpoint.php
+          php -l source-php/wp-content/plugins/github-trigger/pages/endpoint.php
+          php -l source-php/wp-content/plugins/github-trigger/redirects/endpoint.php
           php source-php/wp-content/plugins/github-trigger/tests/product-log-pagination.test.php
           php -l source-php/wp-content/themes/vibe-code-theme/inc/products/product_endpoint.php
           php source-php/wp-content/themes/vibe-code-theme/tests/product-detail-rest-fields.test.php
