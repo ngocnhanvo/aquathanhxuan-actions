@@ -1,26 +1,22 @@
 # ChatGPT latest response — Aqua Thanh Xuân
 
-- Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
+- Thời điểm: 2026-12-05 21:46, Asia/Ho_Chi_Minh
 - Project: aquathanhxuan.com
 - Repository: ngocnhanvo/aquathanhxuan-actions@main
-- Task: Viết lại tài liệu sử dụng Word chuyên sâu sản phẩm, danh mục, thông tin chung, trang chủ bằng Visual Builder
-- DOCX: /mnt/data/Huong_dan_quan_tri_san_pham_va_trang_chu_Visual_Builder_Aqua_Thanh_Xuan.docx
-- QA: 34 rendered pages, 30 illustrated steps, 30 embedded images, DOCX accessibility image alt check high=0
-- WordPress survey runs: 47516407937, 47516837788, 47517281011 (read-only SUCCESS)
-- Source WordPress/Astro modified: none; production deploy: none
+- Task: Hoàn thiện skeleton + cache lựa chọn item/section Visual Builder
+- PHP source: ngocnhanvo/aquathanhxuan-php@master 7acb331ffffb65b7514a12af034a7c96dcf6f71d
+- PHP production release: https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47531953208 — SUCCESS
+- Production browser QA: https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47532206058 — SUCCESS
 - Status: DONE
 
 ## Nguyên văn phản hồi cuối dự định gửi
 
-Tôi đã viết lại sổ tay quản trị Aqua Thanh Xuân thành **file Word 34 trang, gồm 30 bước có ảnh chụp màn hình thực tế**.
+Đã hoàn tất phần **loading skeleton và cache của ESC Visual Builder** trên Aqua Thanh Xuân.
 
-**[Tải hướng dẫn quản lý sản phẩm và trang chủ bằng Visual Builder (Word)](sandbox:/mnt/data/Huong_dan_quan_tri_san_pham_va_trang_chu_Visual_Builder_Aqua_Thanh_Xuan.docx)**
-
-Tài liệu tập trung vào quản lý sản phẩm (thêm, giá, ảnh, SKU, tồn kho); tạo danh mục cha/con và gán sản phẩm; cập nhật thông tin chung, logo, liên hệ; cùng cách **đưa sản phẩm vào từng khối trang chủ bằng Visual Builder**, đổi thứ tự hoặc bỏ khỏi khối.
-
-Đặc biệt, tài liệu giải thích rõ: **gán sản phẩm vào danh mục không đồng nghĩa sản phẩm tự xuất hiện trên trang chủ**. Muốn hiện trong Sale, Nền hoặc khối khác, khách cần chọn sản phẩm ngay trong Visual Builder. Có cả hướng dẫn lưu và khi nào cần Build Website.
-
-Tài liệu **không hướng dẫn chỉnh sửa qua ESC Table**. Ảnh được chụp từ giao diện quản trị thật bằng quy trình chỉ đọc; không thay đổi dữ liệu website.
+- Sửa việc skeleton cũ còn treo khi chuyển nhanh giữa item/section; chọn lại nguồn đã tải thì dùng cache, không gọi API thừa.
+- PHP `master`: `7acb331`. **Deploy production PASS**: [run 47531953208](https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47531953208).
+- **Playwright sau deploy PASS**: [run 47532206058](https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47532206058). Skeleton lần đầu, cache khi chọn lại, làm mới sau khi nguồn đổi và các nút thêm/sửa/xóa đều kiểm tra thành công; không ghi dữ liệu CMS.
+- Không cần build lại Astro vì thay đổi chỉ ở PHP quản trị.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
