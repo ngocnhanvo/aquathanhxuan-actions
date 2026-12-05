@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "ede837d41fe9c3537025591f76e0baf8cda59b7b",
+  "reason": "phase3 retain one private rollback backup and cleanup previous backup off critical path"
+}
