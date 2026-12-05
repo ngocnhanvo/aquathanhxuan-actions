@@ -37,10 +37,14 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          cache-dependency-path: source-astro/pnpm-lock.yaml
+      - working-directory: source-astro
+        run: pnpm install --frozen-lockfile
       - name: Run category sort unit tests
+        working-directory: source-astro
         run: pnpm exec vitest run src/lib/wordpress/products/catalogSort.test.ts
       - name: Verify category Astro components and accessibility contract
+        working-directory: source-astro
         shell: bash
         run: |
           set -euo pipefail
