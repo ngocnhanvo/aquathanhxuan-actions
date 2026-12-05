@@ -2,7 +2,7 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Final read-only production verification of static ESC Table item controls: Add, Edit and Delete dialogs must all be available for one exact selected row; no CMS writes.",
-  "attempt": 8,
-  "note": "Dedicated sort QA remains separate. Do not submit add/edit/delete."
+  "purpose": "Verify live admin selection skeleton first load, warm selection cached item/section without repeated item-schema POST, and synthetic cache invalidation refetch; no CMS writes.",
+  "attempt": 9,
+  "note": "UI verification only: blocked all WordPress CMS writes by Playwright route."
 }
