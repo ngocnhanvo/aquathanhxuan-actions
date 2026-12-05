@@ -37,6 +37,14 @@ assert(preview.includes('[data-esc-source-table="' + "' + id + '" + '"]'),
   'Refresh section must accept canonical data-esc-source-table roots');
 const clickPolicy = preview.slice(policyStart, listenerEnd + '\n        }, true);'.length);
 const plugin = await readFile(path.join(php, 'wp-content/plugins/esc-visual-builder/esc-visual-builder.php'), 'utf8');
+const textEditorUi = await readFile(path.join(php, 'wp-content/plugins/esc-visual-builder/includes/text-editor-ui.php'), 'utf8');
+assert(textEditorUi.includes('let itemRowScope = null;') &&
+  textEditorUi.includes('source.rows.filter(row => row.row === itemRowScope)') &&
+  textEditorUi.includes("event.data?.type === 'esc-vb-item-selected'") &&
+  textEditorUi.includes("event.data?.type === 'esc-vb-product-selected'") &&
+  textEditorUi.includes("if (event.data.itemContext === true) return;") &&
+  textEditorUi.includes("panel.style.display = 'none'"),
+  'Text editor must scope static item fields and hide unrelated Product wrapper text');
 for (const module of ['shared-menu', 'shared-footer', 'shared-footer-media', 'shared-footer-assets']) {
   assert(plugin.includes(`/includes/${module}.php`), `${module} is not wired into WordPress`);
 }
