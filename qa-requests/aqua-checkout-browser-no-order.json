@@ -6,8 +6,8 @@
   "no_order_creation": true,
   "no_payment_attempt": true,
   "cleanup_required": true,
-  "reason": "Re-run immediate terms unlock QA after fixing the test harness route gate: hold the first authoritative /api/cart request, unlock submit before release, then allow the same request to continue exactly once before intercepted checkout submit.",
-  "attempt": 19,
+  "reason": "Final immediate-unlock rerun with QA waiting for checkout thumbnail load after the intentionally held authoritative cart refresh is released; product source remains 2c436bee.",
+  "attempt": 20,
   "php_source_sha": "0e4f9cd77faf3670179eecad0625c92bb4836d61",
   "expected_payment_methods": [
     "cod"
