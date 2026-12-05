@@ -3,5 +3,9 @@
   "environment": "production",
   "url": "https://aquathanhxuan.io.vn/san-pham/phu-kien",
   "focus": "accessibility",
-  "requested_at": "2026-12-05"
+  "requested_at": "2026-12-05",
+  "source_sha": "62dcaa4ada2ba3d716827deaf6b02264117298f4",
+  "deploy_run_id": 47473086198,
+  "attempt": 2,
+  "note": "Post-deploy verification after fixing label-content-name-mismatch, mobile select-name, and catalog banner target-size."
 }
