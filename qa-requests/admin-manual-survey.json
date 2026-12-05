@@ -2,7 +2,7 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Final read-only production verification after Astro source-label fix and PHP JS fix: static ESC item click must open item panel and Sửa item dialog without CMS mutation.",
-  "attempt": 7,
-  "note": "Do not submit any item edit or delete confirmation; verify production only."
+  "purpose": "Final read-only production verification of static ESC Table item controls: Add, Edit and Delete dialogs must all be available for one exact selected row; no CMS writes.",
+  "attempt": 8,
+  "note": "Dedicated sort QA remains separate. Do not submit add/edit/delete."
 }
