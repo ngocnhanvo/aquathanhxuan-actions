@@ -403,6 +403,14 @@ jobs:
           python3 ../actions-hub/scripts/aquathanhxuan-image-delta-package.py
           python3 ../actions-hub/scripts/aquathanhxuan-static-delta-package.py
           echo "AQUA_BUILD_STAGE=COMPUTE_SIGNED_REUSABLE_IMAGE_STATIC_DELTAS_PASS $(date -u +%FT%TZ)"
+      - name: Prepare verified reusable files while archive uploads
+        id: prepared_reuse
+        background: true
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u actions-hub/scripts/aquathanhxuan-remote-unzip.py prepare
       - name: Create compiled staging ZIP
         timeout-minutes: 8
         shell: bash
@@ -478,6 +486,8 @@ jobs:
           echo "AQUA_BUILD_STAGE=PYTHON_FTPS_UPLOAD_START $(date -u +%FT%TZ)"
           timeout --signal=TERM --kill-after=10s 360s python3 -u actions-hub/scripts/aquathanhxuan-resumable-ftps.py
           echo "AQUA_BUILD_STAGE=PYTHON_FTPS_UPLOAD_EXIT $(date -u +%FT%TZ)"
+      - name: Wait for verified reuse preparation before activation
+        wait: prepared_reuse
       - name: Verify provenance and activate staging bundle using signed PHP rollback
         shell: bash
         run: python3 actions-hub/scripts/aquathanhxuan-remote-unzip.py unpack
