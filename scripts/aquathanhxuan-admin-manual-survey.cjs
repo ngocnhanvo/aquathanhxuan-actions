@@ -203,6 +203,16 @@ async function capture(page,key,route,extra={}){
       await route.continue();
     });
 
+    // Deterministic cold-load check: Builder boot may have preselected
+    // the first Hero already. Invalidate only the browser's local read cache.
+    const hadHeroCache=await page.evaluate(()=>{
+      const cache=window.escVBSelectionCache;
+      const warm=Boolean(cache?.peek('item:home_00'));
+      cache?.invalidateTable('home_00');
+      return warm;
+    });
+    console.log('MANUAL_BUILDER_HERO_PREWARM='+hadHeroCache);
+
     // Verify a genuine static ESC Table row exposes Edit without writing CMS.
     const staticHeroItem=hero.locator('[data-home-slide][data-esc-builder-row]').first();
     if(await staticHeroItem.count()){
