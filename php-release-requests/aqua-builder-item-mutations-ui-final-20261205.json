@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "15dfe4dbcd2fc0ce8e37983cf64e55d853564e43",
+  "reason": "Hoàn tất trạng thái UI quản lý item Visual Builder sau xóa: khóa selection sửa cũ, giữ luồng add/edit/delete refresh section."
+}
