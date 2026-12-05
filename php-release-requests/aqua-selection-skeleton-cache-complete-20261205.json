@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "7359295fa2851d7beef84173e33175a3980ccc04",
+  "reason": "Đồng bộ đầy đủ core Builder, UI text/image và item selection cache cùng skeleton trong một release có checksum."
+}
