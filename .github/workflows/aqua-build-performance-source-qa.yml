@@ -1,0 +1,143 @@
+name: Aqua build performance source QA (NO DEPLOY)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'qa-requests/aqua-build-performance-source-20261205.json'
+
+permissions:
+  contents: read
+
+jobs:
+  source-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Checkout Aqua Actions request
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout exact Aqua Astro master
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/aquathanhxuan-astro
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: astro
+          persist-credentials: false
+
+      - name: Checkout exact Aqua PHP master
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/aquathanhxuan-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: php
+          persist-credentials: false
+
+      - name: Pin both reviewed source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, subprocess
+          q=json.load(open('qa-requests/aqua-build-performance-source-20261205.json'))
+          for name in ('astro','php'):
+              actual=subprocess.check_output(['git','-C',name,'rev-parse','HEAD'],text=True).strip()
+              expected=q[name+'_sha']
+              if actual != expected:
+                  raise SystemExit(f'{name} HEAD drift: expected={expected} actual={actual}')
+              print('AQUA_BUILD_OPT_SOURCE_SHA_PASS='+name+':'+actual)
+          PY
+
+      - name: PHP syntax and lightweight build endpoint regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l php/wp-content/mu-plugins/disable-plugins-for-api.php
+          php -l php/wp-content/plugins/github-trigger/products/endpoint.php
+          php -l php/wp-content/plugins/github-trigger/product-categories/endpoint.php
+          php -l php/wp-content/plugins/github-trigger/pages/endpoint.php
+          php -l php/wp-content/plugins/github-trigger/redirects/endpoint.php
+          php php/tests/aqua-cod-api-plugin-profile.test.php
+          php php/wp-content/plugins/github-trigger/tests/product-log-pagination.test.php
+          echo 'AQUA_BUILD_OPT_PHP_SOURCE_QA=PASS'
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: astro/pnpm-lock.yaml
+
+      - name: Install locked Astro dependencies
+        working-directory: astro
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Syntax and module-load checks for build integration
+        working-directory: astro
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check astro.config.mjs
+          node --check scripts/product-category-cache.mjs
+          node --input-type=module <<'NODE'
+          await import('./scripts/product-category-cache.mjs');
+          await import('./src/lib/utils/fetchWithDiagnostics.ts');
+          await import('./src/lib/wordpress/pages/snapshot.ts');
+          console.log('AQUA_BUILD_OPT_MODULE_IMPORTS=PASS');
+          NODE
+
+      - name: Targeted Astro build-cache regressions
+        working-directory: astro
+        run: |
+          pnpm exec vitest run \
+            src/lib/utils/fetchWithDiagnostics.prefetch.test.ts \
+            src/lib/wordpress/pages/snapshot.test.ts \
+            src/lib/wordpress/pages/index.parallel.test.ts \
+            src/lib/wordpress/redirects/index.parallel.test.ts \
+            src/lib/wordpress/products/getProductLogsPaged.test.ts \
+            src/lib/wordpress/tablepress/processedCache.test.ts \
+            src/lib/wordpress/tablepress/index.parallel.test.ts \
+            src/lib/wordpress/pages/ssrActionAudit.test.ts \
+            src/lib/wordpress/pages/publishedPageAudit.test.ts \
+            src/lib/wordpress/pages/homepageContentAudit.test.ts
+
+      - name: Reject new TypeScript errors
+        working-directory: astro
+        shell: bash
+        run: |
+          set +e
+          pnpm exec astro check --js-only > astro-check.log 2>&1
+          code=$?
+          set -e
+          if [ "$code" -eq 0 ]; then
+            echo "AQUA_BUILD_OPT_ASTRO_CHECK=PASS_ZERO"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log=re.sub(r'\x1b\[[0-9;]*m','',Path('astro-check.log').read_text())
+          errors=re.findall(r'(?m)^(src/[^\n]+?):\d+:\d+ - error ts\(\d+\):',log)
+          known={
+            'src/context/LanguageContext/index.tsx',
+            'src/hooks/use-toast.tsx',
+            'src/lib/marketingTags.ts',
+            'src/lib/effects/index.tsx',
+            'src/lib/utils/RelatedPosts.tsx',
+            'src/lib/wordpress/builderLivePage.ts',
+            'src/pages/preview/[...slug].astro',
+          }
+          unexpected=sorted(set(errors)-known)
+          print('ASTRO_CHECK_ERROR_FILES='+repr(errors))
+          if unexpected:
+              raise SystemExit('New TypeScript error files: '+repr(unexpected))
+          print('AQUA_BUILD_OPT_TYPECHECK_DELTA=PASS')
+          PY
