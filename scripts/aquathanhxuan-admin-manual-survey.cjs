@@ -213,6 +213,22 @@ async function capture(page,key,route,extra={}){
       const cache=window.escVBSelectionCache;
       const warm=Boolean(cache?.peek('item:home_00'));
       cache?.invalidateTable('home_00');
+      window.__escSkeletonTrace=[];
+      for(const name of ['escVBSelectionBegin','escVBSelectionFinish','escVBSelectionReset']){
+        const original=window[name];
+        if(typeof original!=='function')continue;
+        window[name]=(...args)=>{
+          const panel=document.getElementById('esc-vb-selection-skeleton');
+          const before=[panel?.hidden,panel?.getAttribute('aria-busy')];
+          const output=original(...args);
+          window.__escSkeletonTrace.push({
+            name,args,output,
+            before,after:[panel?.hidden,panel?.getAttribute('aria-busy')],
+            at:Math.round(performance.now())
+          });
+          return output;
+        };
+      }
       return warm;
     });
     console.log('MANUAL_BUILDER_HERO_PREWARM='+hadHeroCache);
@@ -231,7 +247,8 @@ async function capture(page,key,route,extra={}){
           skeletonBusy:document.querySelector('#esc-vb-selection-skeleton')?.getAttribute('aria-busy'),
           itemPanelHidden:document.querySelector('#esc-vb-item-panel')?.hidden,
           status:document.querySelector('#esc-vb-item-status')?.textContent,
-          context:document.querySelector('#esc-vb-item-context')?.textContent
+          context:document.querySelector('#esc-vb-item-context')?.textContent,
+          trace:window.__escSkeletonTrace?.slice(-25)
         })))
       }));
       await page.locator('#esc-vb-selection-skeleton').waitFor({state:'visible',timeout:5500});
