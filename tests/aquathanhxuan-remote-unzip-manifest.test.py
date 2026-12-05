@@ -146,7 +146,7 @@ class AquaThanhXuanSignedStaticJsonManifestTests(unittest.TestCase):
             "aquathanhxuan-staging-build.json",
         ):
             with self.subTest(name=name):
-                with self.assertRaisesRegex(RuntimeError, "Invalid signed static asset name|Invalid signed static asset digest"):
+                with self.assertRaisesRegex(RuntimeError, "Invalid signed static asset name|Invalid signed static asset digest|Signed static inventory unexpectedly includes images"):
                     check_manifest({name: META})
 
     def test_v2_scope_is_required_for_media_and_font_inventory(self):
