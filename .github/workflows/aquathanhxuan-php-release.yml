@@ -97,6 +97,7 @@ jobs:
           php source-php/wp-content/plugins/esc-visual-builder/tests/text-image-cells.test.php
           php -l source-php/wp-content/plugins/esc-visual-builder/includes/item-manager.php
           php -l source-php/wp-content/plugins/esc-visual-builder/includes/item-section-ui.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/selection-skeleton.portable.test.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/items-and-sections.test.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/nested-table-item-authorization.test.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/site-config.test.php
