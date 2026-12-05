@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "ffb1b99e0486eb29c21ec0bf7c5d2965b20e7529",
+  "reason": "phase1 prepared reuse snapshot parallel with FTPS"
+}
