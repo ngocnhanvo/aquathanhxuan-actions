@@ -2,7 +2,7 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Read-only verify current production Visual Builder item controls after item mutation release; confirm selected ESC Table item panel exposes add/edit/delete/sort without saving CMS data.",
-  "attempt": 5,
-  "note": "Use existing production homepage Builder flow; do not press any save/delete confirmation."
+  "purpose": "Read-only verify production Visual Builder static item edit control after mutation release; confirm exact row selection opens Sửa item dialog without saving.",
+  "attempt": 6,
+  "note": "Do not submit any item edit or delete confirmation."
 }
