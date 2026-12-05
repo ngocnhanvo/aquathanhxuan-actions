@@ -63,7 +63,30 @@ jobs:
           php -l php/wp-content/plugins/github-trigger/redirects/endpoint.php
           php php/tests/aqua-cod-api-plugin-profile.test.php
           php php/wp-content/plugins/github-trigger/tests/product-log-pagination.test.php
+          php -l php/aquathanhxuan-unzip.php
+          php -l php/aquathanhxuan-image-delta.php
+          php php/tests/aquathanhxuan-image-delta.php
+          php php/tests/aquathanhxuan-static-delta.php
           echo 'AQUA_BUILD_OPT_PHP_SOURCE_QA=PASS'
+
+      - name: Deploy transport and delta regressions (NO NETWORK)
+        shell: bash
+        env:
+          AQUATHANHXUAN_PHP_SOURCE: ${{ github.workspace }}/php
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            scripts/aquathanhxuan-resumable-ftps.py \
+            scripts/aquathanhxuan-remote-unzip.py \
+            scripts/aquathanhxuan-image-delta-package.py \
+            scripts/aquathanhxuan-static-delta-package.py
+          python3 -m unittest \
+            tests.aquathanhxuan-resumable-ftps.test \
+            tests.aquathanhxuan-image-delta-package.test \
+            tests.aquathanhxuan-static-delta-package.test \
+            tests.aquathanhxuan-remote-unzip-manifest.test \
+            tests.aquathanhxuan-delta-roundtrip.test
+          echo 'AQUA_DEPLOY_OPT_SOURCE_QA=PASS'
 
       - uses: pnpm/action-setup@v4
         with:
