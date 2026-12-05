@@ -6,6 +6,8 @@ const WP = String(process.env.WP_URL || 'https://admin.aquathanhxuan.io.vn').rep
 const USER = process.env.WP_ADMIN_USERNAME;
 const PASS = process.env.WP_ADMIN_PASSWORD;
 const OUT = path.resolve('artifacts/admin-manual-survey');
+const requestConfig = JSON.parse(fs.readFileSync('qa-requests/admin-manual-survey.json','utf8'));
+const selectionOnly = requestConfig.focused_test === 'selection_skeleton';
 if (!USER || !PASS) throw new Error('Missing WordPress admin credentials in GitHub Secrets');
 fs.mkdirSync(OUT, { recursive: true });
 const result = { capturedAt: new Date().toISOString(), baseUrl: WP, screens: [], menu: [], errors: [] };
@@ -85,6 +87,7 @@ async function capture(page,key,route,extra={}){
     if(!['GET','HEAD'].includes(req.method())){console.log('MANUAL_BLOCKED_NON_GET '+req.method()+' '+safePath(req.url()));return route.abort('blockedbyclient');}
     return route.continue();
   });
+  if(!selectionOnly){
   await capture(page,'01-dashboard','/wp-admin/index.php');
   result.menu=await page.evaluate(()=>Array.from(document.querySelectorAll('#adminmenu li.menu-top')).map(li=>({
     title:(li.querySelector('a.menu-top .wp-menu-name')?.innerText||'').trim().slice(0,60),
@@ -160,6 +163,7 @@ async function capture(page,key,route,extra={}){
   const pageEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   if(pageEdit){const u=new URL(pageEdit,WP+'/wp-admin/');if(u.origin===new URL(WP).origin&&u.pathname.endsWith('/post.php'))await capture(page,'12-page-edit',u.toString());}
   await capture(page,'20-page-visual-builder','/wp-admin/edit.php?post_type=page&page=esc-visual-builder');
+  }
 
   // Screens for the customer-facing Visual Builder guide. Never save CMS data.
   // The preview can use admin-ajax POST for read-only bootstrap; avoid blocking
@@ -217,6 +221,19 @@ async function capture(page,key,route,extra={}){
     const staticHeroItem=hero.locator('[data-home-slide][data-esc-builder-row]').first();
     if(await staticHeroItem.count()){
       await staticHeroItem.click({position:{x:12,y:12},timeout:15000});
+      await page.waitForTimeout(250);
+      console.log('MANUAL_BUILDER_SELECTION_DEBUG '+JSON.stringify({
+        reads:[...itemReads],
+        ...(await page.evaluate(()=>({
+          begin:typeof window.escVBSelectionBegin,
+          cache:typeof window.escVBSelectionCache,
+          skeletonHidden:document.querySelector('#esc-vb-selection-skeleton')?.hidden,
+          skeletonBusy:document.querySelector('#esc-vb-selection-skeleton')?.getAttribute('aria-busy'),
+          itemPanelHidden:document.querySelector('#esc-vb-item-panel')?.hidden,
+          status:document.querySelector('#esc-vb-item-status')?.textContent,
+          context:document.querySelector('#esc-vb-item-context')?.textContent
+        })))
+      }));
       await page.locator('#esc-vb-selection-skeleton').waitFor({state:'visible',timeout:5500});
       await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:15000});
       await page.waitForFunction(() => {
@@ -297,6 +314,12 @@ async function capture(page,key,route,extra={}){
     if(itemReads.get('home_01')!==2)
       throw new Error('Invalidated home_01 section should refetch once: '+itemReads.get('home_01'));
     console.log('MANUAL_BUILDER_SELECTION_CACHE=PASS first=1 revisit=0 invalidated=1');
+    if(selectionOnly){
+      await captureState('20c-builder-sale-selected','Visual Builder - skeleton và cache đã kiểm thử');
+      console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
+      await browser.close();
+      return;
+    }
     await captureState('20c-builder-sale-selected','Visual Builder - đã chọn khối Sale và công cụ item');
 
     // A read-only preview of the Product chooser: do not press Save.
@@ -368,6 +391,7 @@ async function capture(page,key,route,extra={}){
     result.errors.push({key:'20-builder-states',error:String(e.message).slice(0,250)});
     console.log('MANUAL_BUILDER_STATE_ERROR '+String(e.stack||e).slice(0,700));
   }
+  if(!selectionOnly){
   await capture(page,'23-general-info-list','/wp-admin/edit.php?post_type=thong-tin-chung');
   const infoEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   if(infoEdit){
@@ -413,8 +437,10 @@ async function capture(page,key,route,extra={}){
       }
     }
   }
+  }
   fs.writeFileSync(path.join(OUT,'survey.json'),JSON.stringify(result,null,2));
   console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
+  if(selectionOnly&&result.errors.length)process.exitCode=1;
   await browser.close();
 })().catch(e=>{
   console.error('MANUAL_SURVEY_ERROR='+String(e.message).slice(0,300));
