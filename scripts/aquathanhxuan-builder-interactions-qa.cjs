@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 
 const frontend = 'https://aquathanhxuan.io.vn';
 const wordpress = 'https://admin.aquathanhxuan.io.vn';
-const expected = '4c93e9dabff4b5e346efe4c97db8113b28e1e1e3';
+const expected = '331306f2a2632327fb8ae402c3eb356c28a45706';
 const stamp = Date.now();
 (async () => {
   const markerResponse = await fetch(frontend + '/aquathanhxuan-staging-build.json?builderqa=' + stamp, {
@@ -165,6 +165,9 @@ const stamp = Date.now();
       // order shown by WooCommerce is not a trusted ESC Table row index.
       const cards=sale.locator('[data-sale-card][data-esc-builder-product-id]');
       assert((await cards.count()) >= 2, 'Sale needs two published cards for Product swap QA');
+      await cards.first().hover();
+      assert.equal(await previewFrame.locator('#esc-vb-editability-hint').count(),0,
+        'Builder Product hover must not render the unreliable editability toast');
       console.log('BUILDER_HOME01_RENDERED_IDS='+JSON.stringify(
         await cards.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-esc-builder-product-id')).filter(Boolean))
       ));
