@@ -2,7 +2,7 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Read-only verify production Visual Builder static item edit control after mutation release; confirm exact row selection opens Sửa item dialog without saving.",
-  "attempt": 6,
-  "note": "Do not submit any item edit or delete confirmation."
+  "purpose": "Final read-only production verification after Astro source-label fix and PHP JS fix: static ESC item click must open item panel and Sửa item dialog without CMS mutation.",
+  "attempt": 7,
+  "note": "Do not submit any item edit or delete confirmation; verify production only."
 }
