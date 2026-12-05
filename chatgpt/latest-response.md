@@ -1,13 +1,35 @@
-Xong rồi ông. Đợt tối ưu API giỏ hàng/checkout này đã lên production và QA cuối đã PASS.
+# ChatGPT latest response — Aqua Thanh Xuân
 
-- Backend PHP: áp dụng profile plugin nhẹ có kiểm soát cho CoCart add / update số lượng / delete / đổi variation; callback lạ và checkout/order vẫn fail-open để không ảnh hưởng nghiệp vụ.
-- Astro: DELETE dùng luôn cart authoritative CoCart trả về, bỏ GET cart lần hai và bỏ refresh Woo lặp sau khi xóa. /cart?cart_key=... giờ hydrate client đúng nên không cần kéo CoCart trở lại SSR.
-- Số đo production: add 3.316 ms, update quantity 3.000 ms, delete 2.685 ms; checkout có cart median TTFB 789 ms. Riêng delete đã loại chắc chắn một vòng CoCart GET khoảng 2,6 giây và cả refresh frontend lặp.
-- Browser QA PASS: ảnh/giá/coupon MF5/tổng tiền đúng, COD-only, shipping selector vẫn tắt đúng cấu hình, login/create-account checkout vẫn ẩn, mobile 390px ổn, guest order-history giữ privacy, created_orders=0 và cleanup giỏ tạm PASS.
+- Thời điểm: 2026-12-05 09:16, Asia/Ho_Chi_Minh
+- Project: aquathanhxuan.com
+- Repository: ngocnhanvo/aquathanhxuan-actions
+- Branch: main
+- Astro source: ngocnhanvo/aquathanhxuan-astro@master
+- Astro source SHA: 9465fbf23e842adbdb371003fb3bbdaa67470f43
+- Source QA: 47466674231 SUCCESS
+- Production build: 47466735797 SUCCESS
+- Astro deploy: 47466837407 SUCCESS
+- Browser QA: 47467069010 SUCCESS
+- Checkpoint: DONE; checkout coupon description parity with cart verified on production
 
-Run chính: PHP QA 47460591688, PHP deploy 47460649888, Astro QA 47460597084, production build 47460909760, deploy 47461003742, benchmark 47461257994, browser QA cuối 47461619810.
+## Nguyên văn phản hồi tổng hợp
 
-Nút thắt còn lại của add/update là WordPress bootstrap (~1,9–2,0s), không phải callback cart (~20ms). OPcache hiện full 128MB, hit rate 25,63%, và chưa có persistent object cache; đây là cơ hội lớn nhất cho giai đoạn tối ưu tiếp theo.
+Xong rồi ông. Tui đã sửa và deploy production phần mô tả giảm giá ở checkout.
+
+- Checkout giờ giữ `couponNotes` từ `/api/cart` khi hydrate giỏ.
+- Trong accordion giảm giá, mỗi coupon sẽ hiện **mã coupon + mô tả + số tiền giảm**, giống trang cart.
+- Mô tả được escape an toàn, không render HTML thô từ WooCommerce.
+- Source Astro commit: `9465fbf23e842adbdb371003fb3bbdaa67470f43`.
+
+Kiểm thử đều PASS:
+- Source QA: `47466674231`
+- Production build: `47466735797`
+- Astro deploy: `47466837407`
+- Browser QA production: `47467069010`
+
+Browser QA xác nhận riêng: **“Checkout coupon description matches authoritative cart note” = PASS** cho coupon `mf5`. Cart/checkout tổng tiền vẫn đúng, COD vẫn đúng, shipping vẫn tắt theo cấu hình hiện tại, không tạo đơn thật và cleanup giỏ tạm PASS.
+
+Ông refresh lại trang checkout, bấm mở phần **Giảm giá** là sẽ thấy mô tả giống cart.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
