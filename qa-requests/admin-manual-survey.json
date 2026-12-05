@@ -2,7 +2,7 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Read-only capture of actual Visual Builder Product chooser and curated homepage editing, WooCommerce product category assignment, site general information, for client Word tutorial; no writes to CMS or production.",
-  "attempt": 4,
-  "note": "Capture Product picker after schema loading and two-item red/blue selection; use sale heading for true text editor, no CMS writes."
+  "purpose": "Read-only verify current production Visual Builder item controls after item mutation release; confirm selected ESC Table item panel exposes add/edit/delete/sort without saving CMS data.",
+  "attempt": 5,
+  "note": "Use existing production homepage Builder flow; do not press any save/delete confirmation."
 }
