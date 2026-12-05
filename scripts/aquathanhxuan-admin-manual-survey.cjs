@@ -203,15 +203,19 @@ async function capture(page,key,route,extra={}){
           credentials:'same-origin',cache:'no-store'
         });
         const body=await response.json().catch(()=>null);
-        return {status:response.status,
-          count:Array.isArray(body)?body.length:0,
-          complete:Array.isArray(body)&&body.some(item=>{
-            const copy=item?.esc_footer_copy;
-            return copy&&['footer_title_featured','footer_title_support',
-              'footer_title_contact','footer_label_address','footer_label_phone',
-              'footer_label_email','footer_tagline','footer_copyright_prefix']
-              .every(key=>typeof copy[key]==='string'&&copy[key].trim());
-          })};
+        const required=['footer_title_featured','footer_title_support',
+          'footer_title_contact','footer_label_address','footer_label_phone',
+          'footer_label_email','footer_tagline','footer_copyright_prefix'];
+        const items=Array.isArray(body)?body:[];
+        return {status:response.status,count:items.length,
+          dataKeys:items[0]?Object.keys(items[0]):[],
+          copyKeys:items[0]?.esc_footer_copy?Object.keys(items[0].esc_footer_copy):[],
+          missing:required.filter(key=>!items.some(item=>
+            typeof item?.esc_footer_copy?.[key]==='string'&&
+            item.esc_footer_copy[key].trim().length>0)),
+          complete:items.some(item=>required.every(key=>
+            typeof item?.esc_footer_copy?.[key]==='string'&&
+            item.esc_footer_copy[key].trim().length>0))};
       });
       if(cmsProjection.status!==200||!cmsProjection.complete)
         throw Error('WordPress Info REST copy projection missing: '+JSON.stringify(cmsProjection));
