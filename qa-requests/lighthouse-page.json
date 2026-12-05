@@ -4,7 +4,8 @@
   "url": "https://aquathanhxuan.io.vn/san-pham",
   "focus": "seo",
   "requested_at": "2026-12-05",
-  "source_sha": "62dcaa4ada2ba3d716827deaf6b02264117298f4",
-  "attempt": 1,
-  "note": "SEO baseline for /san-pham; inspect document meta description and Lighthouse failures before editing."
+  "source_sha": "a255743ca4177d5cc9dc80b1a6552903eed87fae",
+  "attempt": 2,
+  "note": "Post-deploy Lighthouse SEO on /san-pham: meta description must be nonempty from genuine CMS-sourced taxonomy fallback. Compare mobile and desktop baseline SEO 92.",
+  "deploy_run_id": 47476277838
 }
