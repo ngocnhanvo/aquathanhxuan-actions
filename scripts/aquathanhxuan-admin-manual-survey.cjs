@@ -366,11 +366,27 @@ async function capture(page,key,route,extra={}){
           },before.copy[field],{timeout:25000});
           await textarea.fill(value);
           await saveButton.click({timeout:25000});
-          await page.waitForFunction(expected=>{
-            const input=document.querySelector('#esc-vb-footer-value');
-            const text=document.querySelector('#esc-vb-footer-editor [role=status]')?.textContent||'';
-            return input?.value.trim()===expected&&/đã lưu WordPress|WordPress đã lưu/i.test(text);
-          },value,{timeout:35000});
+          try{
+            await page.waitForFunction(expected=>{
+              const input=document.querySelector('#esc-vb-footer-value');
+              const text=document.querySelector('#esc-vb-footer-editor [role=status]')?.textContent||'';
+              return input?.value.trim()===expected&&/đã lưu WordPress|WordPress đã lưu/i.test(text);
+            },value,{timeout:12000});
+          }catch(error){
+            const diag=await page.evaluate(()=>({
+              status:document.querySelector('#esc-vb-footer-editor [role=status]')?.textContent?.slice(0,300),
+              input:document.querySelector('#esc-vb-footer-value')?.value?.slice(0,100),
+              saveDisabled:[...document.querySelectorAll('#esc-vb-footer-editor button')]
+                .filter(x=>x.textContent?.includes('Lưu WordPress')).map(x=>x.disabled)
+            }));
+            const readback=await readCMS();
+            console.log('MANUAL_BUILDER_FOOTER_SAVE_DIAGNOSTIC '+JSON.stringify({
+              status:diag.status,input:diag.input,saveDisabled:diag.saveDisabled,
+              actualCopy:readback.copy[field],expectedValue:value,
+              saveRequests:footerSaveRequests
+            }));
+            if(readback.copy[field]!==value)throw error;
+          }
           for(let attempt=0;attempt<5;attempt++){
             const readback=await readCMS();
             if(readback.id===baseline.id && readback.copy[field]===value)return;
