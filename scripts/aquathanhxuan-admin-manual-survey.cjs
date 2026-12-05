@@ -11,6 +11,7 @@ const selectionOnly = requestConfig.focused_test === 'selection_skeleton';
 const compactToolbarOnly = requestConfig.focused_test === 'compact_toolbar';
 const itemParentSectionOnly = requestConfig.focused_test === 'item_parent_section';
 const unsupportedItemOnly = requestConfig.focused_test === 'unsupported_item';
+const editableTextOutlineOnly = requestConfig.focused_test === 'editable_text_outline';
 if (!USER || !PASS) throw new Error('Missing WordPress admin credentials in GitHub Secrets');
 fs.mkdirSync(OUT, { recursive: true });
 const result = { capturedAt: new Date().toISOString(), baseUrl: WP, screens: [], menu: [], errors: [] };
@@ -90,7 +91,7 @@ async function capture(page,key,route,extra={}){
     if(!['GET','HEAD'].includes(req.method())){console.log('MANUAL_BLOCKED_NON_GET '+req.method()+' '+safePath(req.url()));return route.abort('blockedbyclient');}
     return route.continue();
   });
-  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly&&!unsupportedItemOnly){
+  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly&&!unsupportedItemOnly&&!editableTextOutlineOnly){
   await capture(page,'01-dashboard','/wp-admin/index.php');
   result.menu=await page.evaluate(()=>Array.from(document.querySelectorAll('#adminmenu li.menu-top')).map(li=>({
     title:(li.querySelector('a.menu-top .wp-menu-name')?.innerText||'').trim().slice(0,60),
@@ -192,6 +193,66 @@ async function capture(page,key,route,extra={}){
     const preview=page.frameLocator('#esc-vb-frame');
     const hero=preview.locator('[data-aqua-home-hero]').first();
     const sale=preview.locator('[data-aqua-home-sale]').first();
+
+    if(editableTextOutlineOnly){
+      const home06=preview.locator('[data-tablepress-preview="home_06"]').first();
+      await home06.waitFor({state:'visible',timeout:120000});
+      const title=home06.locator('[data-esc-builder-cell-row][data-esc-builder-cell-field="title"]').first();
+      const button=home06.locator('[data-esc-builder-cell-row][data-esc-builder-cell-field="button_label"]').first();
+      const readonly=home06.locator('.aqua-substrate-catalog__tab').first();
+      for(const [field,target] of [['title',title],['button_label',button]]){
+        await target.waitFor({state:'visible',timeout:30000});
+        await target.click({timeout:25000});
+        await page.locator('#esc-vb-text-editor').waitFor({state:'visible',timeout:45000});
+        await home06.locator('[data-esc-vb-text-selected][data-esc-builder-cell-field="'+field+'"]').first()
+          .waitFor({state:'visible',timeout:45000});
+        const selection=await target.evaluate(node=>{
+          const style=getComputedStyle(node);
+          return {
+            marked:node.hasAttribute('data-esc-vb-text-selected'),
+            outlineStyle:style.outlineStyle,
+            outlineColor:style.outlineColor,
+            markers:document.querySelectorAll('[data-esc-vb-text-selected]').length,
+            readonlyMarkers:document.querySelectorAll('[data-esc-vb-item-selected]').length
+          };
+        });
+        const inspector=await page.evaluate(()=>({
+          caption:(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim(),
+          selectedField:(document.querySelector('#esc-vb-edit-row')?.selectedOptions[0]?.textContent||'').trim(),
+          editorVisible:Boolean(document.querySelector('#esc-vb-text-editor')?.getClientRects().length)
+        }));
+        if(!selection.marked||selection.outlineStyle!=='dashed'||
+           selection.outlineColor!=='rgb(37, 99, 235)'||selection.markers!==1||
+           !inspector.caption.includes('home_06')||!inspector.editorVisible||
+           !inspector.selectedField.includes(field==='title'?'Tiêu đề':'button_label')){
+          throw new Error('Editable home_06 '+field+' border mismatch: '+
+            JSON.stringify({selection,inspector}));
+        }
+        console.log('MANUAL_BUILDER_BLUE_TEXT_OUTLINE=PASS '+JSON.stringify({field,selection,inspector}));
+      }
+      // Switching to a readonly category must remove the previous blue field
+      // border and retain the exact gray item frame, without showing text UI.
+      await readonly.waitFor({state:'visible',timeout:30000});
+      await readonly.click({timeout:25000});
+      await page.locator('#esc-vb-text-editor').waitFor({state:'hidden',timeout:30000});
+      const readonlyState=await readonly.evaluate(node=>{
+        const style=getComputedStyle(node);
+        return {
+          selected:node.hasAttribute('data-esc-vb-item-selected'),
+          outlineStyle:style.outlineStyle,
+          outlineColor:style.outlineColor,
+          blueMarkers:document.querySelectorAll('[data-esc-vb-text-selected]').length
+        };
+      });
+      if(!readonlyState.selected||readonlyState.outlineStyle!=='dashed'||
+         readonlyState.outlineColor!=='rgb(148, 163, 184)'||readonlyState.blueMarkers!==0)
+        throw new Error('Readonly home_06 selection border mismatch: '+JSON.stringify(readonlyState));
+      console.log('MANUAL_BUILDER_READONLY_GRAY_SELECTION=PASS '+JSON.stringify(readonlyState));
+      await captureState('20j-builder-blue-text-outline','Visual Builder - viền xanh nét đứt của field sửa chữ');
+      console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
+      await browser.close();
+      return;
+    }
 
     if(unsupportedItemOnly){
       const home02=preview.locator('[data-tablepress-preview="home_02"]').first();
@@ -783,7 +844,7 @@ async function capture(page,key,route,extra={}){
     result.errors.push({key:'20-builder-states',error:String(e.message).slice(0,250)});
     console.log('MANUAL_BUILDER_STATE_ERROR '+String(e.stack||e).slice(0,700));
   }
-  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly&&!unsupportedItemOnly){
+  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly&&!unsupportedItemOnly&&!editableTextOutlineOnly){
   await capture(page,'23-general-info-list','/wp-admin/edit.php?post_type=thong-tin-chung');
   const infoEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   if(infoEdit){
@@ -832,7 +893,7 @@ async function capture(page,key,route,extra={}){
   }
   fs.writeFileSync(path.join(OUT,'survey.json'),JSON.stringify(result,null,2));
   console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
-  if((selectionOnly||compactToolbarOnly||itemParentSectionOnly||unsupportedItemOnly)&&result.errors.length)process.exitCode=1;
+  if((selectionOnly||compactToolbarOnly||itemParentSectionOnly||unsupportedItemOnly||editableTextOutlineOnly)&&result.errors.length)process.exitCode=1;
   await browser.close();
 })().catch(e=>{
   console.error('MANUAL_SURVEY_ERROR='+String(e.message).slice(0,300));
