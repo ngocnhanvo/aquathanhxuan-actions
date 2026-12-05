@@ -118,7 +118,7 @@ const stamp = Date.now();
         await hero.locator('[data-hero-prev]').click();
         assert.equal(await current(), start, 'Hero previous arrow did not return');
         }
-        const dots=hero.locator('[data-hero-dot]');
+        const dots=hero.locator('[data-hero-dot]:not([hidden])');
         if ((await dots.count()) > 1) {
           await dots.nth(1).evaluate(node => {
             // Scroll the dot away from the sticky Header before a real hit-tested click.
