@@ -196,9 +196,13 @@ async function capture(page,key,route,extra={}){
     if(unsupportedItemOnly){
       const home02=preview.locator('[data-tablepress-preview="home_02"]').first();
       await home02.waitFor({state:'visible',timeout:120000});
-      const target=home02.locator('[data-esc-builder-cell-row][data-esc-builder-cell-field]').first();
-      await target.waitFor({state:'visible',timeout:30000});
-      await target.click({timeout:25000});
+
+      // First click a real, non-text-editable item surface. The inspector must
+      // identify the selected source without borrowing text controls from its
+      // wrapper section, and Preview must retain a neutral-gray item frame.
+      const readonlyTarget=home02.locator('.aqua-substrate-catalog__tab').first();
+      await readonlyTarget.waitFor({state:'visible',timeout:30000});
+      await readonlyTarget.click({timeout:25000});
       await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:30000});
       await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
       await page.waitForFunction(()=>{
@@ -207,9 +211,9 @@ async function capture(page,key,route,extra={}){
         const text=document.querySelector('#esc-vb-text-editor');
         return Boolean(unsupported?.getClientRects().length)&&
           !Boolean(actions?.getClientRects().length)&&
-          Boolean(text?.getClientRects().length);
+          !Boolean(text?.getClientRects().length);
       },{timeout:30000});
-      const state=await page.evaluate(()=>({
+      const readonlyState=await page.evaluate(()=>({
         context:(document.querySelector('#esc-vb-item-context')?.textContent||'').trim(),
         unsupportedVisible:Boolean(document.querySelector('#esc-vb-item-unsupported')?.getClientRects().length),
         unsupportedText:(document.querySelector('#esc-vb-item-unsupported')?.textContent||'').replace(/\s+/g,' ').trim(),
@@ -220,14 +224,47 @@ async function capture(page,key,route,extra={}){
         textCaption:(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim(),
         textVisible:Boolean(document.querySelector('#esc-vb-text-editor')?.getClientRects().length)
       }));
-      if(!state.context.includes('home_02')||!state.unsupportedVisible||
-         state.actionsVisible||state.visibleActionButtons.length!==0||
-         !state.unsupportedText.includes('Quản lý item: Không hỗ trợ')||
-         !state.unsupportedText.includes('Section này không phải danh sách item')||
-         state.status!==''||!state.textVisible||!state.textCaption.includes('home_02'))
-        throw new Error('Unsupported home_02 item capability mismatch: '+JSON.stringify(state));
-      console.log('MANUAL_BUILDER_ITEM_UNSUPPORTED=PASS '+JSON.stringify(state));
-      await captureState('20c-builder-item-unsupported','Visual Builder - home_02 không hỗ trợ quản lý item');
+      const graySelection=await home02.locator('[data-esc-vb-item-selected]').first().evaluate(node=>{
+        const style=getComputedStyle(node);
+        return {
+          present:node.hasAttribute('data-esc-vb-item-selected'),
+          outlineStyle:style.outlineStyle,
+          outlineColor:style.outlineColor
+        };
+      }).catch(()=>null);
+      if(!readonlyState.context.includes('home_02')||!readonlyState.unsupportedVisible||
+         readonlyState.actionsVisible||readonlyState.visibleActionButtons.length!==0||
+         !readonlyState.unsupportedText.includes('Quản lý item: Không hỗ trợ')||
+         !readonlyState.unsupportedText.includes('Section này không phải danh sách item')||
+         readonlyState.status!==''||readonlyState.textVisible||readonlyState.textCaption!==''||
+         !graySelection?.present||graySelection.outlineStyle!=='dashed'||
+         graySelection.outlineColor!=='rgb(148, 163, 184)')
+        throw new Error('Readonly home_02 item disclosure mismatch: '+
+          JSON.stringify({readonlyState,graySelection}));
+
+      // Then click an explicitly mapped editable text field. Only this precise
+      // field click may disclose the text editor, and the readonly gray item
+      // frame must be cleared so the visual state is not ambiguous.
+      const editableTarget=home02.locator('[data-esc-builder-cell-row][data-esc-builder-cell-field="title"]').first();
+      await editableTarget.waitFor({state:'visible',timeout:30000});
+      await editableTarget.click({timeout:25000});
+      await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
+      await page.locator('#esc-vb-text-editor').waitFor({state:'visible',timeout:30000});
+      const editableState=await page.evaluate(()=>({
+        textCaption:(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim(),
+        textVisible:Boolean(document.querySelector('#esc-vb-text-editor')?.getClientRects().length),
+        selectedValue:(document.querySelector('#esc-vb-edit-row')?.value||'')
+      }));
+      const grayAfterEditable=await home02.locator('[data-esc-vb-item-selected]').count();
+      if(!editableState.textVisible||!editableState.textCaption.includes('home_02')||
+         !editableState.selectedValue||grayAfterEditable!==0)
+        throw new Error('Editable home_02 field disclosure mismatch: '+
+          JSON.stringify({editableState,grayAfterEditable}));
+
+      console.log('MANUAL_BUILDER_ITEM_UNSUPPORTED=PASS '+JSON.stringify(readonlyState));
+      console.log('MANUAL_BUILDER_READONLY_GRAY_SELECTION=PASS '+JSON.stringify(graySelection));
+      console.log('MANUAL_BUILDER_TEXT_CLICK_DISCLOSURE=PASS '+JSON.stringify(editableState));
+      await captureState('20c-builder-item-unsupported','Visual Builder - click đúng field mới hiện sửa chữ');
       console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
       await browser.close();
       return;
