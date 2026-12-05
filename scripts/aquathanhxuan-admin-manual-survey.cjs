@@ -95,6 +95,13 @@ async function capture(page,key,route,extra={}){
   await capture(page,'02-users-list','/wp-admin/users.php');
   await capture(page,'03-users-new','/wp-admin/user-new.php');
   await capture(page,'04-profile','/wp-admin/profile.php');
+  const passwordHeading=page.locator('h2').filter({hasText:/Quản lý tài khoản|Account Management/i}).first();
+  if(await passwordHeading.count()){
+    await passwordHeading.scrollIntoViewIfNeeded().catch(()=>{});
+    await mask(page);
+    await page.screenshot({path:path.join(OUT,'04b-profile-password.png'),fullPage:false});
+    result.screens.push({key:'04b-profile-password',file:'04b-profile-password.png',path:'/wp-admin/profile.php',heading:'Quản lý tài khoản - mật khẩu',status:200});
+  }
   await capture(page,'05-products-list','/wp-admin/edit.php?post_type=product');
   const productEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   await capture(page,'06-product-categories','/wp-admin/edit-tags.php?taxonomy=product_cat&post_type=product');
@@ -102,6 +109,16 @@ async function capture(page,key,route,extra={}){
     const u=new URL(productEdit,WP+'/wp-admin/');
     if(u.origin===new URL(WP).origin&&u.pathname.endsWith('/post.php')){
       await capture(page,'07-product-edit-general',u.toString());
+      // WooCommerce Product data is a collapsible WordPress meta box.
+      // Expand it strictly in the browser DOM for screenshots; no POST/save.
+      await page.evaluate(()=>{
+        const box=document.querySelector('#woocommerce-product-data');
+        if(!box)return;
+        box.classList.remove('closed');
+        const inside=box.querySelector('.inside');if(inside)inside.style.setProperty('display','block','important');
+        const general=box.querySelector('#general_product_data');if(general)general.style.setProperty('display','block','important');
+      });
+      await pause(700);
       const productPanel=page.locator('#woocommerce-product-data');
       if(await productPanel.count()){
         await productPanel.scrollIntoViewIfNeeded().catch(()=>{});
@@ -114,6 +131,14 @@ async function capture(page,key,route,extra={}){
       for(const [key,selector]of tabs){
         const el=page.locator(selector).first();if(!(await el.count()))continue;
         await el.click({timeout:5000}).catch(()=>{});await pause(400);
+        await page.evaluate(key=>{
+          const box=document.querySelector('#woocommerce-product-data');
+          if(!box)return;
+          box.classList.remove('closed');
+          const inside=box.querySelector('.inside');if(inside)inside.style.setProperty('display','block','important');
+          const id=key.startsWith('08')?'#inventory_product_data':key.startsWith('09')?'#shipping_product_data':'#attribute_product_data';
+          const panel=box.querySelector(id);if(panel)panel.style.setProperty('display','block','important');
+        },key);
         await page.locator('#woocommerce-product-data').scrollIntoViewIfNeeded().catch(()=>{});
         await mask(page);
         await page.screenshot({path:path.join(OUT,key+'.png'),fullPage:false});
@@ -143,7 +168,18 @@ async function capture(page,key,route,extra={}){
       const u=new URL(m.href,WP+'/wp-admin/');
       if(u.origin!==new URL(WP).origin||!u.pathname.startsWith('/wp-admin/')||seen.has(u.toString()))continue;
       if(/action=send|test|log|delete|bulk|import|export|nonce|token|api_key/i.test(u.search))continue;
-      seen.add(u.toString());await capture(page,String(emailIndex++).padStart(2,'0')+'-email-menu',u.toString(),{menuTitle:m.title});
+      seen.add(u.toString());const key=String(emailIndex++).padStart(2,'0')+'-email-menu';
+      await capture(page,key,u.toString(),{menuTitle:m.title});
+      if(u.searchParams.get('page')==='wp-mail-smtp'){
+        await page.evaluate(()=>{
+          const candidates=[...document.querySelectorAll('h2,h3,h4,label')];
+          const target=candidates.find(n=>/Kết nối chính|Primary Connection|Email gửi|From Email/i.test(n.innerText||''));
+          if(target)target.scrollIntoView({block:'start'});
+        }).catch(()=>{});
+        await pause(400);await mask(page);
+        await page.screenshot({path:path.join(OUT,'15b-smtp-settings.png'),fullPage:false});
+        result.screens.push({key:'15b-smtp-settings',file:'15b-smtp-settings.png',path:'/wp-admin/admin.php?page=wp-mail-smtp',heading:'WP Mail SMTP - cài đặt chi tiết',status:200});
+      }
     }
   }
   fs.writeFileSync(path.join(OUT,'survey.json'),JSON.stringify(result,null,2));
