@@ -2,5 +2,7 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Capture actual product price/inventory panels, page Visual Builder and ESC Table, and email notification template for customer Word manual. No CMS updates, no outbound test emails, no builds."
+  "purpose": "Capture actual product price/inventory panels, page Visual Builder and ESC Table, and email notification template for customer Word manual. No CMS updates, no outbound test emails, no builds.",
+  "attempt": 1,
+  "note": "Capture expanded Woo product data, profile password section and SMTP sender settings for final customer DOCX guide."
 }
