@@ -1,27 +1,24 @@
 # ChatGPT latest response — Aqua Thanh Xuân
 
-- Thời điểm: 2026-12-05 13:15, Asia/Ho_Chi_Minh
+- Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
 - Project: aquathanhxuan.com
-- Source: ngocnhanvo/aquathanhxuan-actions@main
-- Task: Answer whether admin WordPress can be inspected to author customer user manual
-- Evidence: latest production run 47476192170, WORDPRESS_LOGIN=PASS
-- Status: PARTIAL; login method confirmed, manual not yet authored
+- Repository: ngocnhanvo/aquathanhxuan-actions@main
+- Task: DOCX customer admin guide, screenshot per step
+- Source evidence: Playwright read-only admin survey runs 47488399764, 47488879244, 47489299969 SUCCESS
+- Deliverable: /mnt/data/Huong_dan_su_dung_quan_tri_Aqua_Thanh_Xuan.docx
+- QA: 25 illustrated steps, 26 embedded images, 27 rendered pages, visual inspection completed
+- Status: DONE
 
-## Nguyên văn phản hồi dự định gửi
+## Nguyên văn phản hồi cuối dự định gửi
 
-Có ông. Tui đã kiểm tra và xác nhận **có cách đăng nhập WordPress admin của Aqua Thanh Xuân** bằng Playwright qua GitHub Actions hiện có.
+Xong rồi ông. Tui đã tạo **sổ tay hướng dẫn sử dụng Word** dành cho khách hàng Aqua Thanh Xuân, gồm **27 trang và 25 bước có ảnh chụp giao diện quản trị thực tế ở từng bước**, kèm khoanh vùng thao tác màu cam.
 
-Trong workflow production ngày 05/12/2026, log ghi `WORDPRESS_LOGIN=PASS`. Tài khoản được lấy từ các GitHub Secrets `WP_ADMIN_USERNAME` và `WP_ADMIN_PASSWORD`, nên **ông không cần gửi mật khẩu trong chat**.
+**[Tải hướng dẫn sử dụng Aqua Thanh Xuân (Word)](sandbox:/mnt/data/Huong_dan_su_dung_quan_tri_Aqua_Thanh_Xuan.docx)**
 
-Lưu ý: tui chưa có phiên đăng nhập admin trực tiếp trong cửa sổ chat này. Để viết hướng dẫn chuẩn xác, tui sẽ dùng đường Playwright đã được xác minh để truy cập quản trị **chỉ đọc**, khảo sát các menu/chức năng mà khách hàng thực sự được quyền dùng và chụp ảnh minh họa, không sửa nội dung hay tạo đơn thật.
+Nội dung có đủ 5 phần: quản lý tài khoản; email thông báo WooCommerce và WP Mail SMTP; quản lý sản phẩm (giá, tồn kho, ảnh, danh mục); quản lý trang, Visual Builder và ESC Table; cùng bảng phân biệt **khi nào cần/không cần Build Website**.
 
-Tui có thể làm một tài liệu hướng dẫn bằng tiếng Việt, từng bước kèm ảnh chụp màn hình, ví dụ quản lý sản phẩm, danh mục, kho hàng, đơn hàng, mã giảm giá, bài viết/trang, menu và nút Build Website — các mục sẽ được xác nhận lại theo giao diện và quyền thực tế.
-
-**Ông muốn tài liệu dưới dạng Word/PDF để gửi khách, hay muốn đăng thành một trang “Hướng dẫn sử dụng” ngay trong WordPress?**
-
-- Bằng chứng: https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47476192170
-- Trạng thái: đã xác minh đăng nhập qua automation; chưa khảo sát toàn bộ admin hoặc soạn tài liệu.
+Tui đã kiểm tra lại bố cục đủ 27 trang. Ảnh đều được chụp từ admin thực tế bằng Playwright chỉ đọc, thông tin tài khoản và email riêng đã được che trước khi đưa vào tài liệu. Phần email tên miền/hộp thư hosting được phân biệt với email thông báo của website vì không quản lý tại WordPress.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
-Trạng thái: PARTIAL — chưa hoàn tất
+Trạng thái: DONE — hoàn tất
