@@ -71,6 +71,32 @@ def inventory_request(*, response=None, error=None):
             os.chdir(original)
 
 
+class AquaThanhXuanPreviousBackupTests(unittest.TestCase):
+    def test_cleanup_previous_backup_uses_signed_exact_target_request(self):
+        captured = {}
+
+        def fake_signed_post(_url, _token, data, _timeout):
+            captured.update(data)
+            return {
+                "ok": True,
+                "protocol": 2,
+                "host": "example.test",
+                "target": "/domains/example.test/public_html/",
+                "removed": True,
+                "cleanup_ms": 17,
+            }
+
+        with mock.patch.dict(os.environ, ENV, clear=True), \
+                mock.patch.object(sys, "argv", [str(SCRIPT), "cleanup-previous"]), \
+                mock.patch.object(unzip, "signed_post", side_effect=fake_signed_post), \
+                contextlib.redirect_stdout(io.StringIO()):
+            unzip.main()
+
+        self.assertEqual(captured["action"], "cleanup_previous_backup")
+        self.assertEqual(captured["host"], "example.test")
+        self.assertEqual(captured["target"], "/domains/example.test/public_html/")
+
+
 class AquaThanhXuanPreparedReuseTests(unittest.TestCase):
     def test_prepare_posts_exact_delta_markers_and_writes_local_ticket(self):
         with tempfile.TemporaryDirectory() as tmp:
