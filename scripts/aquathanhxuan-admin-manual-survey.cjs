@@ -407,6 +407,9 @@ async function capture(page,key,route,extra={}){
     if(itemReads.get('home_01')!==2)
       throw new Error('Invalidated home_01 section should refetch once: '+itemReads.get('home_01'));
     console.log('MANUAL_BUILDER_SELECTION_CACHE=PASS first=1 revisit=0 invalidated=1');
+    await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:15000});
+    await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:15000});
+    await page.locator('#esc-vb-section-order-panel .esc-vb-section-footer-actions').waitFor({state:'visible',timeout:15000});
 
     const compactToolbarState=await page.evaluate(()=>{
       const sidebar=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
