@@ -1,8 +1,9 @@
 {
-  "astro_sha": "8dcb9a8c01a084d1f577aefe4503ce0ed4136e1d",
+  "astro_sha": "62dcaa4ada2ba3d716827deaf6b02264117298f4",
   "tests": [
     "catalogSort.test",
-    "astro check"
+    "astro check",
+    "lighthouse accessibility static contract"
   ],
-  "note": "Verify category layout and preexisting type fixes"
+  "note": "Verify category accessibility fixes: product image link accessible name parity, mobile sort label remains screen-reader-visible, catalog banner dot targets are 24x24."
 }
