@@ -247,14 +247,14 @@ try {
     }),[true,'dashed','rgb(37, 99, 235)'],
       'Only the verified text field must receive the persistent dashed blue border');
     assert.equal(await page.locator('[data-esc-vb-text-selected]').count(),1);
-    await page.click('#readonly-preview-link');
-    assert.equal(await page.locator('[data-esc-vb-text-selected]').count(),0,
-      'A readonly selection must clear the previous text border');
     assert.deepEqual(await page.evaluate(() => {
       const section=window.__events.messages.filter(x=>x.type==='esc-vb-section').at(-1)?.section;
       return [section?.tableId,section?.field,section?.row];
     }),['sample_07','title',0],
       'A text click must select the precise mapped source field, never a sibling');
+    await page.click('#readonly-preview-link');
+    assert.equal(await page.locator('[data-esc-vb-text-selected]').count(),0,
+      'A readonly selection must clear the previous text border');
 
     // A nested Product item must switch the section inspector to its Page
     // wrapper while keeping item operations bound to the child Product table.
