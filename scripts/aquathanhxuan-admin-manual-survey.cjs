@@ -193,17 +193,17 @@ async function capture(page,key,route,extra={}){
     const sale=preview.locator('[data-aqua-home-sale]').first();
 
     if(itemParentSectionOnly){
-      const home07=preview.locator('[data-tablepress-preview="home_07"]').first();
-      await home07.waitFor({state:'visible',timeout:120000});
-      const product=home07.locator('[data-esc-builder-product-id][data-esc-vb-product-readonly="true"]').first();
+      const combo=preview.locator('[data-tablepress-preview="home_03"]').first();
+      await combo.waitFor({state:'visible',timeout:120000});
+      const product=combo.locator('[data-esc-source-table="tool_combo01"] [data-esc-builder-product-id][data-esc-vb-product-readonly="true"]').first();
       await product.waitFor({state:'visible',timeout:30000});
       const nested=await product.evaluate(el=>({
         productId:el.getAttribute('data-esc-builder-product-id')||'',
         childTable:el.closest('[data-esc-source-table]')?.getAttribute('data-esc-source-table')||'',
         wrapperTable:el.closest('[data-tablepress-preview]')?.getAttribute('data-tablepress-preview')||''
       }));
-      if(!/^\d+$/.test(nested.productId)||!nested.childTable||nested.childTable==='home_07'||nested.wrapperTable!=='home_07')
-        throw new Error('Nested Home 07 Product source is not identifiable: '+JSON.stringify(nested));
+      if(!/^\d+$/.test(nested.productId)||nested.childTable!=='tool_combo01'||nested.wrapperTable!=='home_03')
+        throw new Error('Nested Home 03 combo Product source is not identifiable: '+JSON.stringify(nested));
       await product.locator('a').first().click({timeout:25000});
       await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:30000});
       await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
@@ -211,7 +211,7 @@ async function capture(page,key,route,extra={}){
         const item=(document.querySelector('#esc-vb-item-context')?.textContent||'').trim();
         const summary=(document.querySelector('#esc-vb-section-summary')?.textContent||'').trim();
         const textVisible=Boolean(document.querySelector('#esc-vb-text-editor')?.getClientRects().length);
-        return item.includes(childTable)&&summary.includes('home_07')&&!textVisible;
+        return item.includes(childTable)&&summary.includes('home_03')&&!textVisible;
       },{childTable:nested.childTable},{timeout:45000});
       const state=await page.evaluate(childTable=>({
         itemContext:(document.querySelector('#esc-vb-item-context')?.textContent||'').trim(),
@@ -222,16 +222,16 @@ async function capture(page,key,route,extra={}){
         childTable
       }),nested.childTable);
       if(!state.itemContext.includes(nested.childTable)||state.itemContext.includes('home_02')||
-         !state.sectionSummary.includes('home_07')||state.textVisible||
+         !state.sectionSummary.includes('home_03')||state.textVisible||
          state.textCaption!==''||state.textOptions.length!==0)
         throw new Error('Product item leaked wrapper text controls: '+JSON.stringify(state));
-      if(await home07.locator('[data-esc-builder-selected]').count()===0)
-        throw new Error('Home 07 wrapper did not receive Builder section selection');
+      if(await combo.locator('[data-esc-builder-selected]').count()===0)
+        throw new Error('Home 03 wrapper did not receive Builder section selection');
       await page.locator('#esc-vb-section-order-open').click();
       await page.locator('#esc-vb-section-order-body').waitFor({state:'visible',timeout:30000});
       const swapSource=(await page.locator('#esc-vb-section-swap-source').textContent()||'').trim();
-      if(!swapSource.includes('home_07'))
-        throw new Error('Section swap still points away from Home 07: '+swapSource);
+      if(!swapSource.includes('home_03'))
+        throw new Error('Section swap still points away from Home 03: '+swapSource);
       await page.locator('#esc-vb-section-order-cancel').click();
 
       // Static ESC Table items may expose several editable text fields, but
