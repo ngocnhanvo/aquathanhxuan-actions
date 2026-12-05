@@ -1,6 +1,6 @@
 {
   "environment": "production",
   "frontend_host": "aquathanhxuan.io.vn",
-  "source_sha": "435ab35e7ac51fd11d01f8128f90280584ceb778",
-  "reason": "Render checkout SSR without waiting for CoCart; hydrate authoritative Woo cart client-side and keep submit locked until sync completes."
+  "source_sha": "b4165f39e7430123d5e3c0f4eace7d2f87f54358",
+  "reason": "Publish cart mutation latency improvements: remove redundant GET after DELETE and hydrate /cart from the preserved query cart_key without restoring CoCart blocking SSR."
 }
