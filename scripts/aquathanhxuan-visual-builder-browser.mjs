@@ -216,6 +216,15 @@ try {
       'Versioned global Footer ESC Table cell must identify native inspector source');
     assert.deepEqual(await page.evaluate(() => window.__events.unavailable), [],
       'Global Footer cell must not trigger unrelated Info unsupported warning');
+    await page.evaluate(()=>window.__verifySelectedText({
+      type:'esc-vb-text-field-verified',tableId:'pub_footerlinks',row:0,field:'label'
+    }));
+    assert.deepEqual(await page.locator('#footer-global-link').evaluate(node=>{
+      const style=getComputedStyle(node);
+      return [node.hasAttribute('data-esc-vb-text-selected'),
+        style.outlineStyle,style.outlineColor];
+    }),[true,'dashed','rgb(37, 99, 235)'],
+      'Native Footer link editing must show the same verified blue text selection');
     // A malformed version must not gain edit access from the unsupported
     // Footer region, even when its click points at a native-looking cell.
     await page.evaluate(() => {
