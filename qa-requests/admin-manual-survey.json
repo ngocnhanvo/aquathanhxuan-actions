@@ -3,6 +3,6 @@
   "requested_at": "2026-12-05",
   "mode": "readonly",
   "purpose": "Read-only capture of actual Visual Builder Product chooser and curated homepage editing, WooCommerce product category assignment, site general information, for client Word tutorial; no writes to CMS or production.",
-  "attempt": 3,
-  "note": "Retry now that item-schema read request is allowed; capture complete product-chooser and Visual Builder workflow."
+  "attempt": 4,
+  "note": "Capture Product picker after schema loading and two-item red/blue selection; use sale heading for true text editor, no CMS writes."
 }
