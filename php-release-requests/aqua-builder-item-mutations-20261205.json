@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "c3eb492e5b516dee76c22955c1e738fedd0abe01",
+  "reason": "Hoàn thiện thêm/sửa/xóa item Visual Builder: bổ sung update item an toàn và tự refresh section từ WordPress sau mutation."
+}
