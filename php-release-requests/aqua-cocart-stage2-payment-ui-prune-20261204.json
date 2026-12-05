@@ -3,6 +3,6 @@
   "environment": "production",
   "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
   "source_branch": "master",
-  "source_sha": "3bf78b5c3f9a56cd9711111aaf589851d787e210",
-  "reason": "Stage2 CoCart bootstrap optimization: exclude payment gateway, cart UI and abandonment tracking plugins only on guarded cart GET and sync-coupons-db POST. Preserve WooCommerce, CoCart, Auto Coupons, bundle, tier pricing and all other callbacks."
+  "source_sha": "0e4f9cd77faf3670179eecad0625c92bb4836d61",
+  "reason": "Stage3 CoCart cart-mutation optimization: use the guarded lean plugin profile for add, quantity update, delete and validated variation changes; unknown/update/order callbacks remain fail-open. Deploy exact PHP SHA after source QA PASS."
 }
