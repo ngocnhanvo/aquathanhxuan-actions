@@ -101,8 +101,14 @@ class DeltaZipRoundtrip(unittest.TestCase):
                 (live / "client/images/stable.webp").write_bytes(b"mutated-live-image")
                 (live / "client/_astro/stable.js").write_bytes(b"mutated-live-js")
 
+                bad_ticket = self.php(
+                    "aquathanhxuan_delta_restore_prepared($argv[2],$argv[3],array('images'=>2));",
+                    stage, prepared, expect_success=False,
+                )
+                self.assertIn("Prepared image ticket count mismatch", bad_ticket.stderr)
+
                 restored = self.php(
-                    "echo aquathanhxuan_delta_restore_prepared($argv[2],$argv[3]).',';"
+                    "echo aquathanhxuan_delta_restore_prepared($argv[2],$argv[3],array('images'=>1)).',';"
                     "echo aquathanhxuan_static_restore_prepared($argv[2],$argv[3]);",
                     stage, prepared,
                 )
