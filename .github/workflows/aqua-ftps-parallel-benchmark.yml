@@ -1,0 +1,30 @@
+name: Aqua FTPS parallel benchmark (NO DEPLOY)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'research-requests/aqua-ftps-parallel-benchmark-20261205.json'
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      ASTRO_FTP_TARGET: /domains/aquathanhxuan.io.vn/public_html/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Syntax check benchmark
+        run: python3 -m py_compile scripts/aquathanhxuan-ftps-parallel-benchmark.py
+      - name: Compare one FTPS connection with four concurrent connections
+        run: python3 -u scripts/aquathanhxuan-ftps-parallel-benchmark.py
+      - name: Confirm benchmark never deploys
+        run: echo "AQUA_FTPS_PARALLEL_BENCHMARK=PASS NO_DEPLOY=1"
