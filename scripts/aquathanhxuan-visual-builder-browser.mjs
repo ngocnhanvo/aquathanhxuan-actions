@@ -234,6 +234,12 @@ try {
         '<span id="static-editable" data-esc-builder-cell-row="0" data-esc-builder-cell-field="title">Editable item title</span>'+
         '</article>';
       document.querySelector('main').append(staticSection);
+      const introSection=document.createElement('section');
+      introSection.id='intro-row-section';
+      introSection.dataset.tablepressPreview='home_intro';
+      introSection.dataset.escBuilderRow='0';
+      introSection.innerHTML='<a id="intro-readonly-link" href="/category/demo">Readonly nested tab</a>';
+      document.querySelector('main').append(introSection);
       window.__productMessages=[];
       window.__productDispose=window.__vbExports.installBuilderSectionDrafts(
         document,'https://admin.example.test',value=>window.__productMessages.push(value));
@@ -289,6 +295,13 @@ try {
     await page.click('#static-editable');
     assert.equal(await page.locator('#static-row-0').getAttribute('data-esc-vb-item-selected'),null,
       'Clicking a precise editable field must clear the readonly item frame');
+
+    await page.click('#intro-readonly-link');
+    assert.deepEqual(await page.locator('#intro-readonly-link').evaluate(node=>{
+      const style=getComputedStyle(node);
+      return [node.hasAttribute('data-esc-vb-item-selected'),style.outlineStyle,style.outlineColor];
+    }),[true,'dashed','rgb(148, 163, 184)'],
+      'When the source row marker is the wrapper itself, gray selection must stay on the clicked visual item');
 
     await page.click('#product-82499 a');
     assert.equal(await page.evaluate(() => window.__productMessages.at(-1)?.type),
