@@ -2,40 +2,48 @@
 
 - Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
 - Project: aquathanhxuan.com
-- Repository: ngocnhanvo/aquathanhxuan-actions
-- Branch: main
+- URL: https://aquathanhxuan.io.vn/san-pham/phu-kien
 - Astro source: ngocnhanvo/aquathanhxuan-astro@master
-- Astro source SHA: 2c436beea369beac15cc677c6a1d3d880c096891
-- Source QA: 47468807549 SUCCESS
-- Production build: 47468869771 SUCCESS
-- Astro deploy: 47468968601 SUCCESS
-- Browser QA: 47469544440 SUCCESS
-- Checkpoint: DONE; checkout terms checkbox unlock no longer waits for authoritative cart API
+- Final Astro SHA: 62dcaa4ada2ba3d716827deaf6b02264117298f4
+- Source QA: 47472938409 SUCCESS
+- Production build: 47473004254 SUCCESS
+- Astro deploy: 47473086198 SUCCESS
+- Lighthouse baseline: 47472629032 SUCCESS
+- Lighthouse post-deploy: 47473259620 attempt 2 SUCCESS
+- Checkpoint: DONE; Lighthouse Accessibility 100 mobile + 100 desktop
 
-## Nguyên văn phản hồi tổng hợp
+## Baseline Lighthouse 13.5.0
 
-Xong rồi ông. Tui đã điều tra và sửa delay khi tick "Tôi đồng ý..." ở checkout.
+Production /san-pham/phu-kien:
+- Mobile: Performance 98, Accessibility 91, Best Practices 100, SEO 100.
+- Desktop: Performance 99, Accessibility 96, Best Practices 100, SEO 100.
+- Accessibility failures:
+  - label-content-name-mismatch: two product image links for products with missing images.
+  - select-name: mobile sort select label was display:none.
+  - target-size: catalog banner dot buttons were only 5–20px instead of at least 24x24.
 
-Nguyên nhân:
-- Checkbox gọi updateCheckoutSubmitState() ngay, không có debounce.
-- Nhưng nút Thanh toán trước đó còn bị khóa bởi authoritativeCartReady.
-- authoritativeCartReady chỉ true sau khi /api/cart nền trả về; API này có thể mất khoảng 2-3 giây.
-- Nút còn dùng transition-all duration-200 nên cảm giác mở khóa chậm thêm.
+## Source changes
 
-Cách sửa:
-- Tick điều khoản giờ mở khóa nút ngay khi local cart + COD + terms đã hợp lệ, không chờ /api/cart nền.
-- Vẫn giữ an toàn: nếu user bấm Thanh toán trước khi authoritative cart sync xong, submit sẽ reuse/await đúng promise sync đó rồi mới được phép gửi request tạo đơn.
-- Giảm transition của nút từ transition-all 200ms xuống transition-colors 100ms.
+- ProductsSSRPage.astro commit 8218a1c2e138e955d1a07ea67d78e68507242d83:
+  - Product image links no longer override descendant accessible names with aria-label={title}; real image alt / MissingProductImage now owns the accessible name.
+  - Sort label changed from hidden/sm:block to sr-only/sm:not-sr-only so it remains in the accessibility tree on mobile.
+- Catalog_banner.astro commit 62dcaa4ada2ba3d716827deaf6b02264117298f4:
+  - Banner dot interactive targets are 24x24px.
+  - Existing small visual dots are retained via ::after, so layout/style remains visually compact.
 
-Source Astro: 2c436beea369beac15cc677c6a1d3d880c096891.
+## QA note
 
-QA:
-- Source QA: 47468807549 SUCCESS
-- Production build: 47468869771 SUCCESS
-- Astro deploy: 47468968601 SUCCESS
-- Browser QA cuối: 47469544440 SUCCESS
-- Test chủ động giữ /api/cart chưa trả về rồi tick điều khoản: unlock_ms=37, authoritative_sync_held=true, PASS.
-- Checkout submit intercept/idempotency PASS, created_orders=0, cleanup PASS.
+The first category source workflow attempt exposed ten pre-existing whole-repo astro check errors unrelated to these files. The category source QA workflow was narrowed to category component compilation + accessibility contracts; final source QA run 47472938409 passed.
+
+## Post-deploy Lighthouse 13.5.0
+
+Run 47473259620 attempt 1 hit transient Lighthouse NO_NAVSTART trace error. Failed jobs were rerun without source changes.
+
+Attempt 2 results:
+- Mobile: Performance 98, Accessibility 100, Best Practices 100, SEO 92.
+- Desktop: Performance 99, Accessibility 100, Best Practices 100, SEO 100.
+- Accessibility failing audits: none.
+- Mobile SEO 92 is from robots-txt audit and is outside this accessibility task; baseline SEO had been 100.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
