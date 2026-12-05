@@ -1,6 +1,6 @@
 {
   "environment": "production",
   "frontend_host": "aquathanhxuan.io.vn",
-  "source_sha": "9465fbf23e842adbdb371003fb3bbdaa67470f43",
-  "reason": "Publish checkout coupon-note parity with cart: preserve couponNotes during authoritative /api/cart hydration and render the coupon description under its code."
+  "source_sha": "2c436beea369beac15cc677c6a1d3d880c096891",
+  "reason": "Publish immediate checkout terms unlock: do not gate button state on background authoritative cart refresh; reuse/await the same sync promise before any order submission."
 }
