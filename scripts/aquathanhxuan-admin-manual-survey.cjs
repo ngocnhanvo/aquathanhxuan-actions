@@ -88,7 +88,7 @@ async function capture(page,key,route,extra={}){
     if(!['GET','HEAD'].includes(req.method())){console.log('MANUAL_BLOCKED_NON_GET '+req.method()+' '+safePath(req.url()));return route.abort('blockedbyclient');}
     return route.continue();
   });
-  if(!selectionOnly){
+  if(!selectionOnly&&!compactToolbarOnly){
   await capture(page,'01-dashboard','/wp-admin/index.php');
   result.menu=await page.evaluate(()=>Array.from(document.querySelectorAll('#adminmenu li.menu-top')).map(li=>({
     title:(li.querySelector('a.menu-top .wp-menu-name')?.innerText||'').trim().slice(0,60),
@@ -547,7 +547,7 @@ async function capture(page,key,route,extra={}){
     result.errors.push({key:'20-builder-states',error:String(e.message).slice(0,250)});
     console.log('MANUAL_BUILDER_STATE_ERROR '+String(e.stack||e).slice(0,700));
   }
-  if(!selectionOnly){
+  if(!selectionOnly&&!compactToolbarOnly){
   await capture(page,'23-general-info-list','/wp-admin/edit.php?post_type=thong-tin-chung');
   const infoEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   if(infoEdit){
