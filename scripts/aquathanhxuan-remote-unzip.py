@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import sys
 import time
 from urllib.error import HTTPError, URLError
@@ -98,8 +99,8 @@ def signed_post(endpoint, token, data, timeout):
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ("verify", "manifest", "unpack"):
-        raise ValueError("Usage: aquathanhxuan-remote-unzip.py verify|manifest|unpack")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("verify", "manifest", "prepare", "unpack"):
+        raise ValueError("Usage: aquathanhxuan-remote-unzip.py verify|manifest|prepare|unpack")
     mode = sys.argv[1]
     config = os.environ["ENV_FILE"]
     client_url = env_value(config, "WC_URL_CLIENT")
@@ -222,6 +223,41 @@ def main():
         print("AQUATHANHXUAN_IMAGE_DELTA_REMOTE_IMAGES=%d remote_bytes=%d" % (len(images), total))
         return
 
+    if mode == "prepare":
+        image_path = Path("source/deploy/aquathanhxuan-image-delta.json")
+        static_path = Path("source/deploy/aquathanhxuan-static-delta.json")
+        image_marker = image_path.read_text(encoding="utf-8") if image_path.is_file() else None
+        static_marker = static_path.read_text(encoding="utf-8") if static_path.is_file() else None
+        ticket_path = Path("source/.aquathanhxuan-prepared-reuse.json")
+        if ticket_path.exists() or ticket_path.is_symlink():
+            ticket_path.unlink()
+        if image_marker is None and static_marker is None:
+            print("AQUA_PREPARED_REUSE=SKIPPED no-delta-markers")
+            return
+
+        prepare_id = secrets.token_hex(16)
+        started = time.monotonic()
+        result = signed_post(backend + "/aquathanhxuan-unzip.php", token, {
+            "action": "prepare_reuse",
+            **common,
+            "prepare_id": prepare_id,
+            "image_marker": image_marker,
+            "static_marker": static_marker,
+        }, 120)
+        if (result.get("host") != client_host or result.get("target") != ftp_target
+                or result.get("prepare_id") != prepare_id
+                or type(result.get("images")) is not int or result["images"] < 0
+                or type(result.get("static")) is not int or result["static"] < 0):
+            raise RuntimeError("Prepared reuse response does not match this deployment")
+        ticket_path.write_text(json.dumps({
+            "format": 1,
+            "prepare_id": prepare_id,
+        }, sort_keys=True), encoding="utf-8")
+        elapsed = round(time.monotonic() - started, 3)
+        print("AQUA_PREPARED_REUSE=READY id=%s images=%d static=%d seconds=%.3f server_ms=%s" % (
+            prepare_id, result["images"], result["static"], elapsed, result.get("prepare_ms", "?")))
+        return
+
     archive = Path(os.environ.get("ZIP_PATH", "source/upload/aquathanhxuan-astro.zip"))
     if not archive.is_file():
         raise ValueError("No Astro deployment ZIP exists")
@@ -260,13 +296,25 @@ def main():
         for chunk in iter(lambda: file.read(1024 * 1024), b""):
             sha.update(chunk)
     expected = sha.hexdigest()
-    result = signed_post(backend + "/aquathanhxuan-unzip.php", token, {
+    unpack_body = {
         "action": "unpack", **common, "sha256": expected,
-    }, 180)
+    }
+    ticket_path = Path("source/.aquathanhxuan-prepared-reuse.json")
+    if ticket_path.is_file() and not ticket_path.is_symlink():
+        ticket = json.loads(ticket_path.read_text(encoding="utf-8"))
+        prepare_id = ticket.get("prepare_id") if isinstance(ticket, dict) else None
+        if (ticket.get("format") != 1 or not isinstance(prepare_id, str)
+                or not re.fullmatch(r"[0-9a-f]{32}", prepare_id)):
+            raise RuntimeError("Invalid local prepared reuse ticket")
+        unpack_body["prepare_id"] = prepare_id
+
+    result = signed_post(backend + "/aquathanhxuan-unzip.php", token, unpack_body, 180)
     if (result.get("host") != client_host or result.get("target") != ftp_target
             or result.get("sha256") != expected or result.get("files_activated", 0) < 2):
         raise RuntimeError("Unzip response did not match the uploaded deployment package")
     print("SIGNED_UNZIP_SUCCESS: target=%s files=%s" % (ftp_target, result["files_activated"]))
+    if ticket_path.exists() or ticket_path.is_symlink():
+        ticket_path.unlink()
     timings = result.get("timings_ms")
     allowed = ("bootstrap", "auth_target_lock", "archive_sha256", "zip_extract",
                "image_restore", "static_restore", "sitemap_activate", "cleanup")
