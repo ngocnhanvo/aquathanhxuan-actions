@@ -2,9 +2,9 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Verify first-load spinner, cached re-selection and post-invalidation schema re-read with HTTP diagnostics",
-  "attempt": 17,
-  "note": "Read-only, production inspector, no CMS writes; PHP release 47531953208 must be completed before interpreting result.",
+  "purpose": "Post-FTP production QA for PHP revision 7acb331: selection skeleton, cached selection, refetch on invalidation",
+  "attempt": 18,
+  "note": "Read-only Playwright. FTP release run 47531953208 succeeded at 2026-12-05 14:43:49 UTC before this QA.",
   "focused_test": "selection_skeleton",
   "php_source_sha": "7acb331ffffb65b7514a12af034a7c96dcf6f71d"
 }
