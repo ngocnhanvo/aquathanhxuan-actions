@@ -80,6 +80,24 @@ async function apiPost(path,body){
   let releaseCheckoutCartSync;
   let checkoutCartSyncHeld=false;
   const checkoutCartSyncGate=new Promise(resolve=>{ releaseCheckoutCartSync=resolve; });
+  let checkoutCartResponseSettled=false;
+  let resolveCheckoutCartResponse,rejectCheckoutCartResponse;
+  const checkoutCartResponsePromise=new Promise((resolve,reject)=>{
+   resolveCheckoutCartResponse=resolve;rejectCheckoutCartResponse=reject;
+  });
+  const onCheckoutCartResponse=async response=>{
+   if(checkoutCartResponseSettled)return;
+   try{
+    const url=new URL(response.url());
+    if(url.pathname!='/api/cart'||url.searchParams.get('cart_key')!==cartKey)return;
+    checkoutCartResponseSettled=true;
+    resolveCheckoutCartResponse(await response.json());
+   }catch(e){
+    checkoutCartResponseSettled=true;
+    rejectCheckoutCartResponse(e);
+   }
+  };
+  page.on('response',onCheckoutCartResponse);
   await page.route('**/api/cart?*',async route=>{
    try{
     const url=new URL(route.request().url());
@@ -131,9 +149,11 @@ async function apiPost(path,body){
     'Checkout must not add a separate VAT surcharge');
   result.checks.push({stage:'Checkout thumbnail and tax-inclusive total',status:'PASS'});save();
 
-  const cartApi=await page.request.get(FRONT+'/api/cart?cart_key='+encodeURIComponent(cartKey),{timeout:30000});
-  assert.equal(cartApi.status(),200,'Checkout coupon-note verification cart API failed');
-  const cartApiJson=await cartApi.json();
+  const cartApiJson=await Promise.race([
+   checkoutCartResponsePromise,
+   new Promise((_,reject)=>setTimeout(()=>reject(Error('Authoritative checkout cart response timeout')),20000))
+  ]);
+  page.off('response',onCheckoutCartResponse);
   const expectedCouponNote=String(cartApiJson?.couponNotes?.mf5||'').trim();
   assert(expectedCouponNote,'Expected MF5 coupon description from authoritative cart API');
   const couponToggle=page.locator('#btn-toggle-coupons');
