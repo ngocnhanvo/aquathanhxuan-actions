@@ -186,8 +186,13 @@ async function apiPost(path,body){
   }
   const first=intercepted[0],second=intercepted[1];
   assert.equal(first.cartKey,cartKey,'Checkout must carry original anonymous Woo cart key');
-  assert.deepEqual(first.shipping_methods,selectedRates,
-    'Checkout may submit only Woo-quoted selected rate IDs, never a client shipping amount');
+  if(shippingEnabled){
+   assert.deepEqual(first.shipping_methods,selectedRates,
+     'Checkout may submit only Woo-quoted selected rate IDs, never a client shipping amount');
+  }else{
+   assert.equal(first.shipping_methods,undefined,
+     'Disabled shipping selector must omit shipping_methods from checkout payload');
+  }
   assert.equal(first.payment_method,'cod','Checkout must submit only native COD');
   assert.equal(first.billing.phone,'','Optional phone must be sent empty when omitted');
   assert.equal(first.billing.company,'','Organization detail must not be collected');
