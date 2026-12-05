@@ -39,6 +39,7 @@ def check_manifest(static):
                 "target": "/domains/example.test/public_html/",
                 "images": {},
                 "static": static,
+                "static_scope": "exclude-images-v2-media",
             }
             with mock.patch.dict(os.environ, ENV, clear=True), \
                     mock.patch.object(sys, "argv", [str(SCRIPT), "manifest"]), \
@@ -129,6 +130,9 @@ class AquaThanhXuanSignedStaticJsonManifestTests(unittest.TestCase):
             "_astro/main.js": META,
             "assets/site.css": META,
             "catalog/page.html": META,
+            "_astro/font.woff2": META,
+            "assets/icon.svg": META,
+            "docs/catalog.pdf": META,
         }
         inventory = check_manifest(remote)
         self.assertEqual(inventory["static"], remote)
@@ -139,10 +143,20 @@ class AquaThanhXuanSignedStaticJsonManifestTests(unittest.TestCase):
             "index.html", "../escape.json", "/absolute.json",
             "data//broken.json", "data/../escape.json",
             "bad.exe", "data/private.env", "data/unsafe?.json", "images/metadata.json",
+            "aquathanhxuan-staging-build.json",
         ):
             with self.subTest(name=name):
                 with self.assertRaisesRegex(RuntimeError, "Invalid signed static asset name|Invalid signed static asset digest"):
                     check_manifest({name: META})
+
+    def test_v2_scope_is_required_for_media_and_font_inventory(self):
+        response = {
+            "ok": True, "protocol": 2, "host": "example.test",
+            "target": "/domains/example.test/public_html/",
+            "images": {}, "static": {"_astro/font.woff2": META},
+        }
+        with self.assertRaisesRegex(RuntimeError, "Invalid signed static asset name"):
+            inventory_request(response=response)
 
     def test_invalid_json_digest_still_rejected(self):
         with self.assertRaisesRegex(RuntimeError, "Invalid signed static asset digest"):
