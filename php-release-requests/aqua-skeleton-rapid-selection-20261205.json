@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "7acb331ffffb65b7514a12af034a7c96dcf6f71d",
+  "reason": "Visual Builder selection skeleton: release stale loading state when moving across item and section; verify native cache test."
+}
