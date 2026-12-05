@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "6f1a20e4dc84a14689664000713fadf5f5dbf74e",
+  "reason": "Scoped loading skeleton Reset for Menu and Footer. Keep item/section spinner while concurrent WordPress schema read is pending; preserve cache and existing editor logic."
+}
