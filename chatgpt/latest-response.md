@@ -1,35 +1,41 @@
 # ChatGPT latest response — Aqua Thanh Xuân
 
-- Thời điểm: 2026-12-05 09:16, Asia/Ho_Chi_Minh
+- Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
 - Project: aquathanhxuan.com
 - Repository: ngocnhanvo/aquathanhxuan-actions
 - Branch: main
 - Astro source: ngocnhanvo/aquathanhxuan-astro@master
-- Astro source SHA: 9465fbf23e842adbdb371003fb3bbdaa67470f43
-- Source QA: 47466674231 SUCCESS
-- Production build: 47466735797 SUCCESS
-- Astro deploy: 47466837407 SUCCESS
-- Browser QA: 47467069010 SUCCESS
-- Checkpoint: DONE; checkout coupon description parity with cart verified on production
+- Astro source SHA: 2c436beea369beac15cc677c6a1d3d880c096891
+- Source QA: 47468807549 SUCCESS
+- Production build: 47468869771 SUCCESS
+- Astro deploy: 47468968601 SUCCESS
+- Browser QA: 47469544440 SUCCESS
+- Checkpoint: DONE; checkout terms checkbox unlock no longer waits for authoritative cart API
 
 ## Nguyên văn phản hồi tổng hợp
 
-Xong rồi ông. Tui đã sửa và deploy production phần mô tả giảm giá ở checkout.
+Xong rồi ông. Tui đã điều tra và sửa delay khi tick "Tôi đồng ý..." ở checkout.
 
-- Checkout giờ giữ `couponNotes` từ `/api/cart` khi hydrate giỏ.
-- Trong accordion giảm giá, mỗi coupon sẽ hiện **mã coupon + mô tả + số tiền giảm**, giống trang cart.
-- Mô tả được escape an toàn, không render HTML thô từ WooCommerce.
-- Source Astro commit: `9465fbf23e842adbdb371003fb3bbdaa67470f43`.
+Nguyên nhân:
+- Checkbox gọi updateCheckoutSubmitState() ngay, không có debounce.
+- Nhưng nút Thanh toán trước đó còn bị khóa bởi authoritativeCartReady.
+- authoritativeCartReady chỉ true sau khi /api/cart nền trả về; API này có thể mất khoảng 2-3 giây.
+- Nút còn dùng transition-all duration-200 nên cảm giác mở khóa chậm thêm.
 
-Kiểm thử đều PASS:
-- Source QA: `47466674231`
-- Production build: `47466735797`
-- Astro deploy: `47466837407`
-- Browser QA production: `47467069010`
+Cách sửa:
+- Tick điều khoản giờ mở khóa nút ngay khi local cart + COD + terms đã hợp lệ, không chờ /api/cart nền.
+- Vẫn giữ an toàn: nếu user bấm Thanh toán trước khi authoritative cart sync xong, submit sẽ reuse/await đúng promise sync đó rồi mới được phép gửi request tạo đơn.
+- Giảm transition của nút từ transition-all 200ms xuống transition-colors 100ms.
 
-Browser QA xác nhận riêng: **“Checkout coupon description matches authoritative cart note” = PASS** cho coupon `mf5`. Cart/checkout tổng tiền vẫn đúng, COD vẫn đúng, shipping vẫn tắt theo cấu hình hiện tại, không tạo đơn thật và cleanup giỏ tạm PASS.
+Source Astro: 2c436beea369beac15cc677c6a1d3d880c096891.
 
-Ông refresh lại trang checkout, bấm mở phần **Giảm giá** là sẽ thấy mô tả giống cart.
+QA:
+- Source QA: 47468807549 SUCCESS
+- Production build: 47468869771 SUCCESS
+- Astro deploy: 47468968601 SUCCESS
+- Browser QA cuối: 47469544440 SUCCESS
+- Test chủ động giữ /api/cart chưa trả về rồi tick điều khoản: unlock_ms=37, authoritative_sync_held=true, PASS.
+- Checkout submit intercept/idempotency PASS, created_orders=0, cleanup PASS.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
