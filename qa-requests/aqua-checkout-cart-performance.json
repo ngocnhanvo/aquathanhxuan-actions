@@ -3,8 +3,8 @@
   "environment": "production",
   "frontend_host": "aquathanhxuan.io.vn",
   "mode": "NO_ORDERS_DISPOSABLE_CART",
-  "source_sha": "435ab35e7ac51fd11d01f8128f90280584ceb778",
-  "reason": "Post-deploy A/B: measure checkout SSR and CoCart background hydration after removing CoCart from SSR; disposable cart cleanup required",
-  "attempt": 7,
-  "php_source_sha": "3bf78b5c3f9a56cd9711111aaf589851d787e210"
+  "source_sha": "b4165f39e7430123d5e3c0f4eace7d2f87f54358",
+  "reason": "Post-deploy benchmark of guarded lean CoCart mutations, direct DELETE response reuse, and client cart hydration from query cart_key.",
+  "attempt": 8,
+  "php_source_sha": "0e4f9cd77faf3670179eecad0625c92bb4836d61"
 }
