@@ -596,7 +596,7 @@ async function capture(page,key,route,extra={}){
   }
   fs.writeFileSync(path.join(OUT,'survey.json'),JSON.stringify(result,null,2));
   console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
-  if(selectionOnly&&result.errors.length)process.exitCode=1;
+  if((selectionOnly||compactToolbarOnly)&&result.errors.length)process.exitCode=1;
   await browser.close();
 })().catch(e=>{
   console.error('MANUAL_SURVEY_ERROR='+String(e.message).slice(0,300));
