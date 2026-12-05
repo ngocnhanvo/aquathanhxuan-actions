@@ -1,0 +1,6 @@
+{
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "source_sha": "37ae5654b5bbeb98e553b40f36bfa06892d6b53b",
+  "reason": "Publish product image and name links opening the correct detail page in new tabs on cart and checkout"
+}
