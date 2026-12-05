@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "1b8ee34754fa3572fdcee5fae4bc0fd63616f034",
+  "reason": "Sửa cú pháp JavaScript quản lý item Visual Builder sau khi CI phát hiện; giữ update item và refresh section đã kiểm thử."
+}
