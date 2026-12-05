@@ -40,9 +40,9 @@ jobs:
           cache-dependency-path: source-astro/pnpm-lock.yaml
       - working-directory: source-astro
         run: pnpm install --frozen-lockfile
-      - name: Run category sort unit tests
+      - name: Run category and listing SEO unit tests
         working-directory: source-astro
-        run: pnpm exec vitest run src/lib/wordpress/products/catalogSort.test.ts
+        run: pnpm exec vitest run src/lib/wordpress/products/catalogSort.test.ts src/lib/seo/listingTitles.test.ts
       - name: Verify category Astro components and accessibility contract
         working-directory: source-astro
         shell: bash
@@ -58,7 +58,8 @@ jobs:
           const files=[
             'src/astro/pages/ProductsSSRPage.astro',
             'src/astro/tablepress/Catalog_banner.astro',
-            'src/astro/components/Product/MissingProductImage.astro'
+            'src/astro/components/Product/MissingProductImage.astro',
+            'src/pages/san-pham/[...parts].astro'
           ];
           for(const path of files){
             const raw=fs.readFileSync(path,'utf8');
@@ -76,5 +77,14 @@ jobs:
             'Catalog banner dots need at least 24x24 touch targets');
           assert(banner.includes('.catalog-banner__dots button::after'),
             'Small visual dot must be separated from the 24x24 interactive target');
+          const route=fs.readFileSync(files[3],'utf8');
+          const seo=fs.readFileSync('src/lib/seo/listingTitles.ts','utf8');
+          assert(route.includes('archiveFallbackDescription:categorySlug?"":archiveFallbackDescription'),
+            'Root product archive must pass its WordPress-derived SEO fallback');
+          assert(route.includes('data_info?.tencongty?.[language]') && route.includes('rootCategoryNames'),
+            'SEO fallback must use WordPress site name and taxonomy data');
+          assert(seo.includes('return current || cleanListingSeoDescription(archiveFallbackDescription)'),
+            'Manually saved WordPress SEO copy must take precedence over fallback');
+          console.log('AQUA_PRODUCT_ARCHIVE_SEO_SOURCE_QA=PASS');
           console.log('AQUA_CATEGORY_ACCESSIBILITY_SOURCE_QA=PASS');
           NODE
