@@ -269,11 +269,14 @@ async function capture(page,key,route,extra={}){
           },original);
           throw Error('Footer field '+field+' editor readback mismatch: '+JSON.stringify(diagnostic));
         }
-        if(field==='footer_tagline')
+        if(field==='footer_tagline'){
+          const originalSentence='Chúng tôi đáp ứng mọi nhu cầu cho bể cá của bạn.';
+          if(original!==originalSentence)
+            throw Error('Footer tagline changed from approved original copy: displayedLength='+original.length);
           console.log('MANUAL_BUILDER_FOOTER_TAGLINE_PARITY=PASS '+JSON.stringify({
-            matchesOriginalScreenshot:original==='Chúng tôi đáp ứng mọi nhu cầu cho bể cá của bạn.',
-            textLength:original.length
+            matchesOriginalScreenshot:true,textLength:original.length
           }));
+        }
         await footer.locator('[data-esc-vb-text-selected][data-esc-vb-footer-field="'+field+'"]')
           .first().waitFor({state:'visible',timeout:30000});
         const selectedStyle=await selected.evaluate(node=>{
