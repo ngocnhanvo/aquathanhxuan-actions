@@ -26,9 +26,17 @@ const stamp = Date.now();
           itemSchemaRequests.push({phase:'request',method:req.method()});
         }
       });
-      context.on('response',res=>{
+      context.on('response',async res=>{
         if(res.url().includes('/esc-builder/v1/item-schema')){
           itemSchemaRequests.push({phase:'response',status:res.status()});
+          try{
+            const body=await res.json();
+            if(body?.table_id==='home_01'&&Array.isArray(body.items)){
+              console.log('BUILDER_HOME01_SCHEMA_IDS='+JSON.stringify(
+                body.items.map(item=>String(item?.key||'')).filter(Boolean)
+              ));
+            }
+          }catch{}
         }
       });
       context.on('requestfailed',req=>{
@@ -157,6 +165,9 @@ const stamp = Date.now();
       // order shown by WooCommerce is not a trusted ESC Table row index.
       const cards=sale.locator('[data-sale-card][data-esc-builder-product-id]');
       assert((await cards.count()) >= 2, 'Sale needs two published cards for Product swap QA');
+      console.log('BUILDER_HOME01_RENDERED_IDS='+JSON.stringify(
+        await cards.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-esc-builder-product-id')).filter(Boolean))
+      ));
       await sale.locator('.aqua-sale__bolt').click();
       await admin.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:20000});
       await admin.locator('#esc-vb-item-sort-open').click();
