@@ -176,14 +176,27 @@ def main():
         # The signed PHP inventory may optionally include client-only HTML,
         # CSS, JS and public JSON. Older PHP has no 'static' key: full ZIP fallback.
         static = result.get("static")
+        static_scope = result.get("static_scope")
+        if static_scope is not None and static_scope not in (
+                "exclude-images-v1", "exclude-images-v2-media"):
+            raise RuntimeError("Unsupported signed static inventory scope")
+        if static_scope is not None and static is None:
+            raise RuntimeError("Signed static inventory scope without static data")
         if static is not None:
             if not isinstance(static, dict) or len(static) > 5000:
                 raise RuntimeError("Invalid signed static inventory")
+            if static_scope in ("exclude-images-v1", "exclude-images-v2-media") and any(
+                    name.startswith("images/") for name in static):
+                raise RuntimeError("Signed static inventory unexpectedly includes images")
             static_bytes = 0
+            approved_ext = (r"\.(?:html|css|js|json|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot|pdf)$"
+                            if static_scope == "exclude-images-v2-media"
+                            else r"\.(?:html|css|js|json)$")
             for name, meta in static.items():
-                if (not isinstance(name, str) or len(name) > 240 or name == "index.html"
+                if (not isinstance(name, str) or len(name) > 240
+                    or name in ("index.html", "aquathanhxuan-staging-build.json")
                     or name.startswith("images/")
-                    or not re.search(r"\.(?:html|css|js|json)$", name)):
+                    or not re.search(approved_ext, name)):
                     raise RuntimeError("Invalid signed static asset name")
                 pieces = name.split("/")
                 if (not all(re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", p)
@@ -197,6 +210,8 @@ def main():
                 if static_bytes > 104857600:
                     raise RuntimeError("Signed static inventory too large")
             inventory["static"] = static
+            if static_scope is not None:
+                inventory["static_scope"] = static_scope
             print("AQUATHANHXUAN_STATIC_DELTA_REMOTE_FILES=%d remote_bytes=%d" %
                   (len(static), static_bytes))
         target_file = Path("source/.aquathanhxuan-remote-image-manifest.json")
@@ -252,6 +267,13 @@ def main():
             or result.get("sha256") != expected or result.get("files_activated", 0) < 2):
         raise RuntimeError("Unzip response did not match the uploaded deployment package")
     print("SIGNED_UNZIP_SUCCESS: target=%s files=%s" % (ftp_target, result["files_activated"]))
+    timings = result.get("timings_ms")
+    allowed = ("bootstrap", "auth_target_lock", "archive_sha256", "zip_extract",
+               "image_restore", "static_restore", "sitemap_activate", "cleanup")
+    if isinstance(timings, dict) and all(type(timings.get(k)) is int
+            and 0 <= timings[k] <= 240000 for k in allowed):
+        print("AQUA_ACTIVATE_PHP_MS " +
+              json.dumps({k: timings[k] for k in allowed}, sort_keys=True))
 
 
 if __name__ == "__main__":
