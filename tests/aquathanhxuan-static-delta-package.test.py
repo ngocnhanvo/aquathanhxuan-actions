@@ -29,7 +29,7 @@ class StaticDeltaContract(unittest.TestCase):
                     name = "asset-%04d-" % index + "x" * 218 + ".js"
                     (root / name).write_bytes(b"x")
                     files[name] = meta(b"x")
-                Path(".aquathanhxuan-remote-image-manifest.json").write_text(json.dumps({"static": files}))
+                Path(".aquathanhxuan-remote-image-manifest.json").write_text(json.dumps({"static": files, "static_scope": "exclude-images-v2-media"}))
                 MOD["main"]()
                 self.assertFalse(Path("deploy/aquathanhxuan-static-delta.json").exists())
                 self.assertEqual(len(list(root.iterdir())), len(files))
@@ -47,7 +47,7 @@ class StaticDeltaContract(unittest.TestCase):
                 (root / "aquathanhxuan-staging-build.json").write_bytes(b'{"commit":"new"}')
                 (root / "app.js").write_bytes(b"stable-js")
                 Path(".aquathanhxuan-remote-image-manifest.json").write_text(
-                    json.dumps({"static": {"app.js": meta(b"stable-js")}})
+                    json.dumps({"static": {"app.js": meta(b"stable-js")}, "static_scope": "exclude-images-v2-media"})
                 )
                 MOD["main"]()
                 marker = json.loads(Path("deploy/aquathanhxuan-static-delta.json").read_text())
@@ -83,7 +83,7 @@ class StaticDeltaContract(unittest.TestCase):
                 (client / "_astro/b.css").write_bytes(b"NEW-CSS")
                 (client / "data/retained.json").write_bytes(b'{"v":1}')
                 (client / "data/changed.json").write_bytes(b'{"v":2}')
-                remote = {"static": {
+                remote = {"static_scope": "exclude-images-v2-media", "static": {
                     "about/index.html": meta(b"unchanged-html"),
                     "_astro/a.js": meta(b"unchanged-js"),
                     "_astro/b.css": meta(b"OLD-CSS"),  # same size, different content
@@ -120,6 +120,9 @@ class StaticDeltaContract(unittest.TestCase):
         self.assertTrue(MOD["eligible"]("_astro/entry.a9Z-1.js"))
         self.assertTrue(MOD["eligible"]("about/index.html"))
         self.assertTrue(MOD["eligible"]("data/payload.json"))
+        self.assertTrue(MOD["eligible"]("_astro/font.woff2"))
+        self.assertTrue(MOD["eligible"]("assets/icon.svg"))
+        self.assertTrue(MOD["eligible"]("docs/catalog.pdf"))
 
 
 if __name__ == "__main__":
