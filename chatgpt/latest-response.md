@@ -3,33 +3,37 @@
 - Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
 - Project: aquathanhxuan.com
 - Repository: ngocnhanvo/aquathanhxuan-actions@main
-- Task: Mở chi tiết sản phẩm trong tab mới từ giỏ hàng và checkout
-- Astro production SHA: 37ae5654b5bbeb98e553b40f36bfa06892d6b53b
-- Source QA: 47498492197 SUCCESS
-- WordPress Build Website: 47498671695 SUCCESS
-- Astro deploy: 47498747829 SUCCESS
-- Browser buyer QA (no order): 47499019165 SUCCESS
-- Status: DONE
+- Task: Kiểm tra nguồn danh sách sản phẩm trên trang chủ
+- Verified source: ngocnhanvo/aquathanhxuan-astro@37ae5654b5bbeb98e553b40f36bfa06892d6b53b
+- Evidence: Home_01 / Home_02 / Home_03 / Home_06 / Home_07, home02Products.ts, home02Catalog.ts, tablepress/getData.ts
+- Live CMS TablePress readback: NOT TESTED
+- Code or deploy changed: none
+- Status: DONE for source analysis
 
 ## Nguyên văn phản hồi cuối dự định gửi
 
-Tôi đã cập nhật source cho cả **giỏ hàng** và **checkout** của Aqua Thanh Xuân.
+Tôi đã kiểm tra source Astro `master` của Aqua Thanh Xuân.
 
-Khi khách nhấp vào ảnh hoặc tên sản phẩm, trang chi tiết sản phẩm sẽ mở trong **tab mới**, còn giỏ hàng hoặc checkout vẫn giữ nguyên ở tab cũ.
+**Kết quả: danh sách sản phẩm trong khối `Home_02` được chọn theo từng ID sản phẩm trong TablePress/ESC Table, không phải tự động lấy toàn bộ sản phẩm của danh mục.**
 
-Các nút tăng/giảm số lượng, xóa sản phẩm và lựa chọn biến thể được giữ độc lập, không kích hoạt điều hướng.
+Cụ thể, cơ chế hoạt động là:
 
-**Kết quả kiểm thử source:** PASS trên GitHub Actions.
+- **TablePress `home_02products`:** lưu danh sách ID sản phẩm và thứ tự hiển thị.
+- **API sản phẩm WooCommerce:** cung cấp thông tin thật như tên, ảnh, giá, tồn tại của sản phẩm.
+- **API danh mục WooCommerce:** cung cấp danh mục và danh mục con cho phần điều hướng bên trái.
 
-- Commit Astro: [`37ae565`](https://github.com/ngocnhanvo/aquathanhxuan-astro/commit/37ae5654b5bbeb98e553b40f36bfa06892d6b53b)
-- [Kiểm thử source thành công](https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47498492197)
+Điểm quan trọng là **thứ tự các sản phẩm được giữ theo thứ tự dòng trong TablePress**, không phụ thuộc thứ tự API trả về.
 
-Tôi đã kích hoạt quy trình phát hành production và đang kiểm tra kết quả triển khai.
+Các khối sản phẩm khác cũng dùng cấu hình chọn sản phẩm từ TablePress: **`Home_01` (Sale)** lấy các dòng sản phẩm trong bảng `home_01` rồi lọc những sản phẩm thực sự giảm giá; **`Home_03` (Combo)** đọc ID từ các bảng Product con; **`Home_06` và `Home_07`** dùng các bảng sản phẩm riêng.
 
-**Phát hành production:** PASS — [WordPress Build Website](https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47498671695) và [Astro deploy](https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47498747829).
+**Lưu ý:** `home_02products` là tên bảng mặc định. Nếu mục `shortcode-products` của `home_02` chỉ đến bảng con `tool_*`, thì bảng con mới là nguồn chọn sản phẩm. Khi bảng chọn trống, mã hiện tại **không tự lấy sản phẩm thuộc danh mục để bù vào**.
 
-**Kiểm thử trình duyệt giỏ hàng → checkout:** PASS — [Playwright, không tạo đơn hàng thật](https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47499019165).
+Như vậy, **thêm một sản phẩm vào danh mục WooCommerce không làm nó tự xuất hiện trên trang chủ**; cần đưa ID sản phẩm vào đúng ESC Table rồi cập nhật bản build khi cần.
 
-Chế độ code: auto-build
-Cổng ghi source: bypass
+Nguồn kiểm tra: [Home_02.astro](https://github.com/ngocnhanvo/aquathanhxuan-astro/blob/37ae5654b5bbeb98e553b40f36bfa06892d6b53b/src/astro/tablepress/Home_02.astro#L18-L28), [hàm chọn Product ID](https://github.com/ngocnhanvo/aquathanhxuan-astro/blob/37ae5654b5bbeb98e553b40f36bfa06892d6b53b/src/lib/wordpress/tablepress/home02Products.ts#L22-L57) và [hàm dựng danh sách sản phẩm/danh mục](https://github.com/ngocnhanvo/aquathanhxuan-astro/blob/37ae5654b5bbeb98e553b40f36bfa06892d6b53b/src/lib/wordpress/tablepress/home02Catalog.ts#L119-L133).
+
+Tôi đã xác nhận **logic trong source production**; chưa đọc trực tiếp các ID đang lưu trong WordPress TablePress ở thời điểm này. Không có thay đổi code hay deploy.
+
+Chế độ code: auto-build  
+Cổng ghi source: bypass  
 Trạng thái: DONE — hoàn tất
