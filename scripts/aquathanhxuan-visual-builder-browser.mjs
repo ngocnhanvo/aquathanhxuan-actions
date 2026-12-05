@@ -41,10 +41,12 @@ const textEditorUi = await readFile(path.join(php, 'wp-content/plugins/esc-visua
 assert(textEditorUi.includes('let itemRowScope = null;') &&
   textEditorUi.includes('source.rows.filter(row => row.row === itemRowScope)') &&
   textEditorUi.includes("event.data?.type === 'esc-vb-item-selected'") &&
+  textEditorUi.includes('Selecting an item is not proof') &&
+  textEditorUi.includes("section.source === 'ESC Table' && !field") &&
   textEditorUi.includes("event.data?.type === 'esc-vb-product-selected'") &&
   textEditorUi.includes("if (event.data.itemContext === true) return;") &&
   textEditorUi.includes("panel.style.display = 'none'"),
-  'Text editor must scope static item fields and hide unrelated Product wrapper text');
+  'Text editor must stay hidden for item/readonly clicks and open only from an explicit editable field');
 for (const module of ['shared-menu', 'shared-footer', 'shared-footer-media', 'shared-footer-assets']) {
   assert(plugin.includes(`/includes/${module}.php`), `${module} is not wired into WordPress`);
 }
@@ -224,6 +226,14 @@ try {
         '<article id="product-82499" data-sale-card data-esc-vb-product-readonly="true" data-esc-builder-product-id="82499"><a href="/product/a">Product A</a></article>'+
         '<article id="product-82481" data-sale-card data-esc-vb-product-readonly="true" data-esc-builder-product-id="82481"><a href="/product/b">Product B</a></article></div>';
       document.querySelector('main').append(root);
+      const staticSection=document.createElement('section');
+      staticSection.id='static-item-section';
+      staticSection.dataset.tablepressPreview='home_static';
+      staticSection.innerHTML='<article id="static-row-0" data-esc-builder-row="0">'+
+        '<span id="static-readonly">Readonly item surface</span>'+
+        '<span id="static-editable" data-esc-builder-cell-row="0" data-esc-builder-cell-field="title">Editable item title</span>'+
+        '</article>';
+      document.querySelector('main').append(staticSection);
       window.__productMessages=[];
       window.__productDispose=window.__vbExports.installBuilderSectionDrafts(
         document,'https://admin.example.test',value=>window.__productMessages.push(value));
@@ -264,11 +274,32 @@ try {
       origin:'https://admin.example.test',source:window,
       data:{type:'esc-vb-item-pick-clear'}
     })));
+
+    await page.click('#static-readonly');
+    assert.deepEqual(await page.evaluate(() => {
+      const item=window.__productMessages.at(-1);
+      const row=document.getElementById('static-row-0');
+      const style=getComputedStyle(row);
+      return [item?.type,item?.tableId,item?.row,
+        row?.hasAttribute('data-esc-vb-item-selected'),
+        style.outlineStyle,style.outlineColor];
+    }),['esc-vb-item-selected','home_static',0,true,'dashed','rgb(148, 163, 184)'],
+      'Readonly item click must keep a persistent neutral-gray selection frame');
+
+    await page.click('#static-editable');
+    assert.equal(await page.locator('#static-row-0').getAttribute('data-esc-vb-item-selected'),null,
+      'Clicking a precise editable field must clear the readonly item frame');
+
     await page.click('#product-82499 a');
     assert.equal(await page.evaluate(() => window.__productMessages.at(-1)?.type),
       'esc-vb-product-selected');
     assert.equal(await page.evaluate(() => window.__productMessages.at(-1)?.productId),
       '82499', 'Delete source must retain the exact immutable WooCommerce Product ID');
+    assert.deepEqual(await page.locator('#product-82499').evaluate(node=>{
+      const style=getComputedStyle(node);
+      return [node.hasAttribute('data-esc-vb-product-selected'),style.outlineStyle,style.outlineColor];
+    }),[true,'dashed','rgb(148, 163, 184)'],
+      'Readonly Product selection must stay visibly gray while its inspector context is active');
     assert.equal(await page.locator('#product-82499').count(),1,
       'Selection must not remove the Product card before confirmation');
     await page.evaluate(() => window.dispatchEvent(new MessageEvent('message',{
