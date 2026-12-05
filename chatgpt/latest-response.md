@@ -1,25 +1,27 @@
-Đã hoàn tất sửa ESC Visual Builder: chọn item tự đồng bộ sang section cha đang bọc item.
+Đã hoàn tất sửa ESC Visual Builder: chọn item chỉ hiển thị khả năng sửa chữ của đúng item đó.
 
-- Nguyên nhân cũ: click Product/item lồng chỉ phát nguồn bảng item con rồi chặn generic section click, nên panel item đổi nguồn nhưng panel section/text giữ section cũ.
-- Astro production source: `2ef253ac5156a00d05b01b38884c7eeaee46c3d7`.
-  - Khi click Product lồng, Preview phát `esc-vb-section` cho Page section cha trước, sau đó phát `esc-vb-product-selected` cho bảng item con.
-  - Section cha và item con là hai scope độc lập; không làm mất nguồn item.
-- PHP production source: `cec6d2f973ba9b354b379e3b67f14ccf34d9bbfc`.
-  - Thêm `selectedSectionTable` riêng với `selectedTable`.
-  - Item actions dùng bảng con; Hoán đổi section dùng section cha.
-  - Event `itemContext` không fetch schema section cha như một item source, tránh API/skeleton thừa.
-- Source QA run `47540194987`: PASS, gồm browser desktop/mobile case `home_07 -> tool_home07products`.
-- PHP release run `47540310231`: PASS.
-- Astro canonical WordPress build run `47540586552`: PASS.
-- Astro deploy run `47540696265`: PASS.
-- Production read-only Builder QA run `47540861709`: PASS, errors=0.
-  - Product ID kiểm thử: 82535.
-  - itemContext: `tool_home07products · dòng 1`.
-  - textCaption: `home_07 · chỉ sửa chữ có nguồn ESC Table...`.
-  - sectionSummary: `home_07 · Đèn`.
-  - section swap source: `home_07`.
-- QA không Save/mutation CMS; thao tác Hoán đổi section chỉ mở nguồn rồi Hủy.
+- Nguyên nhân: text editor vẫn nhận section cha khi click item con, nên Product trong `tool_combo01` có thể hiện các field không liên quan của `home_03` như `button_label — Xem combo`.
+- PHP production source: `4630214d8f3c0e75d7f5ea1365d08ab33beada18`.
+  - Text editor có item row scope riêng.
+  - Item ESC Table tĩnh chỉ liệt kê text field thuộc đúng row đã chọn; không hiện section title hay row anh em.
+  - Product reference/API không có text ESC Table được phép sửa nên ẩn toàn bộ panel Chỉnh sửa chữ trực quan; tên/giá/ảnh vẫn quản lý tại WooCommerce.
+  - Event section cha có `itemContext` chỉ phục vụ section-level tools, không được mở text editor.
+  - Chặn `null` bị JS ép thành row 0.
+- Source QA run `47541920852`: PASS.
+- PHP release run `47542039496`: PASS.
+- Production QA run `47542275047`: PASS.
+- QA chính xác case ảnh `home_03 -> tool_combo01`, run `47542541171`: PASS, errors=0.
+  - Product ID: 82561.
+  - itemContext: `tool_combo01 · dòng 1`.
+  - textVisible: false.
+  - textCaption: rỗng.
+  - textOptions: [].
+  - sectionSummary: `home_03 · Hot combo`.
+  - section swap source: `home_03`.
+- QA item ESC tĩnh: tất cả option chỉ thuộc `Dòng 1`, không lẫn section title/row khác.
+- Không cần Astro build vì thay đổi chỉ thuộc PHP/admin Visual Builder.
+- QA read-only, không Save/mutation CMS.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
-Trạng thái: DONE — production verified
+Trạng thái: DONE — hoàn tất
