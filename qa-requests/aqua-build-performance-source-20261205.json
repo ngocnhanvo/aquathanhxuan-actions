@@ -2,6 +2,6 @@
   "project": "aquathanhxuan.com",
   "purpose": "build-performance-source-qa",
   "astro_sha": "93243a59203848fc46e691183360fa50ed9e6c63",
-  "php_sha": "ffb1b99e0486eb29c21ec0bf7c5d2965b20e7529",
-  "rerun": "prepared-reuse-phase1"
+  "php_sha": "a395dd7b144fa03ca1fb1b654f6fff41ad963e7c",
+  "rerun": "prepared-reuse-phase1-directory-swap"
 }
