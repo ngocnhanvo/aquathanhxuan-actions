@@ -5,6 +5,8 @@ verify: read-only readiness + signed target check, before FTP upload.
 manifest: authenticated inventory for optional image/public static reuse.
 unpack: verify artifact identity, then POST an authenticated unzip instruction.
 """
+import base64
+import gzip
 import hashlib
 import hmac
 import json
@@ -237,12 +239,26 @@ def main():
 
         prepare_id = secrets.token_hex(16)
         started = time.monotonic()
+        def compressed_marker(value):
+            if value is None:
+                return None
+            raw = gzip.compress(value.encode("utf-8"), compresslevel=9, mtime=0)
+            return base64.b64encode(raw).decode("ascii")
+
+        image_encoded = compressed_marker(image_marker)
+        static_encoded = compressed_marker(static_marker)
+        encoded_bytes = sum(len(value or "") for value in (image_encoded, static_encoded))
+        original_bytes = sum(len((value or "").encode("utf-8"))
+                             for value in (image_marker, static_marker))
+        print("AQUA_PREPARED_REUSE_PAYLOAD original_bytes=%d encoded_chars=%d" %
+              (original_bytes, encoded_bytes))
         result = signed_post(backend + "/aquathanhxuan-unzip.php", token, {
             "action": "prepare_reuse",
             **common,
             "prepare_id": prepare_id,
-            "image_marker": image_marker,
-            "static_marker": static_marker,
+            "marker_encoding": "gzip-base64",
+            "image_marker_gzip_b64": image_encoded,
+            "static_marker_gzip_b64": static_encoded,
         }, 120)
         if (result.get("host") != client_host or result.get("target") != ftp_target
                 or result.get("prepare_id") != prepare_id
