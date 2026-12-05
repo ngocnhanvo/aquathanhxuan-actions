@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "bcd633946ab5aa675477cabfa320a6a876c4d435",
+  "reason": "Skeleton khi chọn section/item và cache nguồn đọc đã chọn, làm mới sau thay đổi WordPress; giữ các endpoint và quyền ghi hiện hành."
+}
