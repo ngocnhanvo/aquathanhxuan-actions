@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "24eac8db84023393bd7ce6b2df7b480bb9b011d9",
+  "reason": "PSE-parity deploy activation optimization: hardlink restore, light bootstrap, v2 static inventory, phase timings"
+}
