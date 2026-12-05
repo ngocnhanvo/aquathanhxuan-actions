@@ -2,12 +2,13 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-06",
   "mode": "readonly",
-  "purpose": "Final production QA: readonly home_02 item surface has persistent gray selection and no text editor; an explicitly mapped editable text field opens editor and clears readonly marker.",
+  "purpose": "Final production QA: non-editable home_02 item surface hides text editor and keeps the gray outline on the exact clicked visual item; exact mapped title field reveals text editor and clears gray selection.",
   "attempt": 34,
-  "note": "Read-only Playwright on PHP e3af948e + Astro ed649c230, source tested. No CMS writes.",
+  "note": "Read-only Builder QA after Astro ed649c23 production deploy. No Save/mutation.",
   "focused_test": "unsupported_item",
   "php_source_sha": "e3af948e857c34e1ba1d585edbf2ed58cef135fe",
   "php_release_run": 47545340340,
   "astro_source_sha": "ed649c230dc0c5edc6195f9af61031e5875eaec7",
-  "astro_build_run": 47546117554
+  "astro_build_run": 47546028930,
+  "astro_deploy_run": 47546117554
 }
