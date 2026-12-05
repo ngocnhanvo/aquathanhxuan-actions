@@ -36,6 +36,18 @@ assert(policyStart >= 0 && listenerStart > policyStart && listenerEnd > listener
 assert(preview.includes('[data-esc-source-table="' + "' + id + '" + '"]'),
   'Refresh section must accept canonical data-esc-source-table roots');
 const clickPolicy = preview.slice(policyStart, listenerEnd + '\n        }, true);'.length);
+const highlightHelperStart=preview.indexOf('        let textHighlightCandidate = null;');
+const highlightHelperEnd=preview.indexOf('        // Visible feedback for image metadata titles',highlightHelperStart);
+const highlightVerifyStart=preview.indexOf('          if (event.data?.type === "esc-vb-text-field-verified") {');
+const highlightVerifyEnd=preview.indexOf('          if (event.data?.type === "esc-vb-ping") {',highlightVerifyStart);
+assert(highlightHelperStart>=0&&highlightHelperEnd>highlightHelperStart&&
+  highlightVerifyStart>=0&&highlightVerifyEnd>highlightVerifyStart,
+  'Preview must implement a verified clicked-text selection contract');
+const highlightHelpers=preview.slice(highlightHelperStart,highlightHelperEnd);
+const highlightVerifier=preview.slice(highlightVerifyStart,highlightVerifyEnd);
+const highlightCss=preview.match(/html\.esc-builder-preview \[data-esc-vb-text-selected\] \{[^}]+\}/)?.[0];
+assert(highlightCss?.includes('2px dashed #2563eb'),
+  'Confirmed editable text must have a blue dashed outline');
 const plugin = await readFile(path.join(php, 'wp-content/plugins/esc-visual-builder/esc-visual-builder.php'), 'utf8');
 const textEditorUi = await readFile(path.join(php, 'wp-content/plugins/esc-visual-builder/includes/text-editor-ui.php'), 'utf8');
 assert(textEditorUi.includes('let itemRowScope = null;') &&
@@ -47,7 +59,9 @@ assert(textEditorUi.includes('let itemRowScope = null;') &&
   textEditorUi.includes("if (event.data.itemContext === true) return;") &&
   textEditorUi.includes("panel.style.display = 'none'") &&
   textEditorUi.includes('if(!mappedRow?.editable||!exactSourceField)') &&
-  textEditorUi.includes("mappedRow.field===fieldHint"),
+  textEditorUi.includes("mappedRow.field===fieldHint") &&
+  textEditorUi.includes("type:'esc-vb-text-field-verified'") &&
+  textEditorUi.includes("tableId:id,field:mappedRow.field,row:mappedRow.row"),
   'Text editor must stay hidden for item/readonly clicks and open only from an explicit editable field');
 for (const module of ['shared-menu', 'shared-footer', 'shared-footer-media', 'shared-footer-assets']) {
   assert(plugin.includes(`/includes/${module}.php`), `${module} is not wired into WordPress`);
@@ -55,6 +69,7 @@ for (const module of ['shared-menu', 'shared-footer', 'shared-footer-media', 'sh
 
 const fixture = `<!doctype html><html class="esc-builder-preview"><head><meta charset="utf-8"><style>
 body{font:16px/1.5 system-ui;margin:0;background:#f1f5f9;color:#0f172a}header,main,footer{margin:16px;padding:20px;background:white;border:1px solid #cbd5e1;border-radius:10px}nav{display:flex;gap:18px;flex-wrap:wrap}button,a{font:inherit}button{padding:8px 12px;cursor:pointer}section{padding:16px;margin:10px 0;border:1px solid #ddd}[data-esc-vb-region-state="editable"]:hover{outline:2px dashed #2563eb}[data-esc-vb-region-state="readonly"]:hover{outline:2px dashed #94a3b8}[hidden]{display:none!important}
+${highlightCss}
 </style></head><body>
 <header id="main-header"><nav>
 <a id="menu-link" data-esc-vb-menu-item-id="71" href="https://outside.example.test/" target="_blank" rel="noopener noreferrer">Menu item</a>
@@ -116,7 +131,7 @@ try {
     await page.setContent(fixture);
     await page.evaluate(() => { window.__vbExports = {}; });
     for (const script of moduleScripts) await page.addScriptTag({ content: script });
-    await page.evaluate(policy => {
+    await page.evaluate(({policy,highlightHelpers,highlightVerifier}) => {
       window.__events = { menu: [], footer: [], assets: [], unavailable: [], ui: 0, unknown: 0, submit: 0, mutations: 0, messages: [] };
       const events = window.__events;
       const hooks = window.__vbExports;
@@ -126,8 +141,15 @@ try {
         hooks.installBuilderFooterSelection(document, value => events.footer.push(value), unavailable, true, (...value) => events.assets.push(value), true),
         hooks.installBuilderEditabilityCues(document, { sample_07: {} }, unavailable, true, true, true),
       ];
-      const fakeWindow = { parent: { postMessage: value => events.messages.push(value) } };
+      const realWindow=window;
+      const fakeWindow = {
+        parent: { postMessage: value => events.messages.push(value) },
+        addEventListener: (...args) => realWindow.addEventListener(...args)
+      };
       new Function('document', 'Element', 'window', 'parentOrigin', 'NodeFilter',
+        highlightHelpers + '\n' +
+        'document.defaultView.__verifySelectedText=(data)=>{const event={data};' +
+          highlightVerifier + '};\n' +
         'let selectionDispatched=false;\n'+
         'const pageEditorPosition=()=>null;\n'+
         'const loadedVersions={pub_footerlinks:"'+ 'a'.repeat(64) +'"};\n'+
@@ -147,7 +169,7 @@ try {
       document.getElementById('unsafe-mutation').addEventListener('click', () => { events.mutations++; });
       document.getElementById('unknown').addEventListener('click', () => events.unknown++);
       document.getElementById('submit').addEventListener('click', () => events.submit++);
-    }, clickPolicy);
+    }, {policy:clickPolicy,highlightHelpers,highlightVerifier});
 
     assert.equal(await page.locator('#esc-vb-editability-hint').count(),0,
       'Heuristic editability toast must not be rendered in Builder preview');
@@ -209,6 +231,25 @@ try {
     await page.click('#mapped-title');
     assert.equal(await page.locator('#readonly-preview-link').getAttribute('data-esc-vb-item-selected'),null,
       'An editable text field click must clear the previous readonly selection');
+    assert.equal(await page.locator('#mapped-title').getAttribute('data-esc-vb-text-selected'),null,
+      'Editable appearance must wait for WordPress confirmation');
+    await page.evaluate(()=>window.__verifySelectedText({
+      type:'esc-vb-text-field-verified',tableId:'sample_07',field:'price',row:0
+    }));
+    assert.equal(await page.locator('#mapped-title').getAttribute('data-esc-vb-text-selected'),null,
+      'An unrelated field must never receive a blue border');
+    await page.evaluate(()=>window.__verifySelectedText({
+      type:'esc-vb-text-field-verified',tableId:'sample_07',field:'title',row:0
+    }));
+    assert.deepEqual(await page.locator('#mapped-title').evaluate(node=>{
+      const style=getComputedStyle(node);
+      return [node.hasAttribute('data-esc-vb-text-selected'),style.outlineStyle,style.outlineColor];
+    }),[true,'dashed','rgb(37, 99, 235)'],
+      'Only the verified text field must receive the persistent dashed blue border');
+    assert.equal(await page.locator('[data-esc-vb-text-selected]').count(),1);
+    await page.click('#readonly-preview-link');
+    assert.equal(await page.locator('[data-esc-vb-text-selected]').count(),0,
+      'A readonly selection must clear the previous text border');
     assert.deepEqual(await page.evaluate(() => {
       const section=window.__events.messages.filter(x=>x.type==='esc-vb-section').at(-1)?.section;
       return [section?.tableId,section?.field,section?.row];
