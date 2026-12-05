@@ -203,9 +203,13 @@ async function capture(page,key,route,extra={}){
       for(const [field,target] of [['title',title],['button_label',button]]){
         await target.waitFor({state:'visible',timeout:30000});
         await target.click({timeout:25000});
-        await page.locator('#esc-vb-text-editor').waitFor({state:'visible',timeout:45000});
         await home06.locator('[data-esc-vb-text-selected][data-esc-builder-cell-field="'+field+'"]').first()
           .waitFor({state:'visible',timeout:45000});
+        // The confirmation marker can arrive before the right-panel skeleton
+        // finishes its transition. Wait for the whole inspector to become
+        // interactive, not only the first stale visible editor from a prior item.
+        await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
+        await page.locator('#esc-vb-text-editor').waitFor({state:'visible',timeout:45000});
         const selection=await target.evaluate(node=>{
           const style=getComputedStyle(node);
           return {
