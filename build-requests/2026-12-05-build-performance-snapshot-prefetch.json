@@ -1,0 +1,6 @@
+{
+  "source_sha": "93243a59203848fc46e691183360fa50ed9e6c63",
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "reason": "validate WordPress fast-path, combined snapshots and compile-prefetch"
+}
