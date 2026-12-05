@@ -22,7 +22,7 @@ const get=async(path)=>{
  return json.data;
 };
 const getCoupons=c=>(c.coupons||[]).map(x=>String(typeof x==='string'?x:(x.coupon||x.code||'')));
-async function benchmarkCheckoutGet(label,path,rounds=3) {
+async function benchmarkCheckoutGet(label,path,rounds=3,expectedCartKey='') {
  const samples=[];
  for(let i=0;i<rounds;i++){
   const begin=performance.now();
@@ -32,7 +32,10 @@ async function benchmarkCheckoutGet(label,path,rounds=3) {
   const fullMs=Math.round(performance.now()-begin);
   assert.equal(r.status,200,label+' HTTP failed');
   assert(body.includes('checkout-data-bridge')&&body.includes('checkout-form'),label+' missing checkout SSR');
-  if(label==='checkout-with-cart')assert(body.includes('82477'), 'SSR lost current Woo cart item');
+  if(label==='checkout-with-cart'){
+   assert(expectedCartKey && body.includes(expectedCartKey),
+     'SSR checkout must preserve cart key for client-side authoritative hydration');
+  }
   samples.push({ttfb_ms:ttfbMs,full_ms:fullMs,body_bytes:Buffer.byteLength(body)});
  }
  const ordered=samples.map(x=>x.ttfb_ms).sort((a,b)=>a-b);
@@ -82,7 +85,10 @@ async function benchmarkUpstreamCart(label, url, cartKey, rounds=3, method='GET'
  try{
   // Published Woo simple Product 82477, source ID 266939, price 2,700,000 VND.
   // This test never retries add to avoid duplicate quantity on ambiguous responses.
+  const addStarted=performance.now();
   const added=(await post('/api/cart/add',{_id:82477,quantity:1,lang:'vi',name:'',cartKey:null})).msg;
+  const addMs=Math.round(performance.now()-addStarted);
+  console.log('AQUA_CART_MUTATION_TIMING='+JSON.stringify({step:'add',elapsed_ms:addMs}));
   assert(added && typeof added==='object','CoCart add result missing');
   cartKey=added.cart_key||'';
   assert(typeof cartKey==='string'&&cartKey.length>8,'No cart key after add');
@@ -93,7 +99,18 @@ async function benchmarkUpstreamCart(label, url, cartKey, rounds=3, method='GET'
   const addedSummary={step:'after_add',coupons:getCoupons(added),subtotal:Number(added?.totals?.subtotal||0),discount:Number(added?.totals?.discount_total||0)};
   console.log('AQUA_CART_ADDED_SUMMARY='+JSON.stringify(addedSummary));
   result.checks.push(addedSummary);
-  result.checks.push({step:'add_cart_item',http:'PASS',productId:82477,itemCount:1});
+  result.checks.push({step:'add_cart_item',http:'PASS',productId:82477,itemCount:1,elapsed_ms:addMs});
+  save();
+  const updateStarted=performance.now();
+  const updated=(await post('/api/cart/update',{cart_key:cartKey,item_key:itemKey,quantity:2})).data;
+  const updateMs=Math.round(performance.now()-updateStarted);
+  const updatedItems=Array.isArray(updated?.items)?updated.items:Object.values(updated?.items||{});
+  assert.equal(Number(updatedItems[0]?.quantity?.value ?? updatedItems[0]?.quantity),2,'Quantity update did not persist');
+  console.log('AQUA_CART_MUTATION_TIMING='+JSON.stringify({step:'update_quantity',elapsed_ms:updateMs}));
+  result.checks.push({step:'update_cart_quantity',status:'PASS',elapsed_ms:updateMs});
+  const restore=(await post('/api/cart/update',{cart_key:cartKey,item_key:itemKey,quantity:1})).data;
+  const restoredItems=Array.isArray(restore?.items)?restore.items:Object.values(restore?.items||{});
+  assert.equal(Number(restoredItems[0]?.quantity?.value ?? restoredItems[0]?.quantity),1,'Quantity restore failed');
   save();
   const cart=await get('/api/cart?cart_key='+encodeURIComponent(cartKey));
   const subtotal=Number(cart?.totals?.subtotal||0);
@@ -111,7 +128,7 @@ async function benchmarkUpstreamCart(label, url, cartKey, rounds=3, method='GET'
   // remain GET/read-only here, no order is created, and the item is deleted
   // in the existing finally block.
   await benchmarkCheckoutGet('checkout-without-cart','/checkout');
-  await benchmarkCheckoutGet('checkout-with-cart','/checkout?cart_key='+encodeURIComponent(cartKey));
+  await benchmarkCheckoutGet('checkout-with-cart','/checkout?cart_key='+encodeURIComponent(cartKey),3,cartKey);
   // Preserve the actual WooCommerce coupon totals, do not impose the
   // outdated MF10 test fixture onto the performance benchmark.
   assert(subtotal>0,'Woo subtotal must be positive');
@@ -125,7 +142,11 @@ async function benchmarkUpstreamCart(label, url, cartKey, rounds=3, method='GET'
  }finally{
   if(cartKey&&itemKey){
    try{
+    const deleteStarted=performance.now();
     const deleted=(await post('/api/cart/del',{cart_key:cartKey,item_key:itemKey})).data;
+    const deleteMs=Math.round(performance.now()-deleteStarted);
+    console.log('AQUA_CART_MUTATION_TIMING='+JSON.stringify({step:'delete',elapsed_ms:deleteMs}));
+    result.checks.push({step:'delete_cart_item',status:'PASS',elapsed_ms:deleteMs});
     const items=Array.isArray(deleted?.items)?deleted.items:Object.values(deleted?.items||{});
     assert.equal(items.length,0,'Disposable cart was not emptied');
     result.cleanup='PASS';console.log('AQUA_CART_CLEANUP=PASS');
