@@ -232,6 +232,28 @@ async function capture(page,key,route,extra={}){
           outlineColor:style.outlineColor
         };
       }).catch(()=>null);
+      if(!graySelection){
+        const diag=await readonlyTarget.evaluate(node=>{
+          const root=node.closest('[data-tablepress-preview],[data-esc-source-table]');
+          const tagged=node.closest('[data-esc-builder-image-row],[data-esc-builder-row]');
+          const semantic=node.closest('article,li,[role="tab"],a,button');
+          const style=getComputedStyle(node);
+          return {
+            node:node.tagName.toLowerCase(),
+            html:node.outerHTML.slice(0,300),
+            root:root?.getAttribute('data-tablepress-preview')||root?.getAttribute('data-esc-source-table')||null,
+            tagged:tagged?.tagName.toLowerCase()||null,
+            taggedIsRoot:tagged===root,
+            semantic:semantic?.tagName.toLowerCase()||null,
+            anyMarker:document.querySelectorAll('[data-esc-vb-item-selected]').length,
+            anyProductMarker:document.querySelectorAll('[data-esc-vb-product-selected]').length,
+            draftsStyles:document.querySelectorAll('style[data-esc-vb-item-pick-style]').length,
+            previewClass:document.documentElement.className,
+            targetOutline:style.outlineStyle
+          };
+        });
+        console.log('MANUAL_BUILDER_GRAY_DIAG '+JSON.stringify(diag));
+      }
       if(!readonlyState.context.includes('home_02')||!readonlyState.unsupportedVisible||
          readonlyState.actionsVisible||readonlyState.visibleActionButtons.length!==0||
          !readonlyState.unsupportedText.includes('Quản lý item: Không hỗ trợ')||
