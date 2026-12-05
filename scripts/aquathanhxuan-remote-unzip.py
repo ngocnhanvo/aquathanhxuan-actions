@@ -364,7 +364,8 @@ def main():
 
     result = signed_post(backend + "/aquathanhxuan-unzip.php", token, unpack_body, 180)
     if (result.get("host") != client_host or result.get("target") != ftp_target
-            or result.get("sha256") != expected or result.get("files_activated", 0) < 2):
+            or result.get("sha256") != expected or result.get("files_activated", 0) < 2
+            or result.get("rollback_backup_retained") is not True):
         raise RuntimeError("Unzip response did not match the uploaded deployment package")
     print("SIGNED_UNZIP_SUCCESS: target=%s files=%s" % (ftp_target, result["files_activated"]))
     if ticket_path.exists() or ticket_path.is_symlink():
