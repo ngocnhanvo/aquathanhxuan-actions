@@ -262,9 +262,45 @@ async function capture(page,key,route,extra={}){
          staticText.options.some(label=>!label.startsWith(staticText.expectedPrefix)||
            label.startsWith('Tiêu đề section')))
         throw new Error('Static item text scope leaked another row/section: '+JSON.stringify(staticText));
+
+      // A section such as home_02 has editable section text but is not an
+      // item collection. Item controls must not be borrowed from another
+      // source: show an explicit unsupported capability state instead.
+      const home02=preview.locator('[data-tablepress-preview="home_02"]').first();
+      await home02.waitFor({state:'visible',timeout:30000});
+      const home02Target=home02.locator('[data-esc-builder-cell-row][data-esc-builder-cell-field]').first();
+      await home02Target.click({timeout:25000});
+      await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
+      await page.waitForFunction(()=>{
+        const unsupported=document.querySelector('#esc-vb-item-unsupported');
+        const actions=document.querySelector('#esc-vb-item-actions');
+        const text=document.querySelector('#esc-vb-text-editor');
+        return Boolean(unsupported?.getClientRects().length)&&
+          !Boolean(actions?.getClientRects().length)&&
+          Boolean(text?.getClientRects().length);
+      },{timeout:30000});
+      const unsupportedState=await page.evaluate(()=>({
+        context:(document.querySelector('#esc-vb-item-context')?.textContent||'').trim(),
+        unsupportedVisible:Boolean(document.querySelector('#esc-vb-item-unsupported')?.getClientRects().length),
+        unsupportedText:(document.querySelector('#esc-vb-item-unsupported')?.textContent||'').replace(/\s+/g,' ').trim(),
+        actionsVisible:Boolean(document.querySelector('#esc-vb-item-actions')?.getClientRects().length),
+        visibleActionButtons:[...document.querySelectorAll('#esc-vb-item-actions button')]
+          .filter(node=>node.getClientRects().length).map(node=>(node.textContent||'').trim()),
+        textCaption:(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim(),
+        textVisible:Boolean(document.querySelector('#esc-vb-text-editor')?.getClientRects().length)
+      }));
+      if(!unsupportedState.context.includes('home_02')||
+         !unsupportedState.unsupportedVisible||unsupportedState.actionsVisible||
+         unsupportedState.visibleActionButtons.length!==0||
+         !unsupportedState.unsupportedText.includes('Không hỗ trợ')||
+         !unsupportedState.unsupportedText.includes('Section này không phải danh sách item')||
+         !unsupportedState.textVisible||!unsupportedState.textCaption.includes('home_02'))
+        throw new Error('Unsupported item capability UI mismatch: '+JSON.stringify(unsupportedState));
+
       console.log('MANUAL_BUILDER_ITEM_TEXT_SCOPE=PASS '+JSON.stringify({staticRow,...staticText}));
+      console.log('MANUAL_BUILDER_ITEM_UNSUPPORTED=PASS '+JSON.stringify(unsupportedState));
       console.log('MANUAL_BUILDER_ITEM_PARENT_SECTION=PASS '+JSON.stringify({...nested,...state,swapSource}));
-      await captureState('20c-builder-item-parent-section','Visual Builder - chữ chỉ theo item đã chọn');
+      await captureState('20c-builder-item-parent-section','Visual Builder - capability item đúng nguồn');
       console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
       await browser.close();
       return;
