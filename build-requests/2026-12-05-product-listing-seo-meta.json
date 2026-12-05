@@ -1,0 +1,6 @@
+{
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "source_sha": "a255743ca4177d5cc9dc80b1a6552903eed87fae",
+  "reason": "Restore /san-pham meta description from published WordPress taxonomy fallback while preserving saved Yoast Page SEO"
+}
