@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "fa2320dd2fe2eb5618b94b9caeb9f4dfeb6c2cb8",
+  "reason": "phase2 merge verified parallel FTPS chunks before signed activation"
+}
