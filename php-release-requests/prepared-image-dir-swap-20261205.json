@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "d0683f7e7c8fd214a103d99cc4ad8b1bd6803952",
+  "reason": "phase1 prepared images directory swap optimization"
+}
