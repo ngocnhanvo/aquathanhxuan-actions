@@ -12,13 +12,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
+      - uses: actions/checkout@v4
       - name: Checkout Astro source master
         uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/aquathanhxuan-astro
           ref: master
           token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-astro
           persist-credentials: false
+      - name: Verify exact requested Astro source
+        shell: bash
+        run: |
+          set -euo pipefail
+          requested="$(node -p "JSON.parse(require('fs').readFileSync('qa-requests/category-layout-source.json','utf8')).astro_sha")"
+          actual="$(git -C source-astro rev-parse HEAD)"
+          test "$actual" = "$requested"
+          echo "AQUA_CATEGORY_SOURCE_SHA=$actual"
       - uses: pnpm/action-setup@v4
         with:
           version: 9
