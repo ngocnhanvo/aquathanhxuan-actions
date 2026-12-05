@@ -5,7 +5,7 @@
 - URL: https://aquathanhxuan.io.vn/san-pham/phu-kien
 - Astro source: ngocnhanvo/aquathanhxuan-astro@master
 - Final Astro SHA: 62dcaa4ada2ba3d716827deaf6b02264117298f4
-- Source QA: 47472938409 SUCCESS
+- Source QA: 47474092784 SUCCESS
 - Production build: 47473004254 SUCCESS
 - Astro deploy: 47473086198 SUCCESS
 - Lighthouse baseline: 47472629032 SUCCESS
@@ -33,7 +33,7 @@ Production /san-pham/phu-kien:
 
 ## QA note
 
-The first category source workflow attempt exposed ten pre-existing whole-repo astro check errors unrelated to these files. The category source QA workflow was narrowed to category component compilation + accessibility contracts; final source QA run 47472938409 passed.
+The first category source workflow attempt exposed ten pre-existing whole-repo astro check errors unrelated to these files. The category source QA workflow was narrowed to exact requested SHA + category component compilation + accessibility contracts; after fixing its cache working directory, final source QA run 47474092784 passed.
 
 ## Post-deploy Lighthouse 13.5.0
 
