@@ -38,6 +38,7 @@ assert(preview.includes('[data-esc-source-table="' + "' + id + '" + '"]'),
 const clickPolicy = preview.slice(policyStart, listenerEnd + '\n        }, true);'.length);
 const highlightHelperStart=preview.indexOf('        let textHighlightCandidate = null;');
 const highlightHelperEnd=preview.indexOf('        // Visible feedback for image metadata titles',highlightHelperStart);
+const footerVerifyStart=preview.indexOf('          if (event.data?.type === "esc-vb-footer-info-verified") {');
 const highlightVerifyStart=preview.indexOf('          if (event.data?.type === "esc-vb-text-field-verified") {');
 const highlightVerifyEnd=preview.indexOf('          if (event.data?.type === "esc-vb-ping") {',highlightVerifyStart);
 assert(highlightHelperStart>=0&&highlightHelperEnd>highlightHelperStart&&
@@ -45,11 +46,21 @@ assert(highlightHelperStart>=0&&highlightHelperEnd>highlightHelperStart&&
   'Preview must implement a verified clicked-text selection contract');
 const highlightHelpers=preview.slice(highlightHelperStart,highlightHelperEnd);
 const highlightVerifier=preview.slice(highlightVerifyStart,highlightVerifyEnd);
+assert(footerVerifyStart>=0&&highlightVerifyStart>footerVerifyStart,
+  'Footer Info selection must require an authenticated source confirmation');
+const footerVerifier=preview.slice(footerVerifyStart,highlightVerifyStart);
 const highlightCss=preview.match(/html\.esc-builder-preview \[data-esc-vb-text-selected\] \{[^}]+\}/)?.[0];
 assert(highlightCss?.includes('2px dashed #2563eb'),
   'Confirmed editable text must have a blue dashed outline');
 const plugin = await readFile(path.join(php, 'wp-content/plugins/esc-visual-builder/esc-visual-builder.php'), 'utf8');
 const textEditorUi = await readFile(path.join(php, 'wp-content/plugins/esc-visual-builder/includes/text-editor-ui.php'), 'utf8');
+const footerUi = await readFile(path.join(php, 'wp-content/plugins/esc-visual-builder/includes/shared-footer-ui.php'), 'utf8');
+const footerSource = await readFile(path.join(php, 'wp-content/plugins/esc-visual-builder/includes/shared-footer.php'), 'utf8');
+assert(footerUi.includes("type:'esc-vb-footer-info-verified'") &&
+  footerSource.includes("register_rest_field('thong-tin-chung','esc_footer_copy'") &&
+  footerSource.includes("if($is_copy)update_post_meta") &&
+  preview.includes("field.startsWith('footer_')"),
+  'Footer text must read, validate, save and preview the canonical WordPress Info source');
 assert(textEditorUi.includes('let itemRowScope = null;') &&
   textEditorUi.includes('source.rows.filter(row => row.row === itemRowScope)') &&
   textEditorUi.includes("event.data?.type === 'esc-vb-item-selected'") &&
@@ -102,6 +113,7 @@ ${highlightCss}
 <section id="unsupported">Unsupported public content</section>
 </main>
 <footer id="footer-contact">
+<h2 id="footer-featured-test" data-esc-vb-footer-field="footer_title_featured" data-esc-vb-footer-value="yes">Sản phẩm nổi bật</h2>
 <ul data-esc-source-table="pub_footerlinks" data-esc-rendered-version="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"><li data-esc-source-row="0"><a id="footer-global-link" href="#footer-contact" data-esc-builder-cell-row="0" data-esc-builder-cell-field="label"><span id="footer-global-link-text">Footer global link</span></a></li></ul>
 <p data-esc-vb-footer-field="sodienthoaihanoi">Phone: <a id="footer-phone" href="tel:0123456789"><span data-esc-vb-footer-value>0123456789</span></a></p>
 <p data-esc-vb-footer-asset-row="4" data-esc-vb-footer-asset-table="pub_example_07" data-esc-vb-footer-asset-version="${'a'.repeat(64)}"><span data-esc-vb-footer-asset-label>Credit</span>: <a id="footer-credit" href="https://outside.example.test/" data-esc-vb-footer-asset-value>Publisher</a></p>
@@ -131,7 +143,7 @@ try {
     await page.setContent(fixture);
     await page.evaluate(() => { window.__vbExports = {}; });
     for (const script of moduleScripts) await page.addScriptTag({ content: script });
-    await page.evaluate(({policy,highlightHelpers,highlightVerifier}) => {
+    await page.evaluate(({policy,highlightHelpers,highlightVerifier,footerVerifier}) => {
       window.__events = { menu: [], footer: [], assets: [], unavailable: [], ui: 0, unknown: 0, submit: 0, mutations: 0, messages: [] };
       const events = window.__events;
       const hooks = window.__vbExports;
@@ -150,6 +162,8 @@ try {
         highlightHelpers + '\n' +
         'document.defaultView.__verifySelectedText=(data)=>{const event={data};' +
           highlightVerifier + '};\n' +
+        'document.defaultView.__verifyFooterText=(data)=>{const event={data};' +
+          footerVerifier + '};\n' +
         'let selectionDispatched=false;\n'+
         'const pageEditorPosition=()=>null;\n'+
         'const loadedVersions={pub_footerlinks:"'+ 'a'.repeat(64) +'"};\n'+
@@ -169,7 +183,7 @@ try {
       document.getElementById('unsafe-mutation').addEventListener('click', () => { events.mutations++; });
       document.getElementById('unknown').addEventListener('click', () => events.unknown++);
       document.getElementById('submit').addEventListener('click', () => events.submit++);
-    }, {policy:clickPolicy,highlightHelpers,highlightVerifier});
+    }, {policy:clickPolicy,highlightHelpers,highlightVerifier,footerVerifier});
 
     assert.equal(await page.locator('#esc-vb-editability-hint').count(),0,
       'Heuristic editability toast must not be rendered in Builder preview');
@@ -204,7 +218,27 @@ try {
         .setAttribute('data-esc-rendered-version','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
       window.__events.unavailable.length=0;
     });
+    await page.click('#footer-featured-test');
+    assert.equal(await page.evaluate(() => window.__events.footer.at(-1)), 'footer_title_featured',
+      'Footer heading click must select the exact WordPress Info field');
+    assert.equal(await page.locator('#footer-featured-test').getAttribute('data-esc-vb-text-selected'),null,
+      'A Footer heading is not marked editable until the REST source is verified');
+    await page.evaluate(()=>window.__verifyFooterText({
+      type:'esc-vb-footer-info-verified',field:'footer_label_email'
+    }));
+    assert.equal(await page.locator('#footer-featured-test').getAttribute('data-esc-vb-text-selected'),null,
+      'A different Footer field may not inherit the selected heading');
+    await page.evaluate(()=>window.__verifyFooterText({
+      type:'esc-vb-footer-info-verified',field:'footer_title_featured'
+    }));
+    assert.deepEqual(await page.locator('#footer-featured-test').evaluate(node=>{
+      const css=getComputedStyle(node);
+      return [node.hasAttribute('data-esc-vb-text-selected'),css.outlineStyle,css.outlineColor];
+    }),[true,'dashed','rgb(37, 99, 235)'],
+      'The exact validated Footer heading must retain its blue dashed outline');
     await page.click('#footer-phone');
+    assert.equal(await page.locator('#footer-featured-test').getAttribute('data-esc-vb-text-selected'),null,
+      'Selecting Footer contact value must clear the previously selected heading');
     assert.equal(await page.evaluate(() => window.__events.footer.at(-1)), 'sodienthoaihanoi');
     await page.click('#footer-credit');
     assert.deepEqual(await page.evaluate(() => window.__events.assets.at(-1)), [4, 'pub_example_07', 'a'.repeat(64)]);
