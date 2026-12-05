@@ -407,8 +407,33 @@ async function capture(page,key,route,extra={}){
     if(itemReads.get('home_01')!==2)
       throw new Error('Invalidated home_01 section should refetch once: '+itemReads.get('home_01'));
     console.log('MANUAL_BUILDER_SELECTION_CACHE=PASS first=1 revisit=0 invalidated=1');
+
+    const compactToolbarState=await page.evaluate(()=>{
+      const sidebar=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+      const itemPanel=document.getElementById('esc-vb-item-panel');
+      const sectionPanel=document.getElementById('esc-vb-section-order-panel');
+      const internal=document.getElementById('esc-vb-builder-internal-state');
+      const footer=sectionPanel?.querySelector('.esc-vb-section-footer-actions');
+      const visible=el=>Boolean(el&&el.getClientRects().length);
+      const footerButtons=[...(footer?.querySelectorAll('button')||[])].filter(visible)
+        .map(el=>(el.textContent||'').trim());
+      return {
+        itemVisible:visible(itemPanel),
+        internalVisible:visible(internal),
+        itemBeforeSection:Boolean(itemPanel&&sectionPanel&&
+          (itemPanel.compareDocumentPosition(sectionPanel)&Node.DOCUMENT_POSITION_FOLLOWING)),
+        sectionIsLast:Boolean(sidebar&&sectionPanel&&sidebar.lastElementChild===sectionPanel),
+        footerButtons
+      };
+    });
+    if(!compactToolbarState.itemVisible||compactToolbarState.internalVisible||
+       !compactToolbarState.itemBeforeSection||!compactToolbarState.sectionIsLast||
+       JSON.stringify(compactToolbarState.footerButtons)!==JSON.stringify(['Hoán đổi section','Làm mới section']))
+      throw new Error('Compact Builder toolbar mismatch: '+JSON.stringify(compactToolbarState));
+    console.log('MANUAL_BUILDER_COMPACT_TOOLBAR=PASS '+JSON.stringify(compactToolbarState));
+
     if(selectionOnly){
-      await captureState('20c-builder-sale-selected','Visual Builder - skeleton và cache đã kiểm thử');
+      await captureState('20c-builder-sale-selected','Visual Builder - item trước, cuối chỉ còn hai nút section');
       console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
       await browser.close();
       return;
