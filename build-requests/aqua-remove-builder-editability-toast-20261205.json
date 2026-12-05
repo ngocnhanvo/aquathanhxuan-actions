@@ -1,0 +1,6 @@
+{
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.io.vn",
+  "source_sha": "331306f2a2632327fb8ae402c3eb356c28a45706",
+  "reason": "Remove unreliable Visual Builder editability toast and heuristic unavailable interception; exact preview handlers/WordPress permissions remain authoritative."
+}
