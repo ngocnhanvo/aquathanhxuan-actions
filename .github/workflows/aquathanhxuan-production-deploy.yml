@@ -411,6 +411,14 @@ jobs:
         run: |
           set -euo pipefail
           python3 -u actions-hub/scripts/aquathanhxuan-remote-unzip.py prepare
+      - name: Cleanup previous private rollback backup in background
+        id: previous_backup_cleanup
+        background: true
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u actions-hub/scripts/aquathanhxuan-remote-unzip.py cleanup-previous
       - name: Create compiled staging ZIP
         timeout-minutes: 8
         shell: bash
@@ -488,6 +496,8 @@ jobs:
           echo "AQUA_BUILD_STAGE=PYTHON_FTPS_UPLOAD_EXIT $(date -u +%FT%TZ)"
       - name: Wait for verified reuse preparation before activation
         wait: prepared_reuse
+      - name: Wait for previous rollback cleanup before retaining a new backup
+        wait: previous_backup_cleanup
       - name: Verify provenance and activate staging bundle using signed PHP rollback
         shell: bash
         run: python3 actions-hub/scripts/aquathanhxuan-remote-unzip.py unpack
