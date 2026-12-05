@@ -209,21 +209,22 @@ async function capture(page,key,route,extra={}){
       await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
       await page.waitForFunction(({childTable})=>{
         const item=(document.querySelector('#esc-vb-item-context')?.textContent||'').trim();
-        const caption=(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim();
         const summary=(document.querySelector('#esc-vb-section-summary')?.textContent||'').trim();
-        return item.includes(childTable)&&caption.includes('home_07')&&summary.includes('home_07');
+        const textVisible=Boolean(document.querySelector('#esc-vb-text-editor')?.getClientRects().length);
+        return item.includes(childTable)&&summary.includes('home_07')&&!textVisible;
       },{childTable:nested.childTable},{timeout:45000});
       const state=await page.evaluate(childTable=>({
         itemContext:(document.querySelector('#esc-vb-item-context')?.textContent||'').trim(),
         textCaption:(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim(),
+        textOptions:[...document.querySelectorAll('#esc-vb-edit-row option')].map(n=>(n.textContent||'').trim()),
         sectionSummary:(document.querySelector('#esc-vb-section-summary')?.textContent||'').trim(),
         textVisible:Boolean(document.querySelector('#esc-vb-text-editor')?.getClientRects().length),
         childTable
       }),nested.childTable);
       if(!state.itemContext.includes(nested.childTable)||state.itemContext.includes('home_02')||
-         !state.textCaption.includes('home_07')||state.textCaption.includes('home_02')||
-         !state.sectionSummary.includes('home_07')||!state.textVisible)
-        throw new Error('Item/parent section inspector mismatch: '+JSON.stringify(state));
+         !state.sectionSummary.includes('home_07')||state.textVisible||
+         state.textCaption!==''||state.textOptions.length!==0)
+        throw new Error('Product item leaked wrapper text controls: '+JSON.stringify(state));
       if(await home07.locator('[data-esc-builder-selected]').count()===0)
         throw new Error('Home 07 wrapper did not receive Builder section selection');
       await page.locator('#esc-vb-section-order-open').click();
@@ -232,8 +233,38 @@ async function capture(page,key,route,extra={}){
       if(!swapSource.includes('home_07'))
         throw new Error('Section swap still points away from Home 07: '+swapSource);
       await page.locator('#esc-vb-section-order-cancel').click();
+
+      // Static ESC Table items may expose several editable text fields, but
+      // every option must belong to the exact selected row; no section title
+      // or sibling row is allowed to leak into the text editor.
+      const home05=preview.locator('[data-tablepress-preview="home_05"]').first();
+      await home05.waitFor({state:'visible',timeout:30000});
+      const staticItem=home05.locator('[data-esc-builder-row]').first();
+      const staticRow=Number(await staticItem.getAttribute('data-esc-builder-row'));
+      if(!Number.isSafeInteger(staticRow)||staticRow<0)
+        throw new Error('Home 05 item row is not identifiable');
+      const staticTarget=staticItem.locator('h3,p,span').first();
+      await staticTarget.click({timeout:25000});
+      await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
+      await page.locator('#esc-vb-text-editor').waitFor({state:'visible',timeout:30000});
+      const staticText=await page.evaluate(row=>{
+        const panel=document.querySelector('#esc-vb-text-editor');
+        const options=[...document.querySelectorAll('#esc-vb-edit-row option')]
+          .map(n=>(n.textContent||'').trim()).filter(Boolean);
+        return {
+          visible:Boolean(panel?.getClientRects().length),
+          options,
+          selected:(document.querySelector('#esc-vb-edit-row')?.value||''),
+          expectedPrefix:'Dòng '+(row+1)+' · '
+        };
+      },staticRow);
+      if(!staticText.visible||!staticText.options.length||
+         staticText.options.some(label=>!label.startsWith(staticText.expectedPrefix)||
+           label.startsWith('Tiêu đề section')))
+        throw new Error('Static item text scope leaked another row/section: '+JSON.stringify(staticText));
+      console.log('MANUAL_BUILDER_ITEM_TEXT_SCOPE=PASS '+JSON.stringify({staticRow,...staticText}));
       console.log('MANUAL_BUILDER_ITEM_PARENT_SECTION=PASS '+JSON.stringify({...nested,...state,swapSource}));
-      await captureState('20c-builder-item-parent-section','Visual Builder - item và section cha đồng bộ');
+      await captureState('20c-builder-item-parent-section','Visual Builder - chữ chỉ theo item đã chọn');
       console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
       await browser.close();
       return;
