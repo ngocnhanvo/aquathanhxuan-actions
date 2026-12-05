@@ -91,6 +91,21 @@ async function apiPost(path,body){
     'Checkout must not add a separate VAT surcharge');
   result.checks.push({stage:'Checkout thumbnail and tax-inclusive total',status:'PASS'});save();
 
+  const cartApi=await page.request.get(FRONT+'/api/cart?cart_key='+encodeURIComponent(cartKey),{timeout:30000});
+  assert.equal(cartApi.status(),200,'Checkout coupon-note verification cart API failed');
+  const cartApiJson=await cartApi.json();
+  const expectedCouponNote=String(cartApiJson?.couponNotes?.mf5||'').trim();
+  assert(expectedCouponNote,'Expected MF5 coupon description from authoritative cart API');
+  const couponToggle=page.locator('#btn-toggle-coupons');
+  await couponToggle.waitFor({timeout:12000});
+  await couponToggle.click();
+  const couponAccordion=page.locator('#summary-coupons-accordion');
+  await couponAccordion.waitFor({state:'visible',timeout:8000});
+  const couponAccordionText=await couponAccordion.innerText();
+  assert(couponAccordionText.includes(expectedCouponNote),
+    'Checkout must render the same Woo coupon description as cart');
+  result.checks.push({stage:'Checkout coupon description matches authoritative cart note',status:'PASS',coupon:'mf5'});save();
+
   await page.waitForFunction(()=>{
    const el=document.querySelector('#checkout-payment-methods');
    return !!el?.querySelector('input[name="payment_method"]');
