@@ -49,6 +49,15 @@ const highlightVerifier=preview.slice(highlightVerifyStart,highlightVerifyEnd);
 assert(footerVerifyStart>=0&&highlightVerifyStart>footerVerifyStart,
   'Footer Info selection must require an authenticated source confirmation');
 const footerVerifier=preview.slice(footerVerifyStart,highlightVerifyStart);
+const footerDraftStart=preview.indexOf('        const footerCopyDraftNodes = new Map();');
+const footerDraftHelpersEnd=preview.indexOf('        // Pending text node',footerDraftStart);
+const footerDraftHandlerStart=preview.indexOf('          if (event.data?.type === "esc-vb-footer-copy-draft-cancel") {');
+const footerDraftHandlerEnd=preview.indexOf('          if (event.data?.type === "esc-vb-footer-info-saved") {',footerDraftHandlerStart);
+assert(footerDraftStart>=0&&footerDraftHelpersEnd>footerDraftStart&&
+  footerDraftHandlerStart>=0&&footerDraftHandlerEnd>footerDraftHandlerStart,
+  'Preview must provide reversible WordPress Footer copy drafts');
+const footerDraftHelpers=preview.slice(footerDraftStart,footerDraftHelpersEnd);
+const footerDraftHandler=preview.slice(footerDraftHandlerStart,footerDraftHandlerEnd);
 const highlightCss=preview.match(/html\.esc-builder-preview \[data-esc-vb-text-selected\] \{[^}]+\}/)?.[0];
 assert(highlightCss?.includes('2px dashed #2563eb'),
   'Confirmed editable text must have a blue dashed outline');
@@ -59,6 +68,8 @@ const footerSource = await readFile(path.join(php, 'wp-content/plugins/esc-visua
 assert(footerUi.includes("type:'esc-vb-footer-info-verified'") &&
   footerSource.includes("register_rest_field('thong-tin-chung','esc_footer_copy'") &&
   footerSource.includes("if($is_copy)update_post_meta") &&
+  footerUi.includes("type:'esc-vb-footer-copy-draft'") &&
+  footerUi.includes("type:'esc-vb-footer-copy-draft-cancel'") &&
   preview.includes("field.startsWith('footer_')"),
   'Footer text must read, validate, save and preview the canonical WordPress Info source');
 assert(textEditorUi.includes('let itemRowScope = null;') &&
@@ -143,7 +154,7 @@ try {
     await page.setContent(fixture);
     await page.evaluate(() => { window.__vbExports = {}; });
     for (const script of moduleScripts) await page.addScriptTag({ content: script });
-    await page.evaluate(({policy,highlightHelpers,highlightVerifier,footerVerifier}) => {
+    await page.evaluate(({policy,highlightHelpers,highlightVerifier,footerVerifier,footerDraftHelpers,footerDraftHandler}) => {
       window.__events = { menu: [], footer: [], assets: [], unavailable: [], ui: 0, unknown: 0, submit: 0, mutations: 0, messages: [] };
       const events = window.__events;
       const hooks = window.__vbExports;
@@ -159,11 +170,13 @@ try {
         addEventListener: (...args) => realWindow.addEventListener(...args)
       };
       new Function('document', 'Element', 'window', 'parentOrigin', 'NodeFilter',
-        highlightHelpers + '\n' +
+        highlightHelpers + '\n' + footerDraftHelpers + '\n' +
         'document.defaultView.__verifySelectedText=(data)=>{const event={data};' +
           highlightVerifier + '};\n' +
         'document.defaultView.__verifyFooterText=(data)=>{const event={data};' +
           footerVerifier + '};\n' +
+        'document.defaultView.__applyFooterDraft=(data)=>{const event={data};' +
+          footerDraftHandler + '};\n' +
         'let selectionDispatched=false;\n'+
         'const pageEditorPosition=()=>null;\n'+
         'const loadedVersions={pub_footerlinks:"'+ 'a'.repeat(64) +'"};\n'+
@@ -183,7 +196,7 @@ try {
       document.getElementById('unsafe-mutation').addEventListener('click', () => { events.mutations++; });
       document.getElementById('unknown').addEventListener('click', () => events.unknown++);
       document.getElementById('submit').addEventListener('click', () => events.submit++);
-    }, {policy:clickPolicy,highlightHelpers,highlightVerifier,footerVerifier});
+    }, {policy:clickPolicy,highlightHelpers,highlightVerifier,footerVerifier,footerDraftHelpers,footerDraftHandler});
 
     assert.equal(await page.locator('#esc-vb-editability-hint').count(),0,
       'Heuristic editability toast must not be rendered in Builder preview');
@@ -236,6 +249,15 @@ try {
       return [node.hasAttribute('data-esc-vb-text-selected'),css.outlineStyle,css.outlineColor];
     }),[true,'dashed','rgb(37, 99, 235)'],
       'The exact validated Footer heading must retain its blue dashed outline');
+    await page.evaluate(()=>window.__applyFooterDraft({
+      type:'esc-vb-footer-copy-draft',field:'footer_title_featured',
+      original:'Sản phẩm nổi bật',value:'Đang sửa trong Preview'
+    }));
+    assert.equal(await page.locator('#footer-featured-test').textContent(),
+      'Đang sửa trong Preview','Typing Footer copy must update the Preview without CMS writes');
+    await page.evaluate(()=>window.__applyFooterDraft({type:'esc-vb-footer-copy-draft-cancel'}));
+    assert.equal(await page.locator('#footer-featured-test').textContent(),
+      'Sản phẩm nổi bật','Cancelling a Footer draft must restore the published copy');
     await page.click('#footer-phone');
     assert.equal(await page.locator('#footer-featured-test').getAttribute('data-esc-vb-text-selected'),null,
       'Selecting Footer contact value must clear the previously selected heading');
