@@ -127,6 +127,19 @@ class AquaThanhXuanPreparedReuseTests(unittest.TestCase):
                 Path("source/.aquathanhxuan-prepared-reuse.json").write_text(json.dumps({
                     "format": 1, "prepare_id": prepare_id,
                 }))
+                import hashlib
+                archive_path = Path("source/upload/aquathanhxuan-astro.zip")
+                archive_sha = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+                archive_size = archive_path.stat().st_size
+                sizes = [archive_size // 4] * 3
+                sizes.append(archive_size - sum(sizes))
+                Path("source/.aquathanhxuan-ftps-chunks.json").write_text(json.dumps({
+                    "format": 1,
+                    "transport": "ftps_chunks_v1",
+                    "sha256": archive_sha,
+                    "chunk_count": 4,
+                    "chunk_sizes": sizes,
+                }))
                 captured = {}
 
                 def fake_signed_post(_url, _token, data, _timeout):
@@ -152,7 +165,11 @@ class AquaThanhXuanPreparedReuseTests(unittest.TestCase):
 
                 self.assertEqual(captured["action"], "unpack")
                 self.assertEqual(captured["prepare_id"], prepare_id)
+                self.assertEqual(captured["transport"], "ftps_chunks_v1")
+                self.assertEqual(captured["chunk_count"], 4)
+                self.assertEqual(captured["chunk_sizes"], sizes)
                 self.assertFalse(Path("source/.aquathanhxuan-prepared-reuse.json").exists())
+                self.assertFalse(Path("source/.aquathanhxuan-ftps-chunks.json").exists())
             finally:
                 os.chdir(original)
 
