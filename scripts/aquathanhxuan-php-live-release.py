@@ -22,6 +22,7 @@ FILES = (
     "aquathanhxuan-unzip.php",
     "aquathanhxuan-unzip-v2.ready",
     "wp-content/mu-plugins/esc-github-trigger-config.php",
+    "wp-content/mu-plugins/esc-visual-builder-page-shortcut.php",
     "wp-content/mu-plugins/esc-seo-files.php",
     "wp-content/mu-plugins/esc-aqua-cart-promotion.php",
     "wp-content/mu-plugins/disable-plugins-for-api.php",
