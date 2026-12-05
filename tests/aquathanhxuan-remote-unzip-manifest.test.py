@@ -187,6 +187,7 @@ class AquaThanhXuanPreparedReuseTests(unittest.TestCase):
                         "target": "/domains/example.test/public_html/",
                         "sha256": data["sha256"],
                         "files_activated": 2,
+                        "rollback_backup_retained": True,
                     }
 
                 env = dict(ENV)
