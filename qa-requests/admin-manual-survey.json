@@ -2,8 +2,9 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Final QA: first-load item and section skeleton, warm cache no redundant schema read, then changed source invalidated and switching away/back triggers one refetch.",
-  "attempt": 16,
-  "note": "UI verification only: blocked all WordPress CMS writes by Playwright route.",
-  "focused_test": "selection_skeleton"
+  "purpose": "Verify first-load spinner, cached re-selection and post-invalidation schema re-read with HTTP diagnostics",
+  "attempt": 17,
+  "note": "Read-only, production inspector, no CMS writes; PHP release 47531953208 must be completed before interpreting result.",
+  "focused_test": "selection_skeleton",
+  "php_source_sha": "7acb331ffffb65b7514a12af034a7c96dcf6f71d"
 }
