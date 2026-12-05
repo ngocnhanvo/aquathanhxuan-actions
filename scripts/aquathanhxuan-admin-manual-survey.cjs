@@ -201,15 +201,41 @@ async function capture(page,key,route,extra={}){
       },null,{timeout:15000});
       const staticContext=(await page.locator('#esc-vb-item-context').textContent()||'').trim();
       if(!staticContext.includes('dòng'))throw new Error('Static item row was not selected: '+staticContext);
-      await page.locator('#esc-vb-item-edit').click();
+
+      const addStatic=page.locator('#esc-vb-item-new');
+      const editStatic=page.locator('#esc-vb-item-edit');
+      const deleteStatic=page.locator('#esc-vb-item-delete');
+      if(await addStatic.isDisabled())throw new Error('Static add item control is disabled');
+      if(await editStatic.isDisabled())throw new Error('Static edit item control is disabled');
+      if(await deleteStatic.isHidden()||await deleteStatic.isDisabled())
+        throw new Error('Static delete item control is unavailable');
+
+      await addStatic.click();
       await page.locator('#esc-vb-item-dialog').waitFor({state:'visible',timeout:15000});
       await page.locator('#esc-vb-item-fields [data-esc-item-field]').first()
         .waitFor({state:'attached',timeout:25000});
-      const heading=(await page.locator('#esc-vb-item-dialog-heading').textContent()||'').trim();
+      let heading=(await page.locator('#esc-vb-item-dialog-heading').textContent()||'').trim();
+      if(heading!=='Thêm item mới')throw new Error('Static add dialog heading mismatch: '+heading);
+      await page.locator('#esc-vb-item-dismiss').click();
+
+      await editStatic.click();
+      await page.locator('#esc-vb-item-dialog').waitFor({state:'visible',timeout:15000});
+      await page.locator('#esc-vb-item-fields [data-esc-item-field]').first()
+        .waitFor({state:'attached',timeout:25000});
+      heading=(await page.locator('#esc-vb-item-dialog-heading').textContent()||'').trim();
       if(heading!=='Sửa item')throw new Error('Static edit dialog heading mismatch: '+heading);
       await captureState('20ba-builder-static-item-edit','Visual Builder - sửa item tĩnh (chưa lưu)');
       await page.locator('#esc-vb-item-dismiss').click();
-      console.log('MANUAL_BUILDER_STATIC_EDIT=PASS context='+JSON.stringify(staticContext));
+
+      await deleteStatic.click();
+      await page.locator('#esc-vb-item-delete-dialog').waitFor({state:'visible',timeout:15000});
+      await page.waitForFunction(() => {
+        const button=document.querySelector('#esc-vb-item-delete-confirm');
+        return button && !button.disabled;
+      },null,{timeout:25000});
+      await page.locator('#esc-vb-item-delete-dismiss').click();
+      console.log('MANUAL_BUILDER_STATIC_MUTATIONS=PASS add=true edit=true delete=true context='+
+        JSON.stringify(staticContext));
     }else{
       throw new Error('Static Hero item marker unavailable for edit verification');
     }
@@ -226,24 +252,31 @@ async function capture(page,key,route,extra={}){
     await captureState('20d-builder-add-product','Visual Builder - thêm sản phẩm bằng tìm tên hoặc mã');
     await page.locator('#esc-vb-item-dismiss').click();
 
-    // Sort control; source and target are selected on the preview, never saved.
+    // Sort screenshots are supplementary to this manual survey. Dedicated
+    // Visual Builder CI owns sort correctness, so a screenshot timing issue
+    // must not skip the add/edit/delete controls that follow.
     const sortOpen=page.locator('#esc-vb-item-sort-open');
     if (await sortOpen.count()) {
-      await sortOpen.click();
-      await page.locator('#esc-vb-item-sort-body').waitFor({state:'visible',timeout:15000});
-      await captureState('20e-builder-sort-start','Visual Builder - bắt đầu chọn hai sản phẩm để hoán đổi');
-      const cards=sale.locator('[data-sale-card][data-esc-builder-product-id] .aqua-sale__name-link');
-      if (await cards.count()>1) {
-        await cards.nth(0).click();
-        await page.waitForFunction(() => {
-          const txt=document.querySelector('#esc-vb-item-sort-source')?.textContent||'';
-          return txt && !txt.includes('Chưa chọn');
-        },null,{timeout:18000});
-        await cards.nth(1).click();
-        await page.waitForFunction(() => !document.querySelector('#esc-vb-item-sort-save')?.disabled,null,{timeout:18000});
-        await captureState('20f-builder-sort-pair','Visual Builder - nguồn đỏ, đích xanh (chưa lưu)');
+      try{
+        await sortOpen.click();
+        await page.locator('#esc-vb-item-sort-body').waitFor({state:'visible',timeout:15000});
+        await captureState('20e-builder-sort-start','Visual Builder - bắt đầu chọn hai sản phẩm để hoán đổi');
+        const cards=sale.locator('[data-sale-card][data-esc-builder-product-id] .aqua-sale__name-link');
+        if (await cards.count()>1) {
+          await cards.nth(0).click();
+          await page.waitForFunction(() => {
+            const txt=document.querySelector('#esc-vb-item-sort-source')?.textContent||'';
+            return txt && !txt.includes('Chưa chọn');
+          },null,{timeout:18000});
+          await cards.nth(1).click();
+          await page.waitForFunction(() => !document.querySelector('#esc-vb-item-sort-save')?.disabled,null,{timeout:18000});
+          await captureState('20f-builder-sort-pair','Visual Builder - nguồn đỏ, đích xanh (chưa lưu)');
+        }
+      }catch(e){
+        console.log('MANUAL_BUILDER_SORT_NOTE '+String(e.message).slice(0,180));
+      }finally{
+        await page.locator('#esc-vb-item-sort-cancel').click().catch(()=>{});
       }
-      await page.locator('#esc-vb-item-sort-cancel').click().catch(()=>{});
     }
     // Choose an existing product on the homepage to show delete actions.
     const saleName=sale.locator('[data-sale-card][data-esc-builder-product-id] .aqua-sale__name-link').first();
