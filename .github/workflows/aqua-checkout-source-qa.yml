@@ -146,10 +146,13 @@ jobs:
             cartRoute.includes('initialCartKey={cartKey}'),
             'SSR checkout must render without waiting for CoCart and avoid duplicate product reads');
           assert(form.includes('authoritativeCartReady') &&
-            form.includes('void syncAuthoritativeCart()') &&
+            form.includes('ensureAuthoritativeCartSync') &&
+            form.includes('await ensureAuthoritativeCartSync()') &&
             form.includes('/api/cart?cart_key=') &&
-            form.includes('!authoritativeCartReady'),
-            'Checkout must hydrate Woo cart client-side and keep order submission locked until authoritative sync');
+            !form.includes('checkoutSubmitting || !authoritativeCartReady'),
+            'Checkout must hydrate Woo cart client-side, unlock terms immediately, and await authoritative sync before order submission');
+          assert(!form.includes('transition-all duration-200'),
+            'Checkout submit button must not add a perceptible 200ms all-property unlock transition');
           console.log('AQUA_CHECKOUT_SOURCE_QA_PASS');
           NODE
       - name: CoCart direct sync parity, isolation and coupon contract
