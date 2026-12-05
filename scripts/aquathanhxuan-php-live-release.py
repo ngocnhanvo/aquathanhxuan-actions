@@ -56,6 +56,7 @@ FILES = (
     "wp-content/plugins/esc-visual-builder/includes/text-editor-ui.php",
     "wp-content/plugins/esc-visual-builder/includes/image-editor-ui.php",
     "wp-content/plugins/esc-visual-builder/includes/shared-menu-ui.php",
+    "wp-content/plugins/esc-visual-builder/includes/shared-footer.php",
     "wp-content/plugins/esc-visual-builder/includes/shared-footer-ui.php",
     "wp-content/plugins/esc-visual-builder/includes/item-manager.php",
     "wp-content/plugins/esc-visual-builder/includes/item-section-ui.php",
