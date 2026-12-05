@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from zipfile import ZipFile
 from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "aquathanhxuan-remote-unzip.py"
@@ -66,6 +67,94 @@ def inventory_request(*, response=None, error=None):
             return json.loads(output.read_text()) if output.is_file() else None
         finally:
             os.chdir(original)
+
+
+class AquaThanhXuanPreparedReuseTests(unittest.TestCase):
+    def test_prepare_posts_exact_delta_markers_and_writes_local_ticket(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            original = os.getcwd()
+            try:
+                os.chdir(tmp)
+                Path("source/deploy").mkdir(parents=True)
+                image_marker = '{"format":1,"files":{},"reuse":[]}'
+                static_marker = '{"format":1,"files":{},"reuse":[]}'
+                Path("source/deploy/aquathanhxuan-image-delta.json").write_text(image_marker)
+                Path("source/deploy/aquathanhxuan-static-delta.json").write_text(static_marker)
+                captured = {}
+
+                def fake_signed_post(_url, _token, data, _timeout):
+                    captured.update(data)
+                    return {
+                        "ok": True, "protocol": 2,
+                        "host": "example.test",
+                        "target": "/domains/example.test/public_html/",
+                        "prepare_id": data["prepare_id"],
+                        "images": 0, "static": 0, "prepare_ms": 7,
+                    }
+
+                with mock.patch.dict(os.environ, ENV, clear=True), \
+                        mock.patch.object(sys, "argv", [str(SCRIPT), "prepare"]), \
+                        mock.patch.object(unzip, "signed_post", side_effect=fake_signed_post), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    unzip.main()
+
+                self.assertEqual(captured["action"], "prepare_reuse")
+                self.assertEqual(captured["image_marker"], image_marker)
+                self.assertEqual(captured["static_marker"], static_marker)
+                self.assertRegex(captured["prepare_id"], r"^[0-9a-f]{32}$")
+                ticket = json.loads(Path("source/.aquathanhxuan-prepared-reuse.json").read_text())
+                self.assertEqual(ticket, {"format": 1, "prepare_id": captured["prepare_id"]})
+            finally:
+                os.chdir(original)
+
+    def test_unpack_binds_and_consumes_prepared_ticket(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            original = os.getcwd()
+            try:
+                os.chdir(tmp)
+                Path("source/upload").mkdir(parents=True)
+                commit = "a" * 40
+                prepare_id = "b" * 32
+                manifest = {
+                    "branch": "master",
+                    "commit": commit,
+                    "target": "example.test",
+                }
+                with ZipFile("source/upload/aquathanhxuan-astro.zip", "w") as zf:
+                    zf.writestr("server/entry.mjs", "export default {}")
+                    zf.writestr("client/index.html", "<html></html>")
+                    zf.writestr("aquathanhxuan-staging-build.json", json.dumps(manifest))
+                Path("source/.aquathanhxuan-prepared-reuse.json").write_text(json.dumps({
+                    "format": 1, "prepare_id": prepare_id,
+                }))
+                captured = {}
+
+                def fake_signed_post(_url, _token, data, _timeout):
+                    captured.update(data)
+                    return {
+                        "ok": True, "protocol": 2,
+                        "host": "example.test",
+                        "target": "/domains/example.test/public_html/",
+                        "sha256": data["sha256"],
+                        "files_activated": 2,
+                    }
+
+                env = dict(ENV)
+                env.update({
+                    "AQUATHANHXUAN_PRODUCTION_SOURCE": "master",
+                    "AQUATHANHXUAN_DEPLOY_COMMIT": commit,
+                })
+                with mock.patch.dict(os.environ, env, clear=True), \
+                        mock.patch.object(sys, "argv", [str(SCRIPT), "unpack"]), \
+                        mock.patch.object(unzip, "signed_post", side_effect=fake_signed_post), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    unzip.main()
+
+                self.assertEqual(captured["action"], "unpack")
+                self.assertEqual(captured["prepare_id"], prepare_id)
+                self.assertFalse(Path("source/.aquathanhxuan-prepared-reuse.json").exists())
+            finally:
+                os.chdir(original)
 
 
 class AquaThanhXuanSignedStaticJsonManifestTests(unittest.TestCase):
