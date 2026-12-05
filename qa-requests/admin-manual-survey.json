@@ -3,8 +3,8 @@
   "requested_at": "2026-12-05",
   "mode": "readonly",
   "purpose": "Focused production QA for compact Visual Builder sidebar after pinning section actions to the end.",
-  "attempt": 24,
-  "note": "Read-only Playwright; select a real homepage section, wait for loading to finish, then verify item panel first, internal controls hidden, and footer only Hoán đổi section + Làm mới section.",
+  "attempt": 25,
+  "note": "Read-only focused Playwright; skip unrelated admin screens, open Builder directly, select a real homepage section, wait for loading, verify compact toolbar.",
   "focused_test": "compact_toolbar",
   "php_source_sha": "ee655ef4e83a92fc0bbe5f501cf7857d34f91b70",
   "php_release_run": 47537505897
