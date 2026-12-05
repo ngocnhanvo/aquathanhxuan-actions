@@ -132,47 +132,52 @@ async function apiPost(path,body){
    billing_city:'Hà Đông',
    billing_diachi:'Địa chỉ kiểm thử, không giao hàng'
   };
-  // Verify the actual Woo quote path, not a browser-invented shipping fee.
-  // Attach BEFORE filling so the network response cannot be missed.
-  const quoteResponse=page.waitForResponse(response=>{
-   if(!response.url().includes('/api/cart/shipping-quote') || response.request().method()!=='POST')return false;
-   try{
-    const body=response.request().postDataJSON();
-    return body?.cartKey===cartKey && body?.billing?.state===fields.billing_state &&
-      body?.billing?.city===fields.billing_city && body?.billing?.address_1===fields.billing_diachi;
-   }catch{return false;}
-  },{timeout:25000});
-  for(const [name,value] of Object.entries(fields)){
-   await page.locator('input[name="'+name+'"]').fill(value);
-  }
-  const quotedResponse=await quoteResponse;
-  const quote=await quotedResponse.json();
-  assert(quotedResponse.ok() && quote.ok===true && typeof quote.enabled==='boolean' &&
-    typeof quote.required==='boolean' && Array.isArray(quote.packages),
-    'Woo shipping quote must return trusted current-cart rates');
+  const shippingEnabled=await page.locator('#checkout-form').getAttribute('data-shipping-enabled')==='true';
   const selectedRates={};
-  if(quote.required){
-   assert(quote.packages.length>0 && quote.packages.every(pkg=>Array.isArray(pkg.rates)&&pkg.rates.length>0),
-     'Shipping-enabled checkout must have applicable Woo rates');
-   for(const pkg of quote.packages){
-    const index=String(pkg.package_index);
-    const rate=pkg.rates[0];
-    assert(typeof rate.id==='string' && Number.isFinite(Number(rate.cost)),
-      'Shipping rate must contain Woo server cost');
-    await page.locator('#checkout-shipping-methods input[name="shipping_package_'+index+'"]').first().check();
-    selectedRates[index]=rate.id;
+  if(shippingEnabled){
+   // When shipping selection is enabled, verify the actual Woo quote path.
+   const quoteResponse=page.waitForResponse(response=>{
+    if(!response.url().includes('/api/cart/shipping-quote') || response.request().method()!=='POST')return false;
+    try{
+     const body=response.request().postDataJSON();
+     return body?.cartKey===cartKey && body?.billing?.state===fields.billing_state &&
+       body?.billing?.city===fields.billing_city && body?.billing?.address_1===fields.billing_diachi;
+    }catch{return false;}
+   },{timeout:25000});
+   for(const [name,value] of Object.entries(fields)){
+    await page.locator('input[name="'+name+'"]').fill(value);
    }
+   const quotedResponse=await quoteResponse;
+   const quote=await quotedResponse.json();
+   assert(quotedResponse.ok() && quote.ok===true && typeof quote.enabled==='boolean' &&
+     typeof quote.required==='boolean' && Array.isArray(quote.packages),
+     'Woo shipping quote must return trusted current-cart rates');
+   if(quote.required){
+    assert(quote.packages.length>0 && quote.packages.every(pkg=>Array.isArray(pkg.rates)&&pkg.rates.length>0),
+      'Shipping-enabled checkout must have applicable Woo rates');
+    for(const pkg of quote.packages){
+     const index=String(pkg.package_index);
+     const rate=pkg.rates[0];
+     assert(typeof rate.id==='string' && Number.isFinite(Number(rate.cost)),
+       'Shipping rate must contain Woo server cost');
+     await page.locator('#checkout-shipping-methods input[name="shipping_package_'+index+'"]').first().check();
+     selectedRates[index]=rate.id;
+    }
+   }
+   result.checks.push({stage:'Live Woo shipping quote bound to destination without creating an order',
+    status:'PASS',enabled:quote.enabled,required:quote.required,rate_packages:quote.packages.length});save();
   }else{
-   await page.locator('#checkout-shipping-section').waitFor({state:'hidden',timeout:12000});
-   assert.equal(await page.locator('#checkout-shipping-section').isVisible(),false,
-     'Shipping disabled at Woo must not invent fees or options');
+   for(const [name,value] of Object.entries(fields)){
+    await page.locator('input[name="'+name+'"]').fill(value);
+   }
+   assert.equal(await page.locator('#checkout-shipping-section').count(),0,
+     'Temporarily disabled shipping selector must not render or call shipping quote');
+   result.checks.push({stage:'Shipping selector remains intentionally disabled',status:'PASS'});save();
   }
-  result.checks.push({stage:'Live Woo shipping quote bound to destination without creating an order',
-   status:'PASS',enabled:quote.enabled,required:quote.required,rate_packages:quote.packages.length});save();
   await page.locator('input[name="payment_method"][value="cod"]').check();
   await page.locator('#terms-checkbox').check();
   await page.waitForFunction(()=>document.querySelector('#submit-checkout-btn')?.disabled===false,
-    null,{timeout:12000}).catch(()=>{throw Error('Submit must enable after Woo quote, valid gateway and terms');});
+    null,{timeout:12000}).catch(()=>{throw Error('Submit must enable after authoritative cart, valid gateway and terms');});
   for(let attempt=0;attempt<2;attempt++){
    await page.locator('#submit-checkout-btn').click();
    await page.waitForFunction((n)=>document.querySelector('#checkout-error')?.textContent?.includes('QA_ONLY_INTERCEPTED_NO_ORDER')
@@ -200,29 +205,11 @@ async function apiPost(path,body){
    calls_intercepted:intercepted.length,same_token:true,order_api_called:false
   });save();
 
-  // Create-account form follows the exact same checkout payload path, but
-  // Playwright intercepts the request BEFORE it reaches any Woo API.
-  // No WordPress customer, email or payment is created in this test.
-  await page.locator('#createaccount').check();
-  const passwordInput=page.locator('#account_password');
-  await passwordInput.waitFor({state:'visible',timeout:8000});
-  const fakePassword='QA_ONLY_example_password_123';
-  await passwordInput.fill(fakePassword);
-  const accountResponse=page.waitForResponse(res=>
-    res.url().includes('/api/cart/checkout') &&
-    res.request().method()==='POST',{timeout:15000});
-  await page.locator('#submit-checkout-btn').click();
-  await accountResponse;
-  assert.equal(intercepted.length,3,'Account checkbox should send exactly one checkout POST');
-  assert.equal(intercepted[2].create_account,true,'Account checkbox must be carried through checkout');
-  assert.equal(intercepted[2].account_password,fakePassword,'Account password must be carried only in POST');
-  assert.equal(intercepted[2].checkout_request_id,first.checkout_request_id,
-   'Account preference update must not create a new checkout attempt for the same cart');
-  assert.equal(intercepted[2].billing.email,fields.billing_email,'Account email must match billing email');
-  result.checks.push({
-    stage:'Account-creation checkout POST intercepted',status:'PASS',
-    created_accounts:0,password_sent_via_post:true,same_cart_token:true
-  });save();
+  // Checkout account/login controls are intentionally hidden on this project.
+  assert.equal(await page.locator('#createaccount').count(),0,'Create-account checkbox must stay hidden');
+  assert.equal(await page.locator('#account_password').count(),0,'Checkout account password field must stay hidden');
+  assert.equal(await page.locator('#login-form-wrapper').count(),0,'Checkout login form must stay hidden');
+  result.checks.push({stage:'Checkout account/login controls remain hidden',status:'PASS'});save();
 
   // Responsive checkout viewport: no form clipping or horizontal overflow.
   await page.setViewportSize({width:390,height:844});
