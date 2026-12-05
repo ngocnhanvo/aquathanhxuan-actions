@@ -10,6 +10,7 @@ const requestConfig = JSON.parse(fs.readFileSync('qa-requests/admin-manual-surve
 const selectionOnly = requestConfig.focused_test === 'selection_skeleton';
 const compactToolbarOnly = requestConfig.focused_test === 'compact_toolbar';
 const itemParentSectionOnly = requestConfig.focused_test === 'item_parent_section';
+const unsupportedItemOnly = requestConfig.focused_test === 'unsupported_item';
 if (!USER || !PASS) throw new Error('Missing WordPress admin credentials in GitHub Secrets');
 fs.mkdirSync(OUT, { recursive: true });
 const result = { capturedAt: new Date().toISOString(), baseUrl: WP, screens: [], menu: [], errors: [] };
@@ -89,7 +90,7 @@ async function capture(page,key,route,extra={}){
     if(!['GET','HEAD'].includes(req.method())){console.log('MANUAL_BLOCKED_NON_GET '+req.method()+' '+safePath(req.url()));return route.abort('blockedbyclient');}
     return route.continue();
   });
-  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly){
+  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly&&!unsupportedItemOnly){
   await capture(page,'01-dashboard','/wp-admin/index.php');
   result.menu=await page.evaluate(()=>Array.from(document.querySelectorAll('#adminmenu li.menu-top')).map(li=>({
     title:(li.querySelector('a.menu-top .wp-menu-name')?.innerText||'').trim().slice(0,60),
@@ -191,6 +192,46 @@ async function capture(page,key,route,extra={}){
     const preview=page.frameLocator('#esc-vb-frame');
     const hero=preview.locator('[data-aqua-home-hero]').first();
     const sale=preview.locator('[data-aqua-home-sale]').first();
+
+    if(unsupportedItemOnly){
+      const home02=preview.locator('[data-tablepress-preview="home_02"]').first();
+      await home02.waitFor({state:'visible',timeout:120000});
+      const target=home02.locator('[data-esc-builder-cell-row][data-esc-builder-cell-field]').first();
+      await target.waitFor({state:'visible',timeout:30000});
+      await target.click({timeout:25000});
+      await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:30000});
+      await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
+      await page.waitForFunction(()=>{
+        const unsupported=document.querySelector('#esc-vb-item-unsupported');
+        const actions=document.querySelector('#esc-vb-item-actions');
+        const text=document.querySelector('#esc-vb-text-editor');
+        return Boolean(unsupported?.getClientRects().length)&&
+          !Boolean(actions?.getClientRects().length)&&
+          Boolean(text?.getClientRects().length);
+      },{timeout:30000});
+      const state=await page.evaluate(()=>({
+        context:(document.querySelector('#esc-vb-item-context')?.textContent||'').trim(),
+        unsupportedVisible:Boolean(document.querySelector('#esc-vb-item-unsupported')?.getClientRects().length),
+        unsupportedText:(document.querySelector('#esc-vb-item-unsupported')?.textContent||'').replace(/\s+/g,' ').trim(),
+        actionsVisible:Boolean(document.querySelector('#esc-vb-item-actions')?.getClientRects().length),
+        visibleActionButtons:[...document.querySelectorAll('#esc-vb-item-actions button')]
+          .filter(node=>node.getClientRects().length).map(node=>(node.textContent||'').trim()),
+        status:(document.querySelector('#esc-vb-item-status')?.textContent||'').trim(),
+        textCaption:(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim(),
+        textVisible:Boolean(document.querySelector('#esc-vb-text-editor')?.getClientRects().length)
+      }));
+      if(!state.context.includes('home_02')||!state.unsupportedVisible||
+         state.actionsVisible||state.visibleActionButtons.length!==0||
+         !state.unsupportedText.includes('Quản lý item: Không hỗ trợ')||
+         !state.unsupportedText.includes('Section này không phải danh sách item')||
+         state.status!==''||!state.textVisible||!state.textCaption.includes('home_02'))
+        throw new Error('Unsupported home_02 item capability mismatch: '+JSON.stringify(state));
+      console.log('MANUAL_BUILDER_ITEM_UNSUPPORTED=PASS '+JSON.stringify(state));
+      await captureState('20c-builder-item-unsupported','Visual Builder - home_02 không hỗ trợ quản lý item');
+      console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
+      await browser.close();
+      return;
+    }
 
     if(itemParentSectionOnly){
       const combo=preview.locator('[data-tablepress-preview="home_03"]').first();
@@ -666,7 +707,7 @@ async function capture(page,key,route,extra={}){
     result.errors.push({key:'20-builder-states',error:String(e.message).slice(0,250)});
     console.log('MANUAL_BUILDER_STATE_ERROR '+String(e.stack||e).slice(0,700));
   }
-  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly){
+  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly&&!unsupportedItemOnly){
   await capture(page,'23-general-info-list','/wp-admin/edit.php?post_type=thong-tin-chung');
   const infoEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   if(infoEdit){
@@ -715,7 +756,7 @@ async function capture(page,key,route,extra={}){
   }
   fs.writeFileSync(path.join(OUT,'survey.json'),JSON.stringify(result,null,2));
   console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
-  if((selectionOnly||compactToolbarOnly||itemParentSectionOnly)&&result.errors.length)process.exitCode=1;
+  if((selectionOnly||compactToolbarOnly||itemParentSectionOnly||unsupportedItemOnly)&&result.errors.length)process.exitCode=1;
   await browser.close();
 })().catch(e=>{
   console.error('MANUAL_SURVEY_ERROR='+String(e.message).slice(0,300));
