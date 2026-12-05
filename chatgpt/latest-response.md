@@ -1,49 +1,46 @@
 # ChatGPT latest response — Aqua Thanh Xuân
 
-- Thời điểm: 2026-12-05, Asia/Ho_Chi_Minh
+- Thời điểm: 2026-12-05 11:05, Asia/Ho_Chi_Minh
 - Project: aquathanhxuan.com
-- URL: https://aquathanhxuan.io.vn/san-pham/phu-kien
-- Astro source: ngocnhanvo/aquathanhxuan-astro@master
-- Final Astro SHA: 62dcaa4ada2ba3d716827deaf6b02264117298f4
-- Source QA: 47474092784 SUCCESS
-- Production build: 47473004254 SUCCESS
-- Astro deploy: 47473086198 SUCCESS
-- Lighthouse baseline: 47472629032 SUCCESS
-- Lighthouse post-deploy: 47473259620 attempt 2 SUCCESS
-- Checkpoint: DONE; Lighthouse Accessibility 100 mobile + 100 desktop
+- URL: https://aquathanhxuan.io.vn/san-pham
+- Repos: ngocnhanvo/aquathanhxuan-astro@master, ngocnhanvo/aquathanhxuan-actions@main
+- Final Astro SHA: a255743ca4177d5cc9dc80b1a6552903eed87fae
+- Source QA: 47476127125 SUCCESS
+- Production build: 47476192170 SUCCESS
+- Astro deploy: 47476277838 SUCCESS
+- Lighthouse baseline: 47475896946 SUCCESS
+- Lighthouse post-deploy: 47476457145 attempt 2 SUCCESS (attempt 1 transient Chrome NO_NAVSTART)
+- Checkpoint: DONE — mobile and desktop Lighthouse SEO 100/100, meta-description audit PASS
 
-## Baseline Lighthouse 13.5.0
+## Nguyên văn phản hồi dự định gửi
 
-Production /san-pham/phu-kien:
-- Mobile: Performance 98, Accessibility 91, Best Practices 100, SEO 100.
-- Desktop: Performance 99, Accessibility 96, Best Practices 100, SEO 100.
-- Accessibility failures:
-  - label-content-name-mismatch: two product image links for products with missing images.
-  - select-name: mobile sort select label was display:none.
-  - target-size: catalog banner dot buttons were only 5–20px instead of at least 24x24.
+Tui đã đo Lighthouse 13.5.0 trên trang https://aquathanhxuan.io.vn/san-pham và xác nhận đúng lỗi ông thấy.
 
-## Source changes
+| Chỉ số | Mobile | Desktop |
+|---|---:|---:|
+| Performance | 98 | 97 |
+| Accessibility | 100 | 100 |
+| Best Practices | 100 | 100 |
+| **SEO** | **92** | **92** |
 
-- ProductsSSRPage.astro commit 8218a1c2e138e955d1a07ea67d78e68507242d83:
-  - Product image links no longer override descendant accessible names with aria-label={title}; real image alt / MissingProductImage now owns the accessible name.
-  - Sort label changed from hidden/sm:block to sr-only/sm:not-sr-only so it remains in the accessibility tree on mobile.
-- Catalog_banner.astro commit 62dcaa4ada2ba3d716827deaf6b02264117298f4:
-  - Banner dot interactive targets are 24x24px.
-  - Existing small visual dots are retained via ::after, so layout/style remains visually compact.
+Nguyên nhân là audit **meta-description**: trang có thẻ mô tả SEO nhưng nội dung bị rỗng sau khi loại shortcode banner do WordPress cung cấp. Tui đã bổ sung mô tả dự phòng từ dữ liệu danh mục thật, đồng thời giữ ưu tiên cho mô tả SEO do quản trị viên nhập trong WordPress.
 
-## QA note
+**Sau khi sửa và deploy:** Lighthouse SEO đạt **100/100 trên cả mobile lẫn desktop**.
 
-The first category source workflow attempt exposed ten pre-existing whole-repo astro check errors unrelated to these files. The category source QA workflow was narrowed to exact requested SHA + category component compilation + accessibility contracts; after fixing its cache working directory, final source QA run 47474092784 passed.
+| Chỉ số sau sửa | Mobile | Desktop |
+|---|---:|---:|
+| Performance | 95 | 100 |
+| Accessibility | 100 | 100 |
+| Best Practices | 100 | 100 |
+| **SEO** | **100** | **100** |
 
-## Post-deploy Lighthouse 13.5.0
+Không còn audit SEO nào fail. Đây là mô tả dự phòng chỉ cho trang danh sách gốc `/san-pham`, không ghi đè mô tả đã được lưu ở WordPress và không thay đổi các danh mục con.
 
-Run 47473259620 attempt 1 hit transient Lighthouse NO_NAVSTART trace error. Failed jobs were rerun without source changes.
-
-Attempt 2 results:
-- Mobile: Performance 98, Accessibility 100, Best Practices 100, SEO 92.
-- Desktop: Performance 99, Accessibility 100, Best Practices 100, SEO 100.
-- Accessibility failing audits: none.
-- Mobile SEO 92 is from robots-txt audit and is outside this accessibility task; baseline SEO had been 100.
+- Source Astro: `a255743ca4177d5cc9dc80b1a6552903eed87fae`
+- Source QA: `47476127125` SUCCESS
+- Production build: `47476192170` SUCCESS
+- Deploy: `47476277838` SUCCESS
+- Lighthouse hậu deploy: `47476457145` attempt 2 SUCCESS. Attempt 1 gặp lỗi Chrome trace `NO_NAVSTART` rồi rerun, không build lại.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
