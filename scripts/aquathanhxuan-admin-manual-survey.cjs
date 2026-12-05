@@ -12,6 +12,7 @@ const compactToolbarOnly = requestConfig.focused_test === 'compact_toolbar';
 const itemParentSectionOnly = requestConfig.focused_test === 'item_parent_section';
 const unsupportedItemOnly = requestConfig.focused_test === 'unsupported_item';
 const editableTextOutlineOnly = requestConfig.focused_test === 'editable_text_outline';
+const footerCopyOnly = requestConfig.focused_test === 'footer_copy_fields';
 if (!USER || !PASS) throw new Error('Missing WordPress admin credentials in GitHub Secrets');
 fs.mkdirSync(OUT, { recursive: true });
 const result = { capturedAt: new Date().toISOString(), baseUrl: WP, screens: [], menu: [], errors: [] };
@@ -91,7 +92,7 @@ async function capture(page,key,route,extra={}){
     if(!['GET','HEAD'].includes(req.method())){console.log('MANUAL_BLOCKED_NON_GET '+req.method()+' '+safePath(req.url()));return route.abort('blockedbyclient');}
     return route.continue();
   });
-  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly&&!unsupportedItemOnly&&!editableTextOutlineOnly){
+  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly&&!unsupportedItemOnly&&!editableTextOutlineOnly&&!footerCopyOnly){
   await capture(page,'01-dashboard','/wp-admin/index.php');
   result.menu=await page.evaluate(()=>Array.from(document.querySelectorAll('#adminmenu li.menu-top')).map(li=>({
     title:(li.querySelector('a.menu-top .wp-menu-name')?.innerText||'').trim().slice(0,60),
@@ -193,6 +194,75 @@ async function capture(page,key,route,extra={}){
     const preview=page.frameLocator('#esc-vb-frame');
     const hero=preview.locator('[data-aqua-home-hero]').first();
     const sale=preview.locator('[data-aqua-home-sale]').first();
+
+    if(footerCopyOnly){
+      const footer=preview.locator('#footer-contact');
+      await footer.waitFor({state:'visible',timeout:120000});
+      const fields=[
+        'footer_title_featured','footer_title_support','footer_title_contact',
+        'footer_label_address','footer_label_phone','footer_label_email',
+        'footer_tagline','footer_copyright_prefix','tencongty'
+      ];
+      const evidence=[];
+      for(const field of fields){
+        const selected=footer.locator('[data-esc-vb-footer-field="'+field+'"]').first();
+        await selected.waitFor({state:'visible',timeout:30000});
+        const original=(await selected.textContent()||'').trim();
+        if(!original)throw Error('Empty actual Footer copy: '+field);
+        await selected.click({timeout:25000});
+        await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
+        await page.waitForFunction(expected=>{
+          const pane=document.querySelector('#esc-vb-footer-editor');
+          const input=document.querySelector('#esc-vb-footer-value');
+          return Boolean(pane?.getClientRects().length)&&
+            Boolean(input)&&!input.disabled&&input.value.trim()===expected;
+        },original,{timeout:45000});
+        await footer.locator('[data-esc-vb-text-selected][data-esc-vb-footer-field="'+field+'"]')
+          .first().waitFor({state:'visible',timeout:30000});
+        const selectedStyle=await selected.evaluate(node=>{
+          const style=getComputedStyle(node);
+          return {selected:node.hasAttribute('data-esc-vb-text-selected'),
+            outlineStyle:style.outlineStyle,outlineColor:style.outlineColor,
+            selectedCount:document.querySelectorAll('#footer-contact [data-esc-vb-text-selected]').length};
+        });
+        if(!selectedStyle.selected||selectedStyle.outlineStyle!=='dashed'||
+           selectedStyle.outlineColor!=='rgb(37, 99, 235)'||selectedStyle.selectedCount!==1)
+          throw Error('Wrong Footer field selection '+field+': '+JSON.stringify(selectedStyle));
+        evidence.push({field,source:'WordPress Info',selected:true,editor:true,outline:'blue dashed'});
+        console.log('MANUAL_BUILDER_FOOTER_FIELD=PASS '+JSON.stringify(evidence.at(-1)));
+      }
+      // Draft writes only to Preview. The Cancel button must restore the exact
+      // previous public wording with no WordPress Save request.
+      const title=footer.locator('[data-esc-vb-footer-field="footer_title_featured"]').first();
+      await title.click({timeout:25000});
+      await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
+      const original=(await title.textContent()||'').trim();
+      const draft='QA nháp Footer không lưu WordPress';
+      await page.locator('#esc-vb-footer-value').fill(draft);
+      await page.waitForTimeout(200);
+      const typed=(await title.textContent()||'').trim();
+      if(typed!==draft)throw Error('Footer draft does not update preview: '+typed);
+      await page.locator('#esc-vb-footer-editor button').filter({hasText:'Hủy thay đổi'}).click();
+      await page.waitForTimeout(150);
+      const restored=(await title.textContent()||'').trim();
+      if(restored!==original)throw Error('Footer draft cancel mismatch: '+restored);
+      console.log('MANUAL_BUILDER_FOOTER_DRAFT=PASS '+JSON.stringify({restored:true,noWordPressSave:true}));
+      // Published native Footer links retain their original ESC Table owner;
+      // the new WordPress Info fields must not absorb link label editing.
+      const link=footer.locator('[data-esc-source-table="pub_aquafooterlinks"] [data-esc-builder-cell-row][data-esc-builder-cell-field="label"]').first();
+      await link.waitFor({state:'visible',timeout:30000});
+      await link.click({timeout:25000});
+      await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
+      await page.locator('#esc-vb-text-editor').waitFor({state:'visible',timeout:45000});
+      const native=(await page.locator('#esc-vb-edit-caption').textContent()||'').trim();
+      if(!native.includes('pub_aquafooterlinks'))
+        throw Error('Native Footer link source mismatch: '+native);
+      console.log('MANUAL_BUILDER_FOOTER_LINK=PASS '+JSON.stringify({owner:'pub_aquafooterlinks',textEditor:true}));
+      await captureState('20l-footer-cms-fields','Visual Builder - sửa tiêu đề và chữ Footer');
+      console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
+      await browser.close();
+      return;
+    }
 
     if(editableTextOutlineOnly){
       const home06=preview.locator('[data-tablepress-preview="home_06"]').first();
@@ -848,7 +918,7 @@ async function capture(page,key,route,extra={}){
     result.errors.push({key:'20-builder-states',error:String(e.message).slice(0,250)});
     console.log('MANUAL_BUILDER_STATE_ERROR '+String(e.stack||e).slice(0,700));
   }
-  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly&&!unsupportedItemOnly&&!editableTextOutlineOnly){
+  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly&&!unsupportedItemOnly&&!editableTextOutlineOnly&&!footerCopyOnly){
   await capture(page,'23-general-info-list','/wp-admin/edit.php?post_type=thong-tin-chung');
   const infoEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   if(infoEdit){
@@ -897,7 +967,7 @@ async function capture(page,key,route,extra={}){
   }
   fs.writeFileSync(path.join(OUT,'survey.json'),JSON.stringify(result,null,2));
   console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
-  if((selectionOnly||compactToolbarOnly||itemParentSectionOnly||unsupportedItemOnly||editableTextOutlineOnly)&&result.errors.length)process.exitCode=1;
+  if((selectionOnly||compactToolbarOnly||itemParentSectionOnly||unsupportedItemOnly||editableTextOutlineOnly||footerCopyOnly)&&result.errors.length)process.exitCode=1;
   await browser.close();
 })().catch(e=>{
   console.error('MANUAL_SURVEY_ERROR='+String(e.message).slice(0,300));
