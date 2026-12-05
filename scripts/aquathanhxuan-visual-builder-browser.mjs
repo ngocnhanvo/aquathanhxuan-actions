@@ -60,6 +60,16 @@ body{font:16px/1.5 system-ui;margin:0;background:#f1f5f9;color:#0f172a}header,ma
 <button type="button" id="unknown">Unapproved action</button>
 <form><button type="submit" data-esc-builder-preview-action id="submit">Submit</button></form>
 </section>
+<section id="home07-wrapper" data-tablepress-preview="home_07">
+  <section id="home07-root" data-esc-source-table="home_07" data-esc-builder-row="0">
+    <h2>Nền thủy sinh</h2>
+    <div data-esc-source-table="tool_home07products">
+      <article id="nested-product-82539" data-esc-builder-product-id="82539" data-esc-vb-product-readonly="true">
+        <a id="nested-product-link" href="/san-pham/demo">Sản phẩm demo</a>
+      </article>
+    </div>
+  </section>
+</section>
 <section id="unsupported">Unsupported public content</section>
 </main>
 <footer id="footer-contact">
@@ -175,6 +185,23 @@ try {
     assert.equal(await page.evaluate(() => window.__events.unknown + window.__events.submit), 0);
     await page.click('#slide', { modifiers: ['Alt'] });
     assert.equal(await page.evaluate(() => window.__events.ui), 5);
+
+    // A nested Product item must switch the section inspector to its Page
+    // wrapper while keeping item operations bound to the child Product table.
+    await page.click('#nested-product-link');
+    assert.deepEqual(await page.evaluate(() => window.__events.messages.slice(-2).map(message => ({
+      type:message.type,
+      itemContext:message.itemContext===true,
+      tableId:message.section?.tableId||message.tableId||null,
+      row:message.section?.row??null,
+      productId:message.productId||null
+    }))),[
+      {type:'esc-vb-section',itemContext:true,tableId:'home_07',row:0,productId:null},
+      {type:'esc-vb-product-selected',itemContext:false,tableId:'tool_home07products',row:null,productId:'82539'}
+    ],'Nested Product click must align wrapper section and child item source in one gesture');
+    assert.equal(await page.locator('#home07-root').getAttribute('data-esc-builder-selected'),'',
+      'Containing Page section must receive the visible Builder selection outline');
+
     // Product references can be selected from real cards regardless of
     // their rendered position; no WooCommerce attributes are editable.
     await page.evaluate(() => {
