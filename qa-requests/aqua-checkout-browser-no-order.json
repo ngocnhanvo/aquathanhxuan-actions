@@ -1,13 +1,13 @@
 {
-  "scope": "CHECKOUT_TERMS_IMMEDIATE_UNLOCK_PRODUCTION_REGRESSION",
+  "scope": "CART_CHECKOUT_PRODUCT_LINKS_NEW_TAB_REGRESSION",
   "project": "aquathanhxuan.com",
   "frontend": "https://aquathanhxuan.io.vn",
-  "astro_sha": "2c436beea369beac15cc677c6a1d3d880c096891",
+  "astro_sha": "37ae5654b5bbeb98e553b40f36bfa06892d6b53b",
   "no_order_creation": true,
   "no_payment_attempt": true,
   "cleanup_required": true,
-  "reason": "Final timing QA: reuse the actual authoritative /api/cart response already made by checkout for coupon assertions, avoiding a second network request; verify terms unlock while that first response is held.",
-  "attempt": 21,
+  "reason": "Browser regression for cart and checkout after product detail new-tab links, no order creation",
+  "attempt": 22,
   "php_source_sha": "0e4f9cd77faf3670179eecad0625c92bb4836d61",
   "expected_payment_methods": [
     "cod"
