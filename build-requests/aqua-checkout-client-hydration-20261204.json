@@ -1,6 +1,6 @@
 {
   "environment": "production",
   "frontend_host": "aquathanhxuan.io.vn",
-  "source_sha": "b4165f39e7430123d5e3c0f4eace7d2f87f54358",
-  "reason": "Publish cart mutation latency improvements: remove redundant GET after DELETE and hydrate /cart from the preserved query cart_key without restoring CoCart blocking SSR."
+  "source_sha": "9465fbf23e842adbdb371003fb3bbdaa67470f43",
+  "reason": "Publish checkout coupon-note parity with cart: preserve couponNotes during authoritative /api/cart hydration and render the coupon description under its code."
 }
