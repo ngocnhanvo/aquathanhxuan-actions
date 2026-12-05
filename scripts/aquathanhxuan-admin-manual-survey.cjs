@@ -8,6 +8,7 @@ const PASS = process.env.WP_ADMIN_PASSWORD;
 const OUT = path.resolve('artifacts/admin-manual-survey');
 const requestConfig = JSON.parse(fs.readFileSync('qa-requests/admin-manual-survey.json','utf8'));
 const selectionOnly = requestConfig.focused_test === 'selection_skeleton';
+const compactToolbarOnly = requestConfig.focused_test === 'compact_toolbar';
 if (!USER || !PASS) throw new Error('Missing WordPress admin credentials in GitHub Secrets');
 fs.mkdirSync(OUT, { recursive: true });
 const result = { capturedAt: new Date().toISOString(), baseUrl: WP, screens: [], menu: [], errors: [] };
@@ -193,6 +194,40 @@ async function capture(page,key,route,extra={}){
     await sale.waitFor({state:'visible',timeout:55000});
     await page.waitForTimeout(2600);
     await captureState('20b-builder-home-ready','Visual Builder - trang chủ đã tải');
+
+    if(compactToolbarOnly){
+      await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
+      await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:20000});
+      await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:20000});
+      await page.locator('#esc-vb-section-order-panel .esc-vb-section-footer-actions').waitFor({state:'visible',timeout:20000});
+      const compactToolbarState=await page.evaluate(()=>{
+        const sidebar=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+        const itemPanel=document.getElementById('esc-vb-item-panel');
+        const sectionPanel=document.getElementById('esc-vb-section-order-panel');
+        const internal=document.getElementById('esc-vb-builder-internal-state');
+        const footer=sectionPanel?.querySelector('.esc-vb-section-footer-actions');
+        const visible=el=>Boolean(el&&el.getClientRects().length);
+        const footerButtons=[...(footer?.querySelectorAll('button')||[])].filter(visible)
+          .map(el=>(el.textContent||'').trim());
+        return {
+          itemVisible:visible(itemPanel),
+          internalVisible:visible(internal),
+          itemBeforeSection:Boolean(itemPanel&&sectionPanel&&
+            (itemPanel.compareDocumentPosition(sectionPanel)&Node.DOCUMENT_POSITION_FOLLOWING)),
+          sectionIsLast:Boolean(sidebar&&sectionPanel&&sidebar.lastElementChild===sectionPanel),
+          footerButtons
+        };
+      });
+      if(!compactToolbarState.itemVisible||compactToolbarState.internalVisible||
+         !compactToolbarState.itemBeforeSection||!compactToolbarState.sectionIsLast||
+         JSON.stringify(compactToolbarState.footerButtons)!==JSON.stringify(['Hoán đổi section','Làm mới section']))
+        throw new Error('Compact Builder toolbar mismatch: '+JSON.stringify(compactToolbarState));
+      console.log('MANUAL_BUILDER_COMPACT_TOOLBAR=PASS '+JSON.stringify(compactToolbarState));
+      await captureState('20c-builder-compact-toolbar','Visual Builder - item trước, cuối chỉ còn hai nút section');
+      console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
+      await browser.close();
+      return;
+    }
 
     // Exercise the real authenticated inspector without CMS writes.
     // One slow first schema read makes the skeleton observable; subsequent
