@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Offline contract for PHP-signed public static inventory; never contacts WordPress."""
+import base64
 import contextlib
+import gzip
 import importlib.util
 import io
 import json
@@ -99,8 +101,17 @@ class AquaThanhXuanPreparedReuseTests(unittest.TestCase):
                     unzip.main()
 
                 self.assertEqual(captured["action"], "prepare_reuse")
-                self.assertEqual(captured["image_marker"], image_marker)
-                self.assertEqual(captured["static_marker"], static_marker)
+                self.assertEqual(captured["marker_encoding"], "gzip-base64")
+                decoded_image = gzip.decompress(base64.b64decode(
+                    captured["image_marker_gzip_b64"], validate=True
+                )).decode("utf-8")
+                decoded_static = gzip.decompress(base64.b64decode(
+                    captured["static_marker_gzip_b64"], validate=True
+                )).decode("utf-8")
+                self.assertEqual(decoded_image, image_marker)
+                self.assertEqual(decoded_static, static_marker)
+                self.assertNotIn("image_marker", captured)
+                self.assertNotIn("static_marker", captured)
                 self.assertRegex(captured["prepare_id"], r"^[0-9a-f]{32}$")
                 ticket = json.loads(Path("source/.aquathanhxuan-prepared-reuse.json").read_text())
                 self.assertEqual(ticket, {"format": 1, "prepare_id": captured["prepare_id"]})
