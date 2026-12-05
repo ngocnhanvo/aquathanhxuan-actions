@@ -2,10 +2,10 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Final post-deploy QA after loading-lock attribute fix: sidebar controls must be hidden while skeleton is active and restored after load.",
-  "attempt": 20,
-  "note": "Read-only Playwright; verify loading sidebar exposes no functional controls and cached selections remain instant.",
+  "purpose": "Final post-deploy QA for compact Visual Builder sidebar: item panel first, internal bulk diagnostics hidden, footer only Hoán đổi section + Làm mới section.",
+  "attempt": 21,
+  "note": "Read-only Playwright; verify compact Builder layout on production without CMS mutation.",
   "focused_test": "selection_skeleton",
-  "php_source_sha": "88a95a12baf3b711f856e9789cfa0965d180ea51",
-  "php_release_run": 47533822764
+  "php_source_sha": "4887f00e09629f713acf3e042340d5457be9edd2",
+  "php_release_run": 47536884783
 }
