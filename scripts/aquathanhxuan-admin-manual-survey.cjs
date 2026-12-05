@@ -308,16 +308,24 @@ async function capture(page,key,route,extra={}){
       throw new Error('Static Hero item marker unavailable for edit verification');
     }
 
-    // Select section and show contextual item management.
+    // Select section and show contextual item management. Clear any
+    // prefetch to guarantee a true cold case and wait for the matching source.
+    await page.evaluate(()=>window.escVBSelectionCache?.invalidateTable('home_01'));
     await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
     await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:15000});
-    await page.waitForFunction(() => !document.querySelector('#esc-vb-item-new')?.disabled,
+    await page.waitForFunction(() =>
+      document.querySelector('#esc-vb-item-context')?.textContent?.includes('home_01') &&
+      !document.querySelector('#esc-vb-item-new')?.disabled,
       null,{timeout:15000});
-    if(itemReads.get('home_01')!==1)throw new Error('First home_01 section selection did not read once');
+    if(itemReads.get('home_01')!==1)
+      throw new Error('First home_01 section selection expected one read, got '+itemReads.get('home_01'));
     await staticHeroItem.click({position:{x:12,y:12},timeout:15000});
     await page.waitForTimeout(150);
     await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
-    await page.waitForTimeout(150);
+    await page.waitForFunction(() =>
+      document.querySelector('#esc-vb-item-context')?.textContent?.includes('home_01') &&
+      !document.querySelector('#esc-vb-item-new')?.disabled,
+      null,{timeout:15000});
     if(itemReads.get('home_00')!==1||itemReads.get('home_01')!==1||
        !await page.locator('#esc-vb-selection-skeleton').isHidden())
       throw new Error('Re-selecting cached sections caused redundant reads/skeleton');
@@ -326,7 +334,9 @@ async function capture(page,key,route,extra={}){
     await page.evaluate(()=>window.dispatchEvent(
       new CustomEvent('esc-vb-source-changed',{detail:{tableId:'home_01'}})));
     await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
-    await page.waitForFunction(() => !document.querySelector('#esc-vb-item-new')?.disabled,
+    await page.waitForFunction(() =>
+      document.querySelector('#esc-vb-item-context')?.textContent?.includes('home_01') &&
+      !document.querySelector('#esc-vb-item-new')?.disabled,
       null,{timeout:15000});
     if(itemReads.get('home_01')!==2)
       throw new Error('Invalidated home_01 section should refetch once: '+itemReads.get('home_01'));
