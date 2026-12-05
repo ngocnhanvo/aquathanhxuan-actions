@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "903b297a6bbbe887316e4b92323b6c772cc32e0a",
+  "reason": "compress prepared reuse markers while preserving exact marker SHA binding"
+}
