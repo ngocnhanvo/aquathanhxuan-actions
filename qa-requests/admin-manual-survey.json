@@ -2,8 +2,8 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Verify production scoped skeleton reset fix (PHP SHA 0c23539): first cold-load visible, reselect cache no extra item-schema, invalidate refetch, no CMS writes.",
-  "attempt": 12,
+  "purpose": "Trace selection skeleton begin/finish/reset call order in live WordPress while first item-schema request is delayed, read-only.",
+  "attempt": 13,
   "note": "UI verification only: blocked all WordPress CMS writes by Playwright route.",
   "focused_test": "selection_skeleton"
 }
