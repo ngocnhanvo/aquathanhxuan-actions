@@ -253,7 +253,7 @@ jobs:
           CACHE_V3_PREFIX: aquathanhxuan-prod-dot-cache-v3-${{ runner.os }}-
         run: |
           set -euo pipefail
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          python3 - <<'PY'
           import hashlib, os, time
           from pathlib import Path
 
@@ -279,15 +279,17 @@ jobs:
           unchanged = fingerprint == previous
           already_v3 = bool(prefix and matched.startswith(prefix))
           save_required = (not unchanged) or (not already_v3)
-          print('fingerprint=' + fingerprint)
-          print('files=' + str(files))
-          print('bytes=' + str(total))
-          print('elapsed_ms=' + str(round((time.monotonic() - started) * 1000)))
-          print('unchanged=' + ('true' if unchanged else 'false'))
-          print('save_required=' + ('true' if save_required else 'false'))
+          elapsed = round((time.monotonic() - started) * 1000)
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf8') as out:
+              out.write('fingerprint=' + fingerprint + '\n')
+              out.write('files=' + str(files) + '\n')
+              out.write('bytes=' + str(total) + '\n')
+              out.write('elapsed_ms=' + str(elapsed) + '\n')
+              out.write('unchanged=' + ('true' if unchanged else 'false') + '\n')
+              out.write('save_required=' + ('true' if save_required else 'false') + '\n')
+          print('AQUA_DOT_CACHE_AFTER files=%d bytes=%d hash_ms=%d unchanged=%d save_required=%d' % (
+              files, total, elapsed, 1 if unchanged else 0, 1 if save_required else 0))
           PY
-          echo "AQUA_DOT_CACHE_UNCHANGED=${{ steps.astro_cache_after.outputs.unchanged }}"
-          echo "AQUA_DOT_CACHE_SAVE_REQUIRED=${{ steps.astro_cache_after.outputs.save_required }}"
 
       - name: Validate compiled Astro dist output
         timeout-minutes: 3
