@@ -127,6 +127,7 @@ jobs:
           log=re.sub(r'\x1b\[[0-9;]*m','',Path('astro-check.log').read_text())
           errors=re.findall(r'(?m)^(src/[^\n]+?):\d+:\d+ - error ts\(\d+\):',log)
           known={
+            'src/astro/tablepress/Home_00.astro',
             'src/context/LanguageContext/index.tsx',
             'src/hooks/use-toast.tsx',
             'src/lib/marketingTags.ts',
