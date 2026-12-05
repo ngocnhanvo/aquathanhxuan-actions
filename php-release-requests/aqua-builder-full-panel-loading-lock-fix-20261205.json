@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "88a95a12baf3b711f856e9789cfa0965d180ea51",
+  "reason": "Fix Visual Builder loading lock attribute so full-sidebar CSS actually hides all controls during canonical reads; keep cache behavior unchanged."
+}
