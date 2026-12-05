@@ -115,8 +115,9 @@ async function apiPost(path,body){
   result.checks.push({stage:'Terms checkbox unlocks submit before authoritative cart sync completes',
     status:'PASS',unlock_ms:unlockMs,authoritative_sync_held:true});save();
   await earlyTerms.uncheck();
+  // The handler only holds the first matching cart sync. Keep it registered so
+  // the in-flight route can continue exactly once after the gate is released.
   releaseCheckoutCartSync();
-  await page.unroute('**/api/cart?*');
   await page.waitForFunction(()=>{
     const c=document.querySelector('#checkout-cart-container');
     return c && /2[.,]700[.,]000/.test(c.textContent||'') &&
