@@ -198,6 +198,24 @@ async function capture(page,key,route,extra={}){
     if(footerCopyOnly){
       const footer=preview.locator('#footer-contact');
       await footer.waitFor({state:'visible',timeout:120000});
+      const cmsProjection=await page.evaluate(async()=>{
+        const response=await fetch('/wp-json/wp/v2/thong-tin-chung?status=publish&per_page=100&_fields=id,esc_footer_copy',{
+          credentials:'same-origin',cache:'no-store'
+        });
+        const body=await response.json().catch(()=>null);
+        return {status:response.status,
+          count:Array.isArray(body)?body.length:0,
+          complete:Array.isArray(body)&&body.some(item=>{
+            const copy=item?.esc_footer_copy;
+            return copy&&['footer_title_featured','footer_title_support',
+              'footer_title_contact','footer_label_address','footer_label_phone',
+              'footer_label_email','footer_tagline','footer_copyright_prefix']
+              .every(key=>typeof copy[key]==='string'&&copy[key].trim());
+          })};
+      });
+      if(cmsProjection.status!==200||!cmsProjection.complete)
+        throw Error('WordPress Info REST copy projection missing: '+JSON.stringify(cmsProjection));
+      console.log('MANUAL_BUILDER_FOOTER_REST=PASS '+JSON.stringify(cmsProjection));
       const fields=[
         'footer_title_featured','footer_title_support','footer_title_contact',
         'footer_label_address','footer_label_phone','footer_label_email',
