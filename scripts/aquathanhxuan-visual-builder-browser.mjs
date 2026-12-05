@@ -45,7 +45,9 @@ assert(textEditorUi.includes('let itemRowScope = null;') &&
   textEditorUi.includes("section.source === 'ESC Table' && !field") &&
   textEditorUi.includes("event.data?.type === 'esc-vb-product-selected'") &&
   textEditorUi.includes("if (event.data.itemContext === true) return;") &&
-  textEditorUi.includes("panel.style.display = 'none'"),
+  textEditorUi.includes("panel.style.display = 'none'") &&
+  textEditorUi.includes('if(!mappedRow?.editable||!exactSourceField)') &&
+  textEditorUi.includes("mappedRow.field===fieldHint"),
   'Text editor must stay hidden for item/readonly clicks and open only from an explicit editable field');
 for (const module of ['shared-menu', 'shared-footer', 'shared-footer-media', 'shared-footer-assets']) {
   assert(plugin.includes(`/includes/${module}.php`), `${module} is not wired into WordPress`);
