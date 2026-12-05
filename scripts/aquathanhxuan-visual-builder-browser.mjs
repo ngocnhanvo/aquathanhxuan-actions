@@ -33,6 +33,8 @@ const listenerStart = preview.indexOf('        document.addEventListener("click"
 const listenerEnd = preview.indexOf('\n        }, true);', listenerStart);
 assert(policyStart >= 0 && listenerStart > policyStart && listenerEnd > listenerStart,
   'Actual generic preview interaction contract is missing');
+assert(preview.includes('[data-esc-source-table="' + "' + id + '" + '"]'),
+  'Refresh section must accept canonical data-esc-source-table roots');
 const clickPolicy = preview.slice(policyStart, listenerEnd + '\n        }, true);'.length);
 const plugin = await readFile(path.join(php, 'wp-content/plugins/esc-visual-builder/esc-visual-builder.php'), 'utf8');
 for (const module of ['shared-menu', 'shared-footer', 'shared-footer-media', 'shared-footer-assets']) {
@@ -289,6 +291,22 @@ try {
     assert.equal(await page.locator('[data-esc-builder-product-id="82485"]')
       .getAttribute('data-esc-vb-product-selected'),null,
       'Selecting another card clears prior selection highlight');
+
+    // Canonical source-only components must still select exact item rows.
+    await page.evaluate(() => {
+      const section=document.createElement('section');
+      section.id='source-only-table';
+      section.dataset.escSourceTable='source_only';
+      section.innerHTML='<article id="source-only-row" data-esc-builder-row="0"><span>Source-only item</span></article>';
+      document.querySelector('main').append(section);
+    });
+    await page.click('#source-only-row span');
+    assert.deepEqual(await page.evaluate(() => {
+      const item=window.__productMessages.at(-1);
+      return [item?.type,item?.tableId,item?.row];
+    }),['esc-vb-item-selected','source_only',0],
+      'Canonical data-esc-source-table root must select its exact item row');
+    console.log('SOURCE_ONLY_ESC_ITEM_SELECTION=PASS');
 
     await page.evaluate(() => window.dispatchEvent(new MessageEvent('message',{
       origin:'https://admin.example.test',source:window,
