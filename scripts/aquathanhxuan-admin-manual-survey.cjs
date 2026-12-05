@@ -329,7 +329,7 @@ async function capture(page,key,route,extra={}){
         const field='footer_copyright_prefix';
         const target=footer.locator('[data-esc-vb-footer-field="'+field+'"]').first();
         const textarea=page.locator('#esc-vb-footer-value');
-        const saveButton=page.locator('#esc-vb-footer-editor button.button-primary');
+        const saveButton=page.locator('#esc-vb-footer-editor button').filter({hasText:'Lưu WordPress'}).first();
         const cancelButton=page.locator('#esc-vb-footer-editor button').filter({hasText:'Hủy thay đổi'});
         const readCMS=async()=>page.evaluate(async()=>{
           const response=await fetch('/wp-json/wp/v2/thong-tin-chung?status=publish&per_page=100&_fields=id,esc_footer_copy',{
