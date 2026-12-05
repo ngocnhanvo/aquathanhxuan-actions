@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "27c8949aa8fff7d776ab1a0961a30cbb429475f1",
+  "reason": "Visual Builder: hide every right sidebar function while selection data is loading; show full-panel skeleton and restore controls only after all selection reads finish."
+}
