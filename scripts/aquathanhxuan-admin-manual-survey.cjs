@@ -12,7 +12,8 @@ const compactToolbarOnly = requestConfig.focused_test === 'compact_toolbar';
 const itemParentSectionOnly = requestConfig.focused_test === 'item_parent_section';
 const unsupportedItemOnly = requestConfig.focused_test === 'unsupported_item';
 const editableTextOutlineOnly = requestConfig.focused_test === 'editable_text_outline';
-const footerCopyOnly = requestConfig.focused_test === 'footer_copy_fields';
+const footerSaveRestoreOnly = requestConfig.focused_test === 'footer_copy_save_restore';
+const footerCopyOnly = requestConfig.focused_test === 'footer_copy_fields' || footerSaveRestoreOnly;
 if (!USER || !PASS) throw new Error('Missing WordPress admin credentials in GitHub Secrets');
 fs.mkdirSync(OUT, { recursive: true });
 const result = { capturedAt: new Date().toISOString(), baseUrl: WP, screens: [], menu: [], errors: [] };
@@ -175,10 +176,25 @@ async function capture(page,key,route,extra={}){
   // those requests, but intercept all known editing, product and order writes.
   await context.unroute('**/*');
   const risky = url => ['/wp-json/cocart/','/wp-json/wc/','/api/cart/'].some(part=>url.includes(part)) || (url.includes('/wp-json/esc-builder/v1/') && ['save','insert','delete','swap','update'].some(part=>url.includes('/'+part)));
+  // Only the one narrowly scoped Footer-copy field and two exact test values
+  // may be written during the explicit save/restore QA mode.
+  const footerSafeWrites=new Set();
+  let footerSaveRequests=0;
   await context.route('**/*', route=>{
     const req=route.request();
-    if (!['GET','HEAD'].includes(req.method()) && risky(req.url()))
+    if (!['GET','HEAD'].includes(req.method()) && risky(req.url())){
+      let authorized=false;
+      if(footerSaveRestoreOnly && req.method()==='POST' &&
+          req.url().split('?')[0]===WP+'/wp-json/esc-builder/v1/save-footer-info'){
+        let body=null;
+        try{body=req.postDataJSON()}catch{}
+        authorized=body?.field==='footer_copyright_prefix' &&
+          typeof body.value==='string' &&
+          footerSafeWrites.has(body.value) && footerSaveRequests<4;
+      }
+      if(authorized){++footerSaveRequests;return route.continue();}
       return route.abort('blockedbyclient');
+    }
     return route.continue();
   });
   const captureState = async (key, heading) => {
@@ -299,6 +315,101 @@ async function capture(page,key,route,extra={}){
       if(!native.includes('pub_aquafooterlinks'))
         throw Error('Native Footer link source mismatch: '+native);
       console.log('MANUAL_BUILDER_FOOTER_LINK=PASS '+JSON.stringify({owner:'pub_aquafooterlinks',textEditor:true}));
+      if(footerSaveRestoreOnly){
+        const field='footer_copyright_prefix';
+        const target=footer.locator('[data-esc-vb-footer-field="'+field+'"]').first();
+        const textarea=page.locator('#esc-vb-footer-value');
+        const saveButton=page.locator('#esc-vb-footer-editor button.button-primary');
+        const cancelButton=page.locator('#esc-vb-footer-editor button').filter({hasText:'Hủy thay đổi'});
+        const readCMS=async()=>page.evaluate(async()=>{
+          const response=await fetch('/wp-json/wp/v2/thong-tin-chung?status=publish&per_page=100&_fields=id,esc_footer_copy',{
+            credentials:'same-origin',cache:'no-store'
+          });
+          if(!response.ok)throw Error('Footer REST readback HTTP '+response.status);
+          const body=await response.json();
+          if(!Array.isArray(body)||body.length!==1||!body[0]?.esc_footer_copy)
+            throw Error('Footer Info REST source missing or ambiguous');
+          return {id:body[0].id,copy:body[0].esc_footer_copy};
+        });
+        const baseline=await readCMS();
+        const original=baseline.copy[field];
+        if(typeof original!=='string'||!original.trim()||original.length>430)
+          throw Error('Unsafe Footer original: refusing controlled write');
+        const modified=original+' · QA';
+        footerSafeWrites.add(original);
+        footerSafeWrites.add(modified);
+        const copyEquals=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+        const saveAndVerify=async(value)=>{
+          const before=await readCMS();
+          if(before.id!==baseline.id)throw Error('WordPress Info owner switched');
+          if(before.copy[field]===value)return;
+          if(await cancelButton.isVisible().catch(()=>false) &&
+             await cancelButton.isEnabled().catch(()=>false))
+            await cancelButton.click();
+          await target.click({timeout:25000});
+          await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
+          await page.waitForFunction(expected=>{
+            const pane=document.querySelector('#esc-vb-footer-editor');
+            const el=document.querySelector('#esc-vb-footer-value');
+            return Boolean(pane?.getClientRects().length)&&!!el&&!el.disabled&&
+              el.value.trim()===expected;
+          },before.copy[field],{timeout:25000});
+          await textarea.fill(value);
+          await saveButton.click({timeout:25000});
+          await page.waitForFunction(expected=>{
+            const input=document.querySelector('#esc-vb-footer-value');
+            const text=document.querySelector('#esc-vb-footer-editor [role=status]')?.textContent||'';
+            return input?.value.trim()===expected&&/đã lưu WordPress|WordPress đã lưu/i.test(text);
+          },value,{timeout:35000});
+          for(let attempt=0;attempt<5;attempt++){
+            const readback=await readCMS();
+            if(readback.id===baseline.id && readback.copy[field]===value)return;
+            await pause(800);
+          }
+          throw Error('Footer REST readback mismatch after Save');
+        };
+        let writeError=null;
+        try{
+          await saveAndVerify(modified);
+          const changed=await readCMS();
+          if(!copyEquals(
+              Object.fromEntries(Object.entries(changed.copy).filter(([k])=>k!==field)),
+              Object.fromEntries(Object.entries(baseline.copy).filter(([k])=>k!==field))
+          ))throw Error('Unrelated Footer copy changed during controlled Save');
+          console.log('MANUAL_BUILDER_FOOTER_SAVE_READBACK=PASS '+JSON.stringify({
+            field,scoped:true,changed:true,restored:false
+          }));
+        }catch(error){
+          writeError=error;
+          console.log('MANUAL_BUILDER_FOOTER_SAVE_CHECK_ERROR '+String(error.message).slice(0,170));
+        }finally{
+          // Do not leave a temporary label in production, even if the test failed.
+          let cleanupError=null;
+          for(let attempt=0;attempt<3;attempt++){
+            try{
+              const state=await readCMS();
+              if(state.id!==baseline.id)throw Error('Info owner changed before cleanup');
+              if(state.copy[field]!==original)await saveAndVerify(original);
+              const restored=await readCMS();
+              if(restored.id!==baseline.id||!copyEquals(restored.copy,baseline.copy))
+                throw Error('Footer cleanup mismatched original WordPress copy');
+              cleanupError=null;
+              break;
+            }catch(error){
+              cleanupError=error;
+              await pause(1000);
+            }
+          }
+          if(cleanupError){
+            console.error('MANUAL_BUILDER_FOOTER_CLEANUP_FAILED '+String(cleanupError.message).slice(0,170));
+            throw Error('FOOTER_CLEANUP_FAILED: '+String(cleanupError.message).slice(0,170));
+          }
+          console.log('MANUAL_BUILDER_FOOTER_RESTORE=PASS '+JSON.stringify({
+            field,unchangedOtherFields:true,originalRestored:true,cleanupRemaining:0
+          }));
+        }
+        if(writeError)throw writeError;
+      }
       await captureState('20l-footer-cms-fields','Visual Builder - sửa tiêu đề và chữ Footer');
       console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
       await browser.close();
