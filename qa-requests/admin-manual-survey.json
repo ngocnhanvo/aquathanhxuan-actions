@@ -2,7 +2,8 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Validate cold-load skeleton deterministically after clearing the browser-only cache; verify warm item/section click reuses data, and simulated invalidation refetches; no CMS writes.",
-  "attempt": 10,
-  "note": "UI verification only: blocked all WordPress CMS writes by Playwright route."
+  "purpose": "Focused, read-only live Builder QA: deterministic cold first select, warm item/section cache no extra HTTP, invalidation refetch; diagnostic logs.",
+  "attempt": 11,
+  "note": "UI verification only: blocked all WordPress CMS writes by Playwright route.",
+  "focused_test": "selection_skeleton"
 }
