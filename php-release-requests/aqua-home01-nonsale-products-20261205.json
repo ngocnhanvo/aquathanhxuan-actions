@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "8e0d0d52999d091d64abaa407fdb93c2ab24feda",
+  "reason": "Bỏ điều kiện bắt buộc giảm giá trong home_01; Builder cho phép sản phẩm không-sale hiển thị ngay."
+}
