@@ -13,7 +13,7 @@ import re
 
 SEGMENT = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
-EXTENSION = re.compile(r"\.(?:html|css|js|json)$")
+EXTENSION = re.compile(r"\.(?:html|css|js|json|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot|pdf)$")
 MAX_FILES = 5000
 MAX_TOTAL = 104857600
 MAX_SINGLE = 26214400
@@ -73,9 +73,13 @@ def main():
     if not signed_file.is_file():
         print("AQUATHANHXUAN_STATIC_DELTA=FULL_ZIP no-signed-inventory")
         return
-    remote = json.loads(signed_file.read_text(encoding="utf-8")).get("static")
+    inventory = json.loads(signed_file.read_text(encoding="utf-8"))
+    remote = inventory.get("static")
     if remote is None:
         print("AQUATHANHXUAN_STATIC_DELTA=FULL_ZIP php-static-not-supported")
+        return
+    if inventory.get("static_scope") != "exclude-images-v2-media":
+        print("AQUATHANHXUAN_STATIC_DELTA=FULL_ZIP php-static-scope-not-verified")
         return
     if not isinstance(remote, dict):
         raise ValueError("Invalid signed static inventory")
@@ -109,7 +113,7 @@ def main():
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as handle:
-            handle.write("- AQUATHANHXUAN static delta: %d/%d unchanged HTML/CSS/JS/JSON, "
+            handle.write("- AQUATHANHXUAN static delta: %d/%d unchanged public static/media/font files, "
                          "%d bytes omitted; PHP verifies restored staging.\n" %
                          (len(reuse), len(local), saved))
 
