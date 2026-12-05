@@ -102,10 +102,20 @@ async function capture(page,key,route,extra={}){
     const u=new URL(productEdit,WP+'/wp-admin/');
     if(u.origin===new URL(WP).origin&&u.pathname.endsWith('/post.php')){
       await capture(page,'07-product-edit-general',u.toString());
+      const productPanel=page.locator('#woocommerce-product-data');
+      if(await productPanel.count()){
+        await productPanel.scrollIntoViewIfNeeded().catch(()=>{});
+        await mask(page);
+        await page.screenshot({path:path.join(OUT,'07b-product-data-general.png'),fullPage:false});
+        result.screens.push({key:'07b-product-data-general',file:'07b-product-data-general.png',
+          path:'/wp-admin/post.php?action=edit&post_type=product',heading:'Dữ liệu sản phẩm - chung',status:200});
+      }
       const tabs=[['08-product-edit-inventory','li.inventory_options a'],['09-product-edit-shipping','li.shipping_options a'],['10-product-edit-attributes','li.attribute_options a']];
       for(const [key,selector]of tabs){
         const el=page.locator(selector).first();if(!(await el.count()))continue;
-        await el.click({timeout:5000}).catch(()=>{});await pause(400);await mask(page);
+        await el.click({timeout:5000}).catch(()=>{});await pause(400);
+        await page.locator('#woocommerce-product-data').scrollIntoViewIfNeeded().catch(()=>{});
+        await mask(page);
         await page.screenshot({path:path.join(OUT,key+'.png'),fullPage:false});
         result.screens.push({key,file:key+'.png',path:'/wp-admin/post.php?action=edit&post_type=product',heading:key,status:200});
       }
@@ -114,8 +124,17 @@ async function capture(page,key,route,extra={}){
   await capture(page,'11-pages-list','/wp-admin/edit.php?post_type=page');
   const pageEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   if(pageEdit){const u=new URL(pageEdit,WP+'/wp-admin/');if(u.origin===new URL(WP).origin&&u.pathname.endsWith('/post.php'))await capture(page,'12-page-edit',u.toString());}
+  await capture(page,'20-page-visual-builder','/wp-admin/edit.php?post_type=page&page=esc-visual-builder');
+  await capture(page,'21-esc-tables','/wp-admin/admin.php?page=tablepress');
   await capture(page,'13-build-website','/wp-admin/admin.php?page=vcs-build-trigger');
   await capture(page,'14-woocommerce-email','/wp-admin/admin.php?page=wc-settings&tab=email');
+  const settingsButton=await page.locator('a.button').filter({hasText:'Cài đặt'}).first().getAttribute('href').catch(()=>null);
+  if(settingsButton){
+    const buttonUrl=new URL(settingsButton,WP+'/wp-admin/');
+    if(buttonUrl.origin===new URL(WP).origin && buttonUrl.pathname.startsWith('/wp-admin/')){
+      await capture(page,'22-woocommerce-email-template',buttonUrl.toString());
+    }
+  }
   let emailIndex=15;const seen=new Set();
   for(const menu of result.menu){
     for(const m of [{title:menu.title,href:menu.href},...menu.children]){
