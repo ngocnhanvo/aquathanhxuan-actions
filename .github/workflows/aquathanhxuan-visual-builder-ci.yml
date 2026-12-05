@@ -87,6 +87,10 @@ jobs:
           php wp-content/plugins/esc-visual-builder/tests/items-and-sections.test.php
           php wp-content/plugins/esc-visual-builder/tests/nested-table-item-authorization.test.php
           php wp-content/plugins/esc-visual-builder/tests/selection-skeleton.portable.test.php
+          php -l wp-content/plugins/esc-visual-builder/includes/shared-footer.php
+          php -l wp-content/plugins/esc-visual-builder/includes/shared-footer-ui.php
+          php wp-content/plugins/esc-visual-builder/tests/shared-footer-source.test.php
+          php wp-content/plugins/esc-visual-builder/tests/shared-footer-write.test.php
           php wp-content/plugins/esc-visual-builder/tests/item-ui-script.test.php > /tmp/aqua-vb-items.js
           node --check /tmp/aqua-vb-items.js
       - name: Identify PHP source revision
