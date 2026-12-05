@@ -1,13 +1,13 @@
 {
-  "scope": "POST_CART_MUTATION_OPTIMIZATION_PRODUCTION_REGRESSION",
+  "scope": "CHECKOUT_COUPON_DESCRIPTION_PRODUCTION_REGRESSION",
   "project": "aquathanhxuan.com",
   "frontend": "https://aquathanhxuan.io.vn",
-  "astro_sha": "b4165f39e7430123d5e3c0f4eace7d2f87f54358",
+  "astro_sha": "9465fbf23e842adbdb371003fb3bbdaa67470f43",
   "no_order_creation": true,
   "no_payment_attempt": true,
   "cleanup_required": true,
-  "reason": "Final production browser regression aligned to intentionally disabled shipping selector: checkout payload must omit shipping_methods; account/login controls remain hidden; no order/payment.",
-  "attempt": 16,
+  "reason": "Verify checkout renders the authoritative MF5 coupon description returned by /api/cart, matching cart behavior; no real order/payment.",
+  "attempt": 17,
   "php_source_sha": "0e4f9cd77faf3670179eecad0625c92bb4836d61",
   "expected_payment_methods": [
     "cod"
