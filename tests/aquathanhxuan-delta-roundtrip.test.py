@@ -41,6 +41,79 @@ class DeltaZipRoundtrip(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
         return result
 
+    def test_prepared_snapshot_survives_live_mutation_and_restores_exact_release(self):
+        previous = os.getcwd()
+        with tempfile.TemporaryDirectory() as place:
+            os.chdir(place)
+            try:
+                live = Path("live").resolve()
+                stage = Path("stage").resolve()
+                prepared = Path("prepared").resolve()
+                write_tree(live, {
+                    "client/index.html": b"old-entry",
+                    "client/images/stable.webp": b"stable-image",
+                    "client/_astro/stable.js": b"stable-js",
+                })
+                write_tree(stage, {
+                    "client/index.html": b"new-entry",
+                    "client/images/change.webp": b"new-image",
+                    "client/_astro/change.css": b"new-css",
+                })
+                image_files = {
+                    "stable.webp": {
+                        "size": len(b"stable-image"),
+                        "sha256": __import__("hashlib").sha256(b"stable-image").hexdigest(),
+                    },
+                    "change.webp": {
+                        "size": len(b"new-image"),
+                        "sha256": __import__("hashlib").sha256(b"new-image").hexdigest(),
+                    },
+                }
+                static_files = {
+                    "_astro/stable.js": {
+                        "size": len(b"stable-js"),
+                        "sha256": __import__("hashlib").sha256(b"stable-js").hexdigest(),
+                    },
+                    "_astro/change.css": {
+                        "size": len(b"new-css"),
+                        "sha256": __import__("hashlib").sha256(b"new-css").hexdigest(),
+                    },
+                }
+                image_manifest = {"format": 1, "files": image_files, "reuse": ["stable.webp"]}
+                static_manifest = {"format": 1, "files": static_files, "reuse": ["_astro/stable.js"]}
+                (stage / "aquathanhxuan-image-delta.json").write_text(
+                    __import__("json").dumps(image_manifest, separators=(",", ":")))
+                (stage / "aquathanhxuan-static-delta.json").write_text(
+                    __import__("json").dumps(static_manifest, separators=(",", ":")))
+
+                prepared_result = self.php(
+                    "$img=json_decode($argv[4],true);$st=json_decode($argv[5],true);"
+                    "$r=aquathanhxuan_prepare_reuse_snapshot($argv[2],$argv[3],$img,$st);"
+                    "echo $r['images'].','.$r['static'];",
+                    live, prepared,
+                    __import__("json").dumps(image_manifest, separators=(",", ":")),
+                    __import__("json").dumps(static_manifest, separators=(",", ":")),
+                )
+                self.assertEqual(prepared_result.stdout, "1,1")
+
+                # Once prepared, later mutations of the live tree must not affect
+                # the immutable verified snapshot used for this release.
+                (live / "client/images/stable.webp").write_bytes(b"mutated-live-image")
+                (live / "client/_astro/stable.js").write_bytes(b"mutated-live-js")
+
+                restored = self.php(
+                    "echo aquathanhxuan_delta_restore_prepared($argv[2],$argv[3]).',';"
+                    "echo aquathanhxuan_static_restore_prepared($argv[2],$argv[3]);",
+                    stage, prepared,
+                )
+                self.assertEqual(restored.stdout, "1,1")
+                self.assertEqual((stage / "client/images/stable.webp").read_bytes(), b"stable-image")
+                self.assertEqual((stage / "client/_astro/stable.js").read_bytes(), b"stable-js")
+                self.assertEqual((stage / "client/images/change.webp").read_bytes(), b"new-image")
+                self.assertEqual((stage / "client/_astro/change.css").read_bytes(), b"new-css")
+            finally:
+                os.chdir(previous)
+
     def test_delta_zip_restores_exact_release_before_any_live_changes(self):
         previous = os.getcwd()
         with tempfile.TemporaryDirectory() as place:
