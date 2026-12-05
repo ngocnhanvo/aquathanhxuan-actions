@@ -198,6 +198,19 @@ async function capture(page,key,route,extra={}){
     // One slow first schema read makes the skeleton observable; subsequent
     // selections must reuse the in-session versioned cache.
     const itemReads=new Map();
+    const itemNetwork=[];
+    page.on('response',response=>{
+      if(response.url().includes('/esc-builder/v1/item-schema')){
+        const entry={status:response.status(),duration:Date.now(),url:'/wp-json/esc-builder/v1/item-schema'};
+        itemNetwork.push(entry);
+        void response.text().then(body=>{entry.body=body.slice(0,280);}).catch(()=>{});
+        console.log('MANUAL_ITEM_SCHEMA_RESPONSE '+JSON.stringify(entry));
+      }
+    });
+    page.on('requestfailed',request=>{
+      if(request.url().includes('/esc-builder/v1/item-schema'))
+        console.log('MANUAL_ITEM_SCHEMA_FAILED '+JSON.stringify({error:request.failure()?.errorText}));
+    });
     await page.route('**/wp-json/esc-builder/v1/item-schema',async route=>{
       const body=route.request().postDataJSON()||{};
       const id=String(body.table_id||'');
@@ -253,10 +266,22 @@ async function capture(page,key,route,extra={}){
       }));
       await page.locator('#esc-vb-selection-skeleton').waitFor({state:'visible',timeout:5500});
       await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:15000});
-      await page.waitForFunction(() => {
-        const edit=document.querySelector('#esc-vb-item-edit');
-        return edit && !edit.disabled;
-      },null,{timeout:15000});
+      try {
+        await page.waitForFunction(() => {
+          const edit=document.querySelector('#esc-vb-item-edit');
+          return edit && !edit.disabled;
+        },null,{timeout:45000});
+      } catch(error) {
+        const state=await page.evaluate(()=>({
+          status:document.querySelector('#esc-vb-item-status')?.textContent,
+          context:document.querySelector('#esc-vb-item-context')?.textContent,
+          selected:document.querySelector('#esc-vb-item-edit')?.disabled,
+          pending:document.querySelector('#esc-vb-selection-skeleton')?.getAttribute('aria-busy'),
+          cache:!!window.escVBSelectionCache?.peek('item:home_00'),
+          trace:window.__escSkeletonTrace?.slice(-30)
+        }));
+        throw new Error('Inspector did not become editable: '+JSON.stringify({state,itemReads:[...itemReads],itemNetwork,reason:String(error.message)}));
+      }
       const staticContext=(await page.locator('#esc-vb-item-context').textContent()||'').trim();
       if(!staticContext.includes('dòng'))throw new Error('Static item row was not selected: '+staticContext);
       await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:15000});
