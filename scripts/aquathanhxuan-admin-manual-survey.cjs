@@ -190,6 +190,30 @@ async function capture(page,key,route,extra={}){
     await page.waitForTimeout(2600);
     await captureState('20b-builder-home-ready','Visual Builder - trang chủ đã tải');
 
+    // Verify a genuine static ESC Table row exposes Edit without writing CMS.
+    const staticHeroItem=hero.locator('[data-home-slide][data-esc-builder-row]').first();
+    if(await staticHeroItem.count()){
+      await staticHeroItem.click({position:{x:12,y:12},timeout:15000});
+      await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:15000});
+      await page.waitForFunction(() => {
+        const edit=document.querySelector('#esc-vb-item-edit');
+        return edit && !edit.disabled;
+      },null,{timeout:15000});
+      const staticContext=(await page.locator('#esc-vb-item-context').textContent()||'').trim();
+      if(!staticContext.includes('dòng'))throw new Error('Static item row was not selected: '+staticContext);
+      await page.locator('#esc-vb-item-edit').click();
+      await page.locator('#esc-vb-item-dialog').waitFor({state:'visible',timeout:15000});
+      await page.locator('#esc-vb-item-fields [data-esc-item-field]').first()
+        .waitFor({state:'attached',timeout:25000});
+      const heading=(await page.locator('#esc-vb-item-dialog-heading').textContent()||'').trim();
+      if(heading!=='Sửa item')throw new Error('Static edit dialog heading mismatch: '+heading);
+      await captureState('20ba-builder-static-item-edit','Visual Builder - sửa item tĩnh (chưa lưu)');
+      await page.locator('#esc-vb-item-dismiss').click();
+      console.log('MANUAL_BUILDER_STATIC_EDIT=PASS context='+JSON.stringify(staticContext));
+    }else{
+      throw new Error('Static Hero item marker unavailable for edit verification');
+    }
+
     // Select section and show contextual item management.
     await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
     await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:15000});
