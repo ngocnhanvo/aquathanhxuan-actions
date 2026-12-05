@@ -233,12 +233,31 @@ async function capture(page,key,route,extra={}){
         if(!original)throw Error('Empty actual Footer copy: '+field);
         await selected.click({timeout:25000});
         await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
-        await page.waitForFunction(expected=>{
-          const pane=document.querySelector('#esc-vb-footer-editor');
-          const input=document.querySelector('#esc-vb-footer-value');
-          return Boolean(pane?.getClientRects().length)&&
-            Boolean(input)&&!input.disabled&&input.value.trim()===expected;
-        },original,{timeout:45000});
+        try {
+          await page.waitForFunction(expected=>{
+            const pane=document.querySelector('#esc-vb-footer-editor');
+            const input=document.querySelector('#esc-vb-footer-value');
+            return Boolean(pane?.getClientRects().length)&&
+              Boolean(input)&&!input.disabled&&input.value.trim()===expected;
+          },original,{timeout:18000});
+        } catch(error) {
+          const diagnostic=await page.evaluate(expected=>{
+            const panel=document.querySelector('#esc-vb-footer-editor');
+            const input=document.querySelector('#esc-vb-footer-value');
+            return {panelVisible:Boolean(panel?.getClientRects().length),
+              inputEnabled:Boolean(input)&&!input.disabled,
+              currentLength:input?.value.trim().length??null,
+              expectedLength:expected.length,
+              sourceMatchesVisible:input?.value.trim()===expected,
+              caption:(document.querySelector('#esc-vb-footer-caption')?.textContent||'').trim().slice(0,80)};
+          },original);
+          throw Error('Footer field '+field+' editor readback mismatch: '+JSON.stringify(diagnostic));
+        }
+        if(field==='footer_tagline')
+          console.log('MANUAL_BUILDER_FOOTER_TAGLINE_PARITY=PASS '+JSON.stringify({
+            matchesOriginalScreenshot:original==='Chúng tôi đáp ứng mọi nhu cầu cho bể cá của bạn.',
+            textLength:original.length
+          }));
         await footer.locator('[data-esc-vb-text-selected][data-esc-vb-footer-field="'+field+'"]')
           .first().waitFor({state:'visible',timeout:30000});
         const selectedStyle=await selected.evaluate(node=>{
