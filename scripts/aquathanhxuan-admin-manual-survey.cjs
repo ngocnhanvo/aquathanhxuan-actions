@@ -9,6 +9,7 @@ const OUT = path.resolve('artifacts/admin-manual-survey');
 const requestConfig = JSON.parse(fs.readFileSync('qa-requests/admin-manual-survey.json','utf8'));
 const selectionOnly = requestConfig.focused_test === 'selection_skeleton';
 const compactToolbarOnly = requestConfig.focused_test === 'compact_toolbar';
+const itemParentSectionOnly = requestConfig.focused_test === 'item_parent_section';
 if (!USER || !PASS) throw new Error('Missing WordPress admin credentials in GitHub Secrets');
 fs.mkdirSync(OUT, { recursive: true });
 const result = { capturedAt: new Date().toISOString(), baseUrl: WP, screens: [], menu: [], errors: [] };
@@ -88,7 +89,7 @@ async function capture(page,key,route,extra={}){
     if(!['GET','HEAD'].includes(req.method())){console.log('MANUAL_BLOCKED_NON_GET '+req.method()+' '+safePath(req.url()));return route.abort('blockedbyclient');}
     return route.continue();
   });
-  if(!selectionOnly&&!compactToolbarOnly){
+  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly){
   await capture(page,'01-dashboard','/wp-admin/index.php');
   result.menu=await page.evaluate(()=>Array.from(document.querySelectorAll('#adminmenu li.menu-top')).map(li=>({
     title:(li.querySelector('a.menu-top .wp-menu-name')?.innerText||'').trim().slice(0,60),
@@ -190,6 +191,53 @@ async function capture(page,key,route,extra={}){
     const preview=page.frameLocator('#esc-vb-frame');
     const hero=preview.locator('[data-aqua-home-hero]').first();
     const sale=preview.locator('[data-aqua-home-sale]').first();
+
+    if(itemParentSectionOnly){
+      const home07=preview.locator('[data-tablepress-preview="home_07"]').first();
+      await home07.waitFor({state:'visible',timeout:120000});
+      const product=home07.locator('[data-esc-builder-product-id][data-esc-vb-product-readonly="true"]').first();
+      await product.waitFor({state:'visible',timeout:30000});
+      const nested=await product.evaluate(el=>({
+        productId:el.getAttribute('data-esc-builder-product-id')||'',
+        childTable:el.closest('[data-esc-source-table]')?.getAttribute('data-esc-source-table')||'',
+        wrapperTable:el.closest('[data-tablepress-preview]')?.getAttribute('data-tablepress-preview')||''
+      }));
+      if(!/^\d+$/.test(nested.productId)||!nested.childTable||nested.childTable==='home_07'||nested.wrapperTable!=='home_07')
+        throw new Error('Nested Home 07 Product source is not identifiable: '+JSON.stringify(nested));
+      await product.locator('a').first().click({timeout:25000});
+      await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:30000});
+      await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:45000});
+      await page.waitForFunction(({childTable})=>{
+        const item=(document.querySelector('#esc-vb-item-context')?.textContent||'').trim();
+        const caption=(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim();
+        const summary=(document.querySelector('#esc-vb-section-summary')?.textContent||'').trim();
+        return item.includes(childTable)&&caption.includes('home_07')&&summary.includes('home_07');
+      },{childTable:nested.childTable},{timeout:45000});
+      const state=await page.evaluate(childTable=>({
+        itemContext:(document.querySelector('#esc-vb-item-context')?.textContent||'').trim(),
+        textCaption:(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim(),
+        sectionSummary:(document.querySelector('#esc-vb-section-summary')?.textContent||'').trim(),
+        textVisible:Boolean(document.querySelector('#esc-vb-text-editor')?.getClientRects().length),
+        childTable
+      }),nested.childTable);
+      if(!state.itemContext.includes(nested.childTable)||state.itemContext.includes('home_02')||
+         !state.textCaption.includes('home_07')||state.textCaption.includes('home_02')||
+         !state.sectionSummary.includes('home_07')||!state.textVisible)
+        throw new Error('Item/parent section inspector mismatch: '+JSON.stringify(state));
+      if(await home07.locator('[data-esc-builder-selected]').count()===0)
+        throw new Error('Home 07 wrapper did not receive Builder section selection');
+      await page.locator('#esc-vb-section-order-open').click();
+      await page.locator('#esc-vb-section-order-body').waitFor({state:'visible',timeout:30000});
+      const swapSource=(await page.locator('#esc-vb-section-swap-source').textContent()||'').trim();
+      if(!swapSource.includes('home_07'))
+        throw new Error('Section swap still points away from Home 07: '+swapSource);
+      await page.locator('#esc-vb-section-order-cancel').click();
+      console.log('MANUAL_BUILDER_ITEM_PARENT_SECTION=PASS '+JSON.stringify({...nested,...state,swapSource}));
+      await captureState('20c-builder-item-parent-section','Visual Builder - item và section cha đồng bộ');
+      console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
+      await browser.close();
+      return;
+    }
 
     if(compactToolbarOnly){
       await sale.waitFor({state:'visible',timeout:120000});
@@ -551,7 +599,7 @@ async function capture(page,key,route,extra={}){
     result.errors.push({key:'20-builder-states',error:String(e.message).slice(0,250)});
     console.log('MANUAL_BUILDER_STATE_ERROR '+String(e.stack||e).slice(0,700));
   }
-  if(!selectionOnly&&!compactToolbarOnly){
+  if(!selectionOnly&&!compactToolbarOnly&&!itemParentSectionOnly){
   await capture(page,'23-general-info-list','/wp-admin/edit.php?post_type=thong-tin-chung');
   const infoEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   if(infoEdit){
@@ -600,7 +648,7 @@ async function capture(page,key,route,extra={}){
   }
   fs.writeFileSync(path.join(OUT,'survey.json'),JSON.stringify(result,null,2));
   console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
-  if((selectionOnly||compactToolbarOnly)&&result.errors.length)process.exitCode=1;
+  if((selectionOnly||compactToolbarOnly||itemParentSectionOnly)&&result.errors.length)process.exitCode=1;
   await browser.close();
 })().catch(e=>{
   console.error('MANUAL_SURVEY_ERROR='+String(e.message).slice(0,300));
