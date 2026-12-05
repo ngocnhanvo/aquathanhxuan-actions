@@ -144,6 +144,48 @@ class UploadContracts(unittest.TestCase):
             upload.transfer_once(ftp, self.archive, self.digest)
         self.assertEqual(ftp.files[upload.FINAL_NAME], b"old")
 
+    def test_parallel_chunks_create_verified_ticket_and_cleanup(self):
+        shared = {}
+        clients = []
+        def connector(*args):
+            client = FakeFTPS(shared)
+            clients.append(client)
+            return client
+        ticket = Path(self.tmp.name) / "chunks.json"
+        sizes = upload.upload_parallel_chunks(
+            "ftp.example.org", 21, "/domains/aquathanhxuan.io.vn/public_html/",
+            self.archive, self.digest, count=4, connector=connector,
+            sleep=lambda _: None, ticket_path=ticket,
+        )
+        self.assertEqual(sum(sizes), len(self.payload))
+        chunks = [
+            shared[upload.parallel_chunk_name(self.digest, i)]
+            for i in range(4)
+        ]
+        self.assertEqual(b"".join(chunks), self.payload)
+        import json
+        saved = json.loads(ticket.read_text())
+        self.assertEqual(saved["transport"], "ftps_chunks_v1")
+        self.assertEqual(saved["sha256"], self.digest)
+        self.assertEqual(saved["chunk_count"], 4)
+        self.assertEqual(saved["chunk_sizes"], sizes)
+
+        upload.cleanup_parallel_chunks(
+            "ftp.example.org", 21, "/domains/aquathanhxuan.io.vn/public_html/",
+            self.digest, 4, connector=connector,
+        )
+        for i in range(4):
+            self.assertNotIn(upload.parallel_chunk_name(self.digest, i), shared)
+        self.assertTrue(all(client.closed for client in clients))
+
+    def test_parallel_chunk_reuses_exact_remote_size(self):
+        data = self.payload[:200000]
+        name = upload.parallel_chunk_name(self.digest, 0)
+        ftp = FakeFTPS({name: data})
+        upload.upload_chunk_once(ftp, name, data)
+        self.assertEqual(ftp.rest_offsets, [])
+        self.assertEqual(ftp.files[name], data)
+
     def test_auth_errors_fail_fast(self):
         def bad_connector(*_args):
             raise ftplib.error_perm("530 Not logged in")
