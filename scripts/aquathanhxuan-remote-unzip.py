@@ -101,8 +101,8 @@ def signed_post(endpoint, token, data, timeout):
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ("verify", "manifest", "prepare", "unpack"):
-        raise ValueError("Usage: aquathanhxuan-remote-unzip.py verify|manifest|prepare|unpack")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("verify", "manifest", "prepare", "cleanup-previous", "unpack"):
+        raise ValueError("Usage: aquathanhxuan-remote-unzip.py verify|manifest|prepare|cleanup-previous|unpack")
     mode = sys.argv[1]
     config = os.environ["ENV_FILE"]
     client_url = env_value(config, "WC_URL_CLIENT")
@@ -223,6 +223,24 @@ def main():
         target_file.write_text(json.dumps(inventory, sort_keys=True),
                                encoding="utf-8")
         print("AQUATHANHXUAN_IMAGE_DELTA_REMOTE_IMAGES=%d remote_bytes=%d" % (len(images), total))
+        return
+
+    if mode == "cleanup-previous":
+        started = time.monotonic()
+        result = signed_post(backend + "/aquathanhxuan-unzip.php", token, {
+            "action": "cleanup_previous_backup",
+            **common,
+        }, 90)
+        if (result.get("host") != client_host or result.get("target") != ftp_target
+                or type(result.get("removed")) is not bool
+                or type(result.get("cleanup_ms")) is not int
+                or result["cleanup_ms"] < 0 or result["cleanup_ms"] > 90000):
+            raise RuntimeError("Previous backup cleanup response does not match this deployment")
+        print("AQUA_PREVIOUS_BACKUP_CLEANUP removed=%d seconds=%.3f server_ms=%d" % (
+            1 if result["removed"] else 0,
+            time.monotonic() - started,
+            result["cleanup_ms"],
+        ))
         return
 
     if mode == "prepare":
@@ -359,8 +377,9 @@ def main():
     if isinstance(timings, dict) and all(type(timings.get(k)) is int
             and 0 <= timings[k] <= 240000 for k in required):
         selected = {k: timings[k] for k in required}
-        if type(timings.get("chunk_merge")) is int and 0 <= timings["chunk_merge"] <= 240000:
-            selected["chunk_merge"] = timings["chunk_merge"]
+        for optional in ("chunk_merge", "backup_retain"):
+            if type(timings.get(optional)) is int and 0 <= timings[optional] <= 240000:
+                selected[optional] = timings[optional]
         print("AQUA_ACTIVATE_PHP_MS " + json.dumps(selected, sort_keys=True))
 
 
