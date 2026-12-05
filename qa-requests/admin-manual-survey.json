@@ -2,11 +2,11 @@
   "project": "aquathanhxuan.com",
   "requested_at": "2026-12-05",
   "mode": "readonly",
-  "purpose": "Verify the exact reported Home 03 combo case: selecting a tool_combo01 Product hides unrelated home_03 text controls, while section tools stay on home_03; also recheck static item row scoping.",
-  "attempt": 30,
-  "note": "Read-only Playwright matching the reported screenshot. No Save/mutation.",
+  "purpose": "Verify item capabilities are source-specific: home_02 is not an item collection, so item actions must be hidden and the right panel must explicitly say unsupported; valid Product/static sources keep only their real capabilities.",
+  "attempt": 31,
+  "note": "Read-only Playwright matching the reported home_02 screenshot. No Save/mutation.",
   "focused_test": "item_parent_section",
-  "php_source_sha": "4630214d8f3c0e75d7f5ea1365d08ab33beada18",
-  "php_release_run": 47542039496,
+  "php_source_sha": "ff71b88e9190fceaefc67e47d053aaf5fbfada48",
+  "php_release_run": 47544095423,
   "astro_source_sha": "2ef253ac5156a00d05b01b38884c7eeaee46c3d7"
 }
