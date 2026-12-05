@@ -123,9 +123,10 @@ async function apiPost(path,body){
     return c && /2[.,]700[.,]000/.test(c.textContent||'') &&
       /2[.,]565[.,]000/.test(c.textContent||'');
   },null,{timeout:15000});
-  assert(await page.locator('#checkout-cart-container img').first().evaluate(
-    img=>img instanceof HTMLImageElement && img.complete && img.naturalWidth>0
-  ),'Checkout product thumbnail must load');
+  await page.waitForFunction(()=>{
+    const img=document.querySelector('#checkout-cart-container img');
+    return img instanceof HTMLImageElement && img.complete && img.naturalWidth>0;
+  },null,{timeout:12000}).catch(()=>{throw Error('Checkout product thumbnail must load');});
   assert.equal(await page.locator('#checkout-cart-container').getByText('Thuế', {exact:true}).count(),0,
     'Checkout must not add a separate VAT surcharge');
   result.checks.push({stage:'Checkout thumbnail and tax-inclusive total',status:'PASS'});save();
