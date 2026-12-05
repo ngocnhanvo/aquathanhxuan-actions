@@ -190,13 +190,12 @@ async function capture(page,key,route,extra={}){
     const preview=page.frameLocator('#esc-vb-frame');
     const hero=preview.locator('[data-aqua-home-hero]').first();
     const sale=preview.locator('[data-aqua-home-sale]').first();
-    await hero.waitFor({state:'visible',timeout:55000});
-    await sale.waitFor({state:'visible',timeout:55000});
-    await page.waitForTimeout(2600);
-    await captureState('20b-builder-home-ready','Visual Builder - trang chủ đã tải');
 
     if(compactToolbarOnly){
-      await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
+      await sale.waitFor({state:'visible',timeout:120000});
+      await page.waitForTimeout(1200);
+      await captureState('20b-builder-home-ready','Visual Builder - trang chủ đã tải');
+      await sale.locator('.aqua-sale__bolt').first().click({timeout:25000});
       await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:20000});
       await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:20000});
       await page.locator('#esc-vb-section-order-panel .esc-vb-section-footer-actions').waitFor({state:'visible',timeout:20000});
@@ -228,6 +227,11 @@ async function capture(page,key,route,extra={}){
       await browser.close();
       return;
     }
+
+    await hero.waitFor({state:'visible',timeout:55000});
+    await sale.waitFor({state:'visible',timeout:55000});
+    await page.waitForTimeout(2600);
+    await captureState('20b-builder-home-ready','Visual Builder - trang chủ đã tải');
 
     // Exercise the real authenticated inspector without CMS writes.
     // One slow first schema read makes the skeleton observable; subsequent
