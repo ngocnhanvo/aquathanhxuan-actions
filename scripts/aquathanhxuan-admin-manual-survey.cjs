@@ -270,6 +270,28 @@ async function capture(page,key,route,extra={}){
         })))
       }));
       await page.locator('#esc-vb-selection-skeleton').waitFor({state:'visible',timeout:5500});
+      const loadingPanelState=await page.evaluate(()=>{
+        const sidebar=document.querySelector('#esc-vb-layout .esc-vb-sidebar');
+        const visible=id=>{
+          const el=document.querySelector(id);
+          return Boolean(el && el.getClientRects().length);
+        };
+        return {
+          loading:sidebar?.getAttribute('data-esc-vb-loading'),
+          busy:sidebar?.getAttribute('aria-busy'),
+          skeleton:visible('#esc-vb-selection-skeleton'),
+          inspector:visible('#esc-vb-inspector-details'),
+          check:visible('#esc-vb-check'),
+          items:visible('#esc-vb-item-panel'),
+          text:visible('#esc-vb-text-editor'),
+          image:visible('#esc-vb-image-editor')
+        };
+      });
+      if(loadingPanelState.loading!=='true'||loadingPanelState.busy!=='true'||
+         !loadingPanelState.skeleton||loadingPanelState.inspector||loadingPanelState.check||
+         loadingPanelState.items||loadingPanelState.text||loadingPanelState.image)
+        throw new Error('Loading sidebar still exposes controls: '+JSON.stringify(loadingPanelState));
+      console.log('MANUAL_BUILDER_LOADING_LOCK=PASS '+JSON.stringify(loadingPanelState));
       await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:15000});
       try {
         await page.waitForFunction(() => {
@@ -290,6 +312,16 @@ async function capture(page,key,route,extra={}){
       const staticContext=(await page.locator('#esc-vb-item-context').textContent()||'').trim();
       if(!staticContext.includes('dòng'))throw new Error('Static item row was not selected: '+staticContext);
       await page.locator('#esc-vb-selection-skeleton').waitFor({state:'hidden',timeout:15000});
+      const loadedPanelState=await page.evaluate(()=>({
+        loading:document.querySelector('#esc-vb-layout .esc-vb-sidebar')?.hasAttribute('data-esc-vb-loading'),
+        busy:document.querySelector('#esc-vb-layout .esc-vb-sidebar')?.getAttribute('aria-busy'),
+        items:Boolean(document.querySelector('#esc-vb-item-panel')?.getClientRects().length),
+        editDisabled:document.querySelector('#esc-vb-item-edit')?.disabled
+      }));
+      if(loadedPanelState.loading||loadedPanelState.busy!=='false'||
+         !loadedPanelState.items||loadedPanelState.editDisabled)
+        throw new Error('Sidebar controls were not restored after loading: '+JSON.stringify(loadedPanelState));
+      console.log('MANUAL_BUILDER_LOADING_UNLOCK=PASS '+JSON.stringify(loadedPanelState));
       if(itemReads.get('home_00')!==1)
         throw new Error('First home_00 selection should read item-schema exactly once: '+
           itemReads.get('home_00'));
