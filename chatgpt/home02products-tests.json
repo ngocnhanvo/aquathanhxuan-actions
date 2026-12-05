@@ -1,8 +1,8 @@
 {
-  "run_id": 47546932096,
-  "source_sha": "7283ffe5613a122f12f0cd1b74968c453d806782",
-  "preview": "success",
+  "run_id": 47548033394,
+  "source_sha": "cf8f8b678b43702bb31c68e493c5855154431768",
+  "preview": "failure",
   "native": "success",
   "data": "success",
-  "checked_at": "2026-12-05T17:18:01.062Z"
+  "checked_at": "2026-12-05T17:29:29.392Z"
 }\n
