@@ -76,7 +76,8 @@ class DeltaZipRoundtrip(unittest.TestCase):
                 write_tree(deploy, new)
                 response = self.php(
                     "echo json_encode(array('images'=>aquathanhxuan_delta_collect($argv[2].'/client/images'),"
-                    "'static'=>aquathanhxuan_static_collect($argv[2].'/client')));", live)
+                    "'static'=>aquathanhxuan_static_collect($argv[2].'/client'),"
+                    "'static_scope'=>'exclude-images-v2-media'));", live)
                 Path(".aquathanhxuan-remote-image-manifest.json").write_text(response.stdout)
                 IMAGE["main"]()
                 STATIC["main"]()
@@ -110,7 +111,7 @@ class DeltaZipRoundtrip(unittest.TestCase):
                     bundle.extractall(bad_stage)
                 result = self.php("aquathanhxuan_delta_restore($argv[2],$argv[3]);",
                                   bad_stage, live, expect_success=False)
-                self.assertIn("Reusable image hash mismatch", result.stderr)
+                self.assertIn("Staged image checksum mismatch", result.stderr)
                 self.assertEqual(snapshot(live), mutated)
             finally:
                 os.chdir(previous)
