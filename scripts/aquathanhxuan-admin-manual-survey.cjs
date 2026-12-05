@@ -150,6 +150,99 @@ async function capture(page,key,route,extra={}){
   const pageEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
   if(pageEdit){const u=new URL(pageEdit,WP+'/wp-admin/');if(u.origin===new URL(WP).origin&&u.pathname.endsWith('/post.php'))await capture(page,'12-page-edit',u.toString());}
   await capture(page,'20-page-visual-builder','/wp-admin/edit.php?post_type=page&page=esc-visual-builder');
+
+  // Screens for the customer-facing Visual Builder guide. Never save CMS data.
+  // The preview can use admin-ajax POST for read-only bootstrap; avoid blocking
+  // those requests, but intercept all known editing, product and order writes.
+  await context.unroute('**/*');
+  const risky = /(?:\\/wp-json\\/esc-builder\\/v1\\/(?:save|insert|delete|swap|update|item|section|text|image)|\\/wp-json\\/(?:cocart|wc\\/)|\\/api\\/cart\\/)/i;
+  await context.route('**/*', route=>{
+    const req=route.request();
+    if (!['GET','HEAD'].includes(req.method()) && risky.test(req.url()))
+      return route.abort('blockedbyclient');
+    return route.continue();
+  });
+  const captureState = async (key, heading) => {
+    await mask(page);
+    await page.screenshot({path:path.join(OUT,key+'.png'),fullPage:false,animations:'disabled',timeout:25000});
+    const meta={key,file:key+'.png',path:safePath(page.url()),heading,status:200};
+    result.screens.push(meta);
+    console.log('MANUAL_SCREEN '+JSON.stringify(meta));
+  };
+  try {
+    await page.goto(WP+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=82454',
+      {waitUntil:'domcontentloaded',timeout:45000});
+    const preview=page.frameLocator('#esc-vb-frame');
+    const hero=preview.locator('[data-aqua-home-hero]').first();
+    const sale=preview.locator('[data-aqua-home-sale]').first();
+    await hero.waitFor({state:'visible',timeout:55000});
+    await sale.waitFor({state:'visible',timeout:55000});
+    await page.waitForTimeout(1100);
+    await captureState('20b-builder-home-ready','Visual Builder - trang chủ đã tải');
+
+    // Select section and show contextual item management.
+    await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
+    await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:15000});
+    await captureState('20c-builder-sale-selected','Visual Builder - đã chọn khối Sale và công cụ item');
+
+    // A read-only preview of the Product chooser: do not press Save.
+    await page.locator('#esc-vb-item-new').click();
+    await page.locator('#esc-vb-item-dialog').waitFor({state:'visible',timeout:15000});
+    await page.waitForTimeout(750);
+    await captureState('20d-builder-add-product','Visual Builder - thêm sản phẩm bằng tìm tên hoặc mã');
+    await page.locator('#esc-vb-item-dismiss').click();
+
+    // Sort control; source and target are selected on the preview, never saved.
+    const sortOpen=page.locator('#esc-vb-item-sort-open');
+    if (await sortOpen.count()) {
+      await sortOpen.click();
+      await page.locator('#esc-vb-item-sort-body').waitFor({state:'visible',timeout:15000});
+      await captureState('20e-builder-sort-start','Visual Builder - bắt đầu chọn hai sản phẩm để hoán đổi');
+      const cards=sale.locator('[data-sale-card][data-esc-builder-product-id] .aqua-sale__name-link');
+      if (await cards.count()>1) {
+        await cards.nth(0).click();
+        await cards.nth(1).click();
+        await page.waitForTimeout(600);
+        await captureState('20f-builder-sort-pair','Visual Builder - nguồn đỏ, đích xanh (chưa lưu)');
+      }
+      await page.locator('#esc-vb-item-sort-cancel').click().catch(()=>{});
+    }
+    // Choose an existing product on the homepage to show delete actions.
+    const saleName=sale.locator('[data-sale-card][data-esc-builder-product-id] .aqua-sale__name-link').first();
+    if(await saleName.count()){
+      await saleName.click();
+      await page.locator('#esc-vb-item-delete').waitFor({state:'visible',timeout:15000});
+      await captureState('20g-builder-item-selected','Visual Builder - sản phẩm đang chọn');
+    }
+    // Capture a non-Sale curated product block too, if present.
+    const substrate=preview.locator('[data-aqua-home-substrate]').first();
+    if(await substrate.count()){
+      await substrate.scrollIntoViewIfNeeded().catch(()=>{});
+      await captureState('20h-builder-home-products','Visual Builder - danh sách sản phẩm trang chủ');
+      const productLink=substrate.locator('[data-substrate-card] .aqua-substrate-catalog__name').first();
+      if(await productLink.count()){
+        await productLink.click().catch(()=>{});
+        await page.waitForTimeout(500);
+        await captureState('20i-builder-home-product-selected','Visual Builder - chọn sản phẩm trong khối danh mục');
+      }
+    }
+  }catch(e){
+    result.errors.push({key:'20-builder-states',error:String(e.message).slice(0,250)});
+    console.log('MANUAL_BUILDER_STATE_ERROR '+String(e.stack||e).slice(0,700));
+  }
+  await capture(page,'23-general-info-list','/wp-admin/edit.php?post_type=thong-tin-chung');
+  const infoEdit=await page.locator('table.wp-list-table tbody tr a.row-title').first().getAttribute('href').catch(()=>null);
+  if(infoEdit){
+    const u=new URL(infoEdit,WP+'/wp-admin/');
+    if(u.origin===new URL(WP).origin&&u.pathname.endsWith('/post.php')){
+      await capture(page,'24-general-info-edit',u.toString());
+      await page.evaluate(()=>document.querySelector('.acf-fields,.postbox')?.scrollIntoView({block:'center'})).catch(()=>{});
+      await mask(page);
+      await page.screenshot({path:path.join(OUT,'24b-general-info-fields.png'),fullPage:false});
+      result.screens.push({key:'24b-general-info-fields',file:'24b-general-info-fields.png',path:safePath(page.url()),heading:'Thông tin chung - trường dữ liệu',status:200});
+    }
+  }
+
   await capture(page,'21-esc-tables','/wp-admin/admin.php?page=tablepress');
   await capture(page,'13-build-website','/wp-admin/admin.php?page=vcs-build-trigger');
   await capture(page,'14-woocommerce-email','/wp-admin/admin.php?page=wc-settings&tab=email');
