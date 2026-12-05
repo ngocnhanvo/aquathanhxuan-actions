@@ -333,6 +333,10 @@ async function capture(page,key,route,extra={}){
     // after a confirmed save; no API mutation is executed.
     await page.evaluate(()=>window.dispatchEvent(
       new CustomEvent('esc-vb-source-changed',{detail:{tableId:'home_01'}})));
+    // Clicking an already-active section is not a new selection event.
+    // Switch elsewhere first, then return and verify that stale cache
+    // causes exactly one canonical schema refresh.
+    await staticHeroItem.click({position:{x:12,y:12},timeout:15000});
     await sale.locator('.aqua-sale__bolt').first().click({timeout:18000});
     await page.waitForFunction(() =>
       document.querySelector('#esc-vb-item-context')?.textContent?.includes('home_01') &&
