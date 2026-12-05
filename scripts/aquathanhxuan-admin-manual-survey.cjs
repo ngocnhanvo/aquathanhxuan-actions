@@ -279,13 +279,30 @@ async function capture(page,key,route,extra={}){
       }));
       const grayAfterEditable=await home02.locator('[data-esc-vb-item-selected]').count();
       if(!editableState.textVisible||!editableState.textCaption.includes('home_02')||
-         !editableState.selectedValue||grayAfterEditable!==0)
+         editableState.selectedValue!=='title'||grayAfterEditable!==0)
         throw new Error('Editable home_02 field disclosure mismatch: '+
           JSON.stringify({editableState,grayAfterEditable}));
 
+      // Switching back to an unsupported tab must close the editor again and
+      // restore the persistent gray marker. No stale async text panel may leak.
+      await readonlyTarget.click({timeout:25000});
+      await page.locator('#esc-vb-text-editor').waitFor({state:'hidden',timeout:30000});
+      const switchedBack=await readonlyTarget.evaluate(node=>{
+        const style=getComputedStyle(node);
+        return {
+          marked:node.hasAttribute('data-esc-vb-item-selected'),
+          outlineStyle:style.outlineStyle,
+          outlineColor:style.outlineColor
+        };
+      });
+      if(!switchedBack.marked||switchedBack.outlineStyle!=='dashed'||
+         switchedBack.outlineColor!=='rgb(148, 163, 184)')
+        throw new Error('Readonly selection did not restore after editable field: '+
+          JSON.stringify(switchedBack));
+
       console.log('MANUAL_BUILDER_ITEM_UNSUPPORTED=PASS '+JSON.stringify(readonlyState));
       console.log('MANUAL_BUILDER_READONLY_GRAY_SELECTION=PASS '+JSON.stringify(graySelection));
-      console.log('MANUAL_BUILDER_TEXT_CLICK_DISCLOSURE=PASS '+JSON.stringify(editableState));
+      console.log('MANUAL_BUILDER_TEXT_CLICK_DISCLOSURE=PASS '+JSON.stringify({...editableState,switchedBack}));
       await captureState('20c-builder-item-unsupported','Visual Builder - click đúng field mới hiện sửa chữ');
       console.log('MANUAL_SURVEY_COMPLETE screens='+result.screens.length+' errors='+result.errors.length);
       await browser.close();
