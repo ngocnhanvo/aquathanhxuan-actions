@@ -198,7 +198,7 @@ async function capture(page,key,route,extra={}){
     // A read-only preview of the Product chooser: do not press Save.
     await page.locator('#esc-vb-item-new').click();
     await page.locator('#esc-vb-item-dialog').waitFor({state:'visible',timeout:15000});
-    await page.waitForTimeout(750);
+    await page.locator('#esc-vb-item-fields input[type="search"]').waitFor({state:'visible',timeout:35000});
     await captureState('20d-builder-add-product','Visual Builder - thêm sản phẩm bằng tìm tên hoặc mã');
     await page.locator('#esc-vb-item-dismiss').click();
 
@@ -211,8 +211,12 @@ async function capture(page,key,route,extra={}){
       const cards=sale.locator('[data-sale-card][data-esc-builder-product-id] .aqua-sale__name-link');
       if (await cards.count()>1) {
         await cards.nth(0).click();
+        await page.waitForFunction(() => {
+          const txt=document.querySelector('#esc-vb-item-sort-source')?.textContent||'';
+          return txt && !txt.includes('Chưa chọn');
+        },null,{timeout:18000});
         await cards.nth(1).click();
-        await page.waitForTimeout(600);
+        await page.waitForFunction(() => !document.querySelector('#esc-vb-item-sort-save')?.disabled,null,{timeout:18000});
         await captureState('20f-builder-sort-pair','Visual Builder - nguồn đỏ, đích xanh (chưa lưu)');
       }
       await page.locator('#esc-vb-item-sort-cancel').click().catch(()=>{});
@@ -225,16 +229,16 @@ async function capture(page,key,route,extra={}){
       await captureState('20g-builder-item-selected','Visual Builder - sản phẩm đang chọn');
     }
     // Click live banner text/image to show their editor panels; no save.
-    const titleLink=hero.locator('[data-hero-slide][data-active="true"] h2[data-esc-builder-cell-field]').first();
+    const titleLink=sale.locator('#aqua-sale-title[data-esc-builder-cell-field]').first();
     if(await titleLink.count()){
-      await titleLink.click({timeout:10000}).catch(()=>{});
-      await page.waitForTimeout(600);
-      await captureState('20j-builder-text-edit','Visual Builder - chọn chữ banner');
+      await titleLink.click({timeout:10000});
+      await page.waitForTimeout(1200);
+      await captureState('20j-builder-text-edit','Visual Builder - chọn chữ trang chủ');
     }
     const heroImage=hero.locator('[data-hero-slide][data-active="true"] [data-esc-builder-image-row]').first();
     if(await heroImage.count()){
-      await heroImage.click({timeout:10000}).catch(()=>{});
-      await page.waitForTimeout(600);
+      await heroImage.evaluate(el=>el.click());
+      await page.waitForTimeout(1200);
       await captureState('20k-builder-image-edit','Visual Builder - chọn ảnh banner');
     }
     // Capture a non-Sale curated product block too, if present.
