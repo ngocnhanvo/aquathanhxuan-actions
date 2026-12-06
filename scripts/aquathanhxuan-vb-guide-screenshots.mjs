@@ -69,10 +69,10 @@ try{
 
   // 20 + 21: choose an exact editable text cell and show the real right inspector.
   const cells=frame.locator('[data-esc-builder-cell-field]:visible');
-  for(let i=0;i<Math.min(await cells.count(),30);i++){
+  for(let i=0;i<Math.min(await cells.count(),20);i++){
     const c=cells.nth(i);
     await c.scrollIntoViewIfNeeded().catch(()=>{});
-    await c.click({timeout:8000}).catch(()=>{});
+    await c.evaluate(n=>n.click()).catch(()=>{});
     await sleep(700);
     if(await visible('#esc-vb-text-editor')){
       meta.editable_text={i,text:(await c.textContent().catch(()=>''))?.trim().slice(0,120)};
@@ -94,12 +94,12 @@ try{
 
   // 22 static item: find an item where Sửa item is actually enabled.
   const rows=frame.locator('[data-esc-builder-row]:visible');
-  for(let i=0;i<Math.min(await rows.count(),80);i++){
+  for(let i=0;i<Math.min(await rows.count(),24);i++){
     const row=rows.nth(i);
     const isProd=await row.evaluate(n=>Boolean(n.closest('[data-esc-builder-product-id]'))).catch(()=>true);
     if(isProd) continue;
     await row.scrollIntoViewIfNeeded().catch(()=>{});
-    await row.click({position:{x:8,y:8},timeout:5000}).catch(()=>{});
+    await row.evaluate(n=>n.click()).catch(()=>{});
     await sleep(650);
     const edit=page.locator('#esc-vb-item-edit');
     if(await edit.isVisible().catch(()=>false) && !(await edit.isDisabled().catch(()=>true))){
@@ -119,7 +119,7 @@ try{
   if(await products.count()){
     const p=products.first();
     await p.scrollIntoViewIfNeeded().catch(()=>{});
-    await p.click({timeout:8000}).catch(()=>{});
+    await p.evaluate(n=>n.click()).catch(()=>{});
     await sleep(900);
     meta.product_selected={id:await p.getAttribute('data-esc-builder-product-id'),text:(await p.textContent().catch(()=>''))?.trim().replace(/\s+/g,' ').slice(0,160)};
     await shot('22-product-readonly-panel');
@@ -136,7 +136,7 @@ try{
   // 24 Sale section: find an actual section whose visible text identifies Sale/discount.
   const roots=frame.locator('[data-esc-source-table]:visible');
   let saleDone=false;
-  for(let i=0;i<Math.min(await roots.count(),60);i++){
+  for(let i=0;i<Math.min(await roots.count(),30);i++){
     const r=roots.nth(i); const txt=((await r.textContent().catch(()=>''))||'').replace(/\s+/g,' ').trim();
     if(/sale|khuy[eê]n m[aã]i|gi[aả]m gi[aá]/i.test(txt) && txt.length<5000){
       meta.sale_section={i,table:await r.getAttribute('data-esc-source-table'),text:txt.slice(0,180)};
@@ -147,7 +147,7 @@ try{
 
   // 25 a category/product block such as Nền/Máy lọc/Đèn/Combo.
   let catDone=false;
-  for(let i=0;i<Math.min(await roots.count(),60);i++){
+  for(let i=0;i<Math.min(await roots.count(),30);i++){
     const r=roots.nth(i); const txt=((await r.textContent().catch(()=>''))||'').replace(/\s+/g,' ').trim();
     if(/n[eề]n|m[aá]y l[oọ]c|đ[eè]n|combo/i.test(txt) && txt.length<5000){
       meta.category_section={i,table:await r.getAttribute('data-esc-source-table'),text:txt.slice(0,180)};
@@ -159,12 +159,12 @@ try{
   // 26 item swap: use two visible Product cards, source red then target blue.
   if(await products.count()>=2){
     const first=products.nth(0), second=products.nth(1);
-    await first.scrollIntoViewIfNeeded().catch(()=>{}); await first.click().catch(()=>{}); await sleep(750);
+    await first.scrollIntoViewIfNeeded().catch(()=>{}); await first.evaluate(n=>n.click()).catch(()=>{}); await sleep(750);
     const sort=page.locator('#esc-vb-item-sort-open');
     if(await sort.isVisible().catch(()=>false) && !(await sort.isDisabled().catch(()=>true))){
       await sort.click().catch(()=>{}); await sleep(900);
       await shot('26-item-swap-source-red');
-      await second.scrollIntoViewIfNeeded().catch(()=>{}); await second.click().catch(()=>{}); await sleep(800);
+      await second.scrollIntoViewIfNeeded().catch(()=>{}); await second.evaluate(n=>n.click()).catch(()=>{}); await sleep(800);
       await shot('26-item-swap-target-blue');
       await page.locator('#esc-vb-item-sort-cancel').click().catch(()=>{}); await sleep(400);
     }
@@ -172,7 +172,7 @@ try{
 
   // 27 delete: open real confirmation dialog but do not confirm.
   if(await products.count()){
-    const p=products.first(); await p.scrollIntoViewIfNeeded().catch(()=>{}); await p.click().catch(()=>{}); await sleep(750);
+    const p=products.first(); await p.scrollIntoViewIfNeeded().catch(()=>{}); await p.evaluate(n=>n.click()).catch(()=>{}); await sleep(750);
     const del=page.locator('#esc-vb-item-delete');
     if(await del.isVisible().catch(()=>false) && !(await del.isDisabled().catch(()=>true))){
       await del.click().catch(()=>{}); await sleep(900);
@@ -183,21 +183,21 @@ try{
 
   // 28 section swap: source red + target blue, no save.
   let sourceRoot=null, targetRoot=null;
-  for(let i=0;i<Math.min(await roots.count(),60);i++){
+  for(let i=0;i<Math.min(await roots.count(),30);i++){
     const r=roots.nth(i);
     const box=await r.boundingBox().catch(()=>null);
     if(box && box.width>300 && box.height>80){ sourceRoot=r; break; }
   }
   if(sourceRoot){
-    await sourceRoot.scrollIntoViewIfNeeded().catch(()=>{}); await sourceRoot.click({position:{x:10,y:10}}).catch(()=>{}); await sleep(800);
+    await sourceRoot.scrollIntoViewIfNeeded().catch(()=>{}); await sourceRoot.evaluate(n=>n.click()).catch(()=>{}); await sleep(800);
     const sw=page.locator('#esc-vb-section-order-open');
     if(await sw.isVisible().catch(()=>false)){
       await sw.click().catch(()=>{}); await sleep(850);
       await shot('28-section-swap-source-red');
-      for(let i=1;i<Math.min(await roots.count(),60);i++){
+      for(let i=1;i<Math.min(await roots.count(),30);i++){
         const r=roots.nth(i); const box=await r.boundingBox().catch(()=>null);
         if(box && box.width>300 && box.height>80){
-          await r.scrollIntoViewIfNeeded().catch(()=>{}); await r.click({position:{x:10,y:10}}).catch(()=>{}); await sleep(850);
+          await r.scrollIntoViewIfNeeded().catch(()=>{}); await r.evaluate(n=>n.click()).catch(()=>{}); await sleep(850);
           const targetText=await page.locator('#esc-vb-section-swap-target').textContent().catch(()=>null);
           if(targetText && !/Chưa chọn/.test(targetText)){ targetRoot=r; break; }
         }
