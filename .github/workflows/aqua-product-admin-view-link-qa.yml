@@ -52,12 +52,14 @@ jobs:
                 throw new Error('WordPress login did not reach wp-admin');
               }
 
-              await page.goto('https://admin.aquathanhxuan.io.vn/wp-admin/edit.php?post_type=product', {
+              await page.goto('https://admin.aquathanhxuan.io.vn/wp-admin/edit.php?post_type=product&s=FT-316', {
                 waitUntil: 'domcontentloaded',
                 timeout: 45000,
               });
 
-              const view = page.locator('#post-83565 .row-actions .view a');
+              const row = page.locator('tr.type-product').filter({ hasText: 'FT-316' }).first();
+              await row.waitFor({ state: 'attached', timeout: 30000 });
+              const view = row.locator('.row-actions .view a');
               await view.waitFor({ state: 'attached', timeout: 30000 });
               const href = await view.getAttribute('href');
               const expected = 'https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316';
