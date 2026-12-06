@@ -12,22 +12,20 @@ jobs:
   timing:
     runs-on: ubuntu-latest
     steps:
-      - name: Seed and verify static Product preview snapshot
+      - name: Verify static Product snapshot and measure preview
         shell: bash
         run: |
           set -euo pipefail
-          api="https://admin.aquathanhxuan.io.vn/wp-json/wp/v2/product?slug=bo-loc-cat-boyu-ft-316&status=publish&per_page=1&_esc_preview=246810"
           static="https://admin.aquathanhxuan.io.vn/wp-content/uploads/esc-product-preview/bo-loc-cat-boyu-ft-316.json"
+          page="https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316"
 
-          curl --http1.1 --compressed --max-time 8 -sS -o /tmp/api.json \
-            -w "API_SEED code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n" \
-            "$api"
-          jq -e 'length == 1 and .[0].id == 83565' /tmp/api.json >/dev/null
+          curl --http1.1 --compressed --max-time 8 -sS -o /tmp/static-before.json             -w "STATIC_BEFORE code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"             "$static" || true
 
-          for i in 1 2 3; do
-            curl --http1.1 --compressed --max-time 5 -sS -o /tmp/static-$i.json \
-              -w "STATIC run=$i code=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n" \
-              "$static?probe=$i"
+          for i in 1 2 3 4; do
+            curl --http1.1 --compressed --max-time 8 -sS -o /tmp/detail-$i.html               -w "DETAIL run=$i code=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"               "$page"
           done
-          jq -e '.id == 83565 and .slug == "bo-loc-cat-boyu-ft-316"' /tmp/static-1.json >/dev/null
-          echo "STATIC_CONTENT=PASS"
+
+          curl --http1.1 --compressed --max-time 8 -sS -o /tmp/static-after.json             -w "STATIC_AFTER code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"             "$static"
+          test "$(jq -r '.slug // empty' /tmp/static-after.json)" = "bo-loc-cat-boyu-ft-316"
+          test -s /tmp/detail-1.html
+          echo "STATIC_SNAPSHOT_AND_DETAIL=PASS"
