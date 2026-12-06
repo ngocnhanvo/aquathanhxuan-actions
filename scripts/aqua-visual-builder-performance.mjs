@@ -81,3 +81,4 @@ console.log(JSON.stringify(results,null,2));
 // clean rebaseline benchmark 2026-12-06
 // clean post-verify-slim benchmark 2026-12-06
 // final safe-version + verify-slim benchmark 2026-12-06
+// final benchmark after Product-batch rebaseline 2026-12-06
