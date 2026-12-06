@@ -79,6 +79,16 @@ async function restTitle(){
   const payload=await response.json();
   return {status:response.status,title:payload?.title?.rendered||'',modified_gmt:payload?.modified_gmt||''};
 }
+async function waitRestTitle(expected, timeoutMs=30000){
+  const started=Date.now();
+  let last={status:0,title:'',modified_gmt:''};
+  while(Date.now()-started<timeoutMs){
+    last=await restTitle();
+    if(last.status===200 && last.title===expected) return {...last,waitMs:Date.now()-started};
+    await new Promise(resolve=>setTimeout(resolve,1000));
+  }
+  throw new Error('Product REST did not converge to expected title; last='+JSON.stringify(last));
+}
 
 let original='';
 let changed=false;
@@ -98,8 +108,7 @@ try{
 
   await saveTitle(temporary);
   changed=true;
-  const changedRest=await restTitle();
-  if(!changedRest.title.includes(marker.trim())) throw new Error('Fresh Product REST did not expose the saved title');
+  const changedRest=await waitRestTitle(temporary);
 
   const live=await openBuilder();
   const liveCardText=((await live.card.textContent())||'').trim();
@@ -119,7 +128,7 @@ try{
   if(changed && original){
     try{
       await saveTitle(original);
-      const restoredRest=await restTitle();
+      const restoredRest=await waitRestTitle(original);
       const restored=await openBuilder();
       const restoredCardText=((await restored.card.textContent())||'').trim();
       const readback=await readTitle();
