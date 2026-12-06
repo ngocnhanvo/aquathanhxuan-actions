@@ -1,0 +1,31 @@
+name: Aqua Product preview API timing
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aqua-product-preview-api-timing.yml'
+permissions:
+  contents: read
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Measure WordPress sources used by live Product preview
+        shell: bash
+        run: |
+          set -u
+          base=https://admin.aquathanhxuan.io.vn
+          urls=(
+            "$base/wp-json/wp/v2/thong-tin-chung?_embed=true&status=publish&per_page=50&page=1&_esc_preview=1"
+            "$base/wp-json/wp/v2/pages?slug=san-pham&status=publish&per_page=5&_esc_preview=1"
+            "$base/wp-json/astro/v1/get-product-categories?_esc_preview=1"
+            "$base/wp-json/esc-api/v1/menus?_esc_preview=1"
+            "$base/wp-json/wp/v2/product?status=publish&per_page=50&page=1&_esc_preview=1"
+            "$base/wp-json/tablepress/v1/tables/prefix/all?per_page=50&page=1&_esc_preview=1"
+          )
+          names=(info page categories menus products_page1 tablepress_page1)
+          for idx in "${!urls[@]}"; do
+            echo "API_NAME=${names[$idx]}"
+            curl --http1.1 --compressed --max-time 20 -sS -o /dev/null               -w "API_TIMING code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"               "${urls[$idx]}" || echo "API_TIMING CURL_FAILED=$?"
+          done
