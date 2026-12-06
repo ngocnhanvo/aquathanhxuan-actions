@@ -18,3 +18,4 @@ await fs.writeFile(out+'/result.json',JSON.stringify(result,null,2));
 console.log(JSON.stringify(result,null,2));
 if(Object.values(result).some(x=>x.status!==200)) process.exitCode=2;
 // audit after live Product cache fix 2026-12-06
+// audit before e38620a Product live render build 2026-12-06
