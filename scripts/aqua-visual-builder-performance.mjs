@@ -31,7 +31,7 @@ async function run(label) {
   const loginMs = performance.now() - t0;
 
   const openStart = performance.now();
-  await page.goto(admin + '/wp-admin/edit.php?post_type=page&page=esc-visual-builder',{
+  await page.goto(admin + '/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=82454',{
     waitUntil:'domcontentloaded',timeout:60000
   });
   const adminDomMs = performance.now() - openStart;
@@ -77,3 +77,4 @@ console.log(JSON.stringify(results,null,2));
 
 // product-batch probe 2026-12-06 19:27
 // current post-slim benchmark 2026-12-06
+// safe snapshot version benchmark page 82454 2026-12-06
