@@ -820,3 +820,4 @@ try {
 }
 
 // regression probe after Visual Builder performance optimization 2026-12-06
+// final regression after safe snapshot + Product batch 2026-12-06
