@@ -12,14 +12,21 @@ jobs:
   timing:
     runs-on: ubuntu-latest
     steps:
-      - name: Measure product detail preview
+      - name: Measure Product API and product detail preview
         shell: bash
         run: |
           set -euo pipefail
-          url="https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316"
+          api="https://admin.aquathanhxuan.io.vn/wp-json/wp/v2/product?slug=bo-loc-cat-boyu-ft-316&status=publish&per_page=1&_esc_preview=123"
+          preview="https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316"
           for i in 1 2 3; do
-            curl --http1.1 --compressed --max-time 8 -sS -o /tmp/detail-$i.html               -w "DETAIL run=$i code=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"               "$url" || echo "DETAIL run=$i CURL_FAILED=$?"
+            curl --http1.1 --compressed --max-time 8 -sS -o /tmp/api-$i.json               -w "API run=$i code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"               "$api" || echo "API run=$i CURL_FAILED=$?"
+          done
+          jq -e 'length == 1 and .[0].id == 83565' /tmp/api-1.json >/dev/null
+          echo "API_CONTENT=PASS"
+
+          for i in 1 2 3; do
+            curl --http1.1 --compressed --max-time 8 -sS -o /tmp/detail-$i.html               -w "DETAIL run=$i code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"               "$preview" || echo "DETAIL run=$i CURL_FAILED=$?"
           done
           test -s /tmp/detail-1.html
-          grep -q "Bộ lọc cát BOYU FT-316\|BOYU FT-316" /tmp/detail-1.html
+          grep -q 'data-product-id="83565"' /tmp/detail-1.html
           echo "DETAIL_CONTENT=PASS"
