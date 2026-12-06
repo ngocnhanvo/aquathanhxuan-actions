@@ -72,3 +72,5 @@ await fs.writeFile(out + '/result.json', JSON.stringify(results,null,2));
 console.log(JSON.stringify(results,null,2));
 
 // post-deploy probe 2026-12-06
+
+// bootstrap-source probe 2026-12-06 19:20
