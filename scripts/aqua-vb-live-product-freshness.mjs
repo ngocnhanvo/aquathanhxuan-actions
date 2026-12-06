@@ -155,3 +155,4 @@ try{
 }
 if(testError) throw new Error(testError);
 // final live Product render QA on e38620a 2026-12-06
+// final Product-batch POST live QA 2026-12-06
