@@ -1,0 +1,28 @@
+name: Aqua Thanh Xuan cleanup Visual Builder QA marker
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aqua-vb-cleanup-marker.yml'
+      - 'scripts/aqua-vb-cleanup-marker.mjs'
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.64.0
+      - run: node scripts/aqua-vb-cleanup-marker.mjs
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aqua-vb-cleanup-marker
+          path: artifacts/vb-cleanup-marker
+          if-no-files-found: error
