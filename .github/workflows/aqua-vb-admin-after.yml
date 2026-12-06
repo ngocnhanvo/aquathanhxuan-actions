@@ -27,3 +27,5 @@ jobs:
           name: aqua-vb-admin-after
           path: artifacts/vb-admin-after
           if-no-files-found: error
+
+# final rules-reuse probe 2026-12-06
