@@ -1,0 +1,35 @@
+name: Aqua preview detail static final benchmark
+
+on:
+  push:
+    paths:
+      - ".github/workflows/aqua-preview-detail-static-final.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Benchmark static snapshot and preview page
+        shell: bash
+        run: |
+          set -euo pipefail
+          static="https://admin.aquathanhxuan.io.vn/wp-content/uploads/esc-product-preview/bo-loc-cat-boyu-ft-316.json"
+          page="https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316"
+          for target in STATIC PAGE; do
+            if [ "$target" = STATIC ]; then url="$static"; else url="$page"; fi
+            echo "TARGET=$target"
+            for i in 1 2 3 4 5; do
+              sep='?'
+              case "$url" in *\?*) sep='&';; esac
+              curl --http1.1 --compressed --max-time 8 -sS -o "/tmp/$target-$i.out" \
+                -w "$target run=$i code=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n" \
+                "$url${sep}_qa=$i-$(date +%s%N)"
+            done
+          done
+          jq -e '.id == 83565 and .slug == "bo-loc-cat-boyu-ft-316"' /tmp/STATIC-1.out >/dev/null
+          test -s /tmp/PAGE-1.out
+          grep -qi 'boyu' /tmp/PAGE-1.out
+          echo "STATIC_AND_PAGE_CONTENT=PASS"
