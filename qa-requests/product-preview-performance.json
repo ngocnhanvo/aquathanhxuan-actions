@@ -1,5 +1,5 @@
 {
-  "target": "https://aquathanhxuan.io.vn/preview/san-pham",
-  "production_source_sha": "b39a4ddfe3467fd9df061dfc37bf934fbf8b79dc",
-  "reason": "post-deploy performance verification"
+  "target": "https://aquathanhxuan.io.vn/preview/san-pham/2",
+  "production_source_sha": "287d29935f61c3a49dc341af9439229b59f5da55",
+  "reason": "verify live Product preview pagination page 2"
 }
