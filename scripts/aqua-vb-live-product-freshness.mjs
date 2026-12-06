@@ -2,78 +2,150 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs/promises';
 
 const admin='https://admin.aquathanhxuan.io.vn';
-const client='https://aquathanhxuan.io.vn';
-const pageId=82454;
+const builder=admin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=82454';
 const productId=82535;
+const productEdit=admin+`/wp-admin/post.php?post=${productId}&action=edit`;
+const marker=' [VB-LIVE-QA]';
 const out='artifacts/vb-live-freshness';
 await fs.mkdir(out,{recursive:true});
 
-async function fetchJson(url,init){
-  const r=await fetch(url,init);
-  if(!r.ok) throw new Error(url+' HTTP '+r.status);
-  return r.json();
-}
-function collectVersions(page){
-  const rows=[];
-  for(const block of page.contents||[]){
-    if(block?.shortcode) rows.push({
-      where:'contents',id:String(block.shortcode),
-      version:typeof block?.data?.rendered_version==='string'?block.data.rendered_version:''
-    });
-  }
-  for(const table of page.tablePress||[]){
-    if(table?.shortcode) rows.push({
-      where:'tablePress',id:String(table.shortcode),
-      version:typeof table?.json?.rendered_version==='string'?table.json.rendered_version:''
-    });
-  }
-  return rows;
-}
-
-const common=await fetchJson(client+'/data/cms-common.json');
-const index=(common.pages||[]).find(p=>Number(p.id)===pageId);
-if(!index) throw new Error('Page 82454 missing from cms-common');
-const slug=String(index.slug||'').replace(/^\/+|\/+$/g,'');
-const fileSlug=slug||'default';
-const pageSnapshot=await fetchJson(client+'/data/page-'+fileSlug+'.json');
-const snapshotVersions=collectVersions(pageSnapshot);
-const versionPayload=await fetchJson(admin+'/wp-json/astro/v1/builder-snapshot-versions',{
-  method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({page_ids:[pageId]})
-});
-const wpState=versionPayload?.pages?.[String(pageId)]||null;
-const currentVersions=new Map((wpState?.tables||[]).map(t=>[String(t.id).toLowerCase(),String(t.version||'')]));
-const comparison=snapshotVersions.map(row=>({
-  ...row,current:currentVersions.get(row.id.toLowerCase())||'',
-  match:Boolean(row.version)&&row.version===(currentVersions.get(row.id.toLowerCase())||'')
-}));
-
 const browser=await chromium.launch({headless:true,channel:'chrome'});
-const context=await browser.newContext({viewport:{width:1280,height:800}});
-const p=await context.newPage();
-await p.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});
-await p.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
-await p.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD||'');
-await p.locator('#loginform').evaluate(form=>form.submit());
-await p.waitForURL(url=>!url.href.includes('wp-login.php'),{timeout:60000});
-await p.goto(admin+`/wp-admin/post.php?post=${productId}&action=edit`,{waitUntil:'domcontentloaded',timeout:60000});
-const title=(await p.locator('[name="post_title"], #title').first().inputValue()).trim();
-await browser.close();
+const context=await browser.newContext({viewport:{width:1440,height:900}});
+const page=await context.newPage();
+page.setDefaultTimeout(60000);
 
-const result={
-  pageId,index,fileSlug,
-  product:{id:productId,title,markerPresent:title.includes('[VB-LIVE-QA]')},
-  snapshot:{
-    total:snapshotVersions.length,
-    stamped:snapshotVersions.filter(x=>x.version).length,
-    matched:comparison.filter(x=>x.match).length,
-    comparison
-  },
-  wordpress:{
-    pageVersion:wpState?.page_version||'',
-    tables:(wpState?.tables||[]).map(t=>({id:t.id,version:t.version,dynamic:t.dynamic,exists:t.exists}))
+async function login(){
+  await page.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});
+  await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
+  await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD||'');
+  await page.locator('#loginform').evaluate(form=>form.submit());
+  await page.waitForURL(url=>!url.href.includes('wp-login.php'),{timeout:60000});
+}
+
+async function gotoBuilder(){
+  let lastError;
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      await page.goto(builder,{waitUntil:'domcontentloaded',timeout:60000});
+      lastError=null;
+      break;
+    }catch(error){
+      lastError=error;
+      // WordPress occasionally aborts the navigation after sending the admin
+      // document. If the target DOM exists, continue; otherwise retry cleanly.
+      if(page.url().includes('page=esc-visual-builder') && await page.locator('#esc-vb-frame').count()) {
+        lastError=null;
+        break;
+      }
+      await page.waitForTimeout(1200);
+    }
   }
-};
-await fs.writeFile(out+'/result.json',JSON.stringify(result,null,2));
+  if(lastError) throw lastError;
+}
+
+async function openBuilder(){
+  const started=performance.now();
+  await gotoBuilder();
+  await page.locator('#esc-vb-frame').waitFor({state:'visible',timeout:60000});
+  await page.waitForFunction(()=>/Builder đã kiểm tra WordPress/.test(
+    document.querySelector('#esc-vb-source-state')?.textContent||''),{timeout:60000});
+  const frame=page.frameLocator('#esc-vb-frame');
+  await frame.locator('body').waitFor({state:'visible',timeout:60000});
+  return {frame,readyMs:performance.now()-started};
+}
+
+async function readProductTitle(){
+  await page.goto(productEdit,{waitUntil:'domcontentloaded',timeout:60000});
+  const title=page.locator('[name="post_title"], #title').first();
+  await title.waitFor({state:'visible',timeout:30000});
+  return (await title.inputValue()).trim();
+}
+
+async function saveProductTitle(value){
+  await page.goto(productEdit,{waitUntil:'domcontentloaded',timeout:60000});
+  const title=page.locator('[name="post_title"], #title').first();
+  await title.waitFor({state:'visible',timeout:30000});
+  await title.fill(value);
+  const publish=page.locator('#publish').first();
+  if(await publish.count() && await publish.isVisible().catch(()=>false)){
+    await publish.click();
+    await page.waitForTimeout(1400);
+  }else{
+    const form=page.locator('form#post');
+    if(!(await form.count())) throw new Error('Product edit form unavailable');
+    await form.evaluate(form=>form.submit());
+    await page.waitForTimeout(1800);
+  }
+  const saved=await page.locator('[name="post_title"], #title').first().inputValue();
+  if(saved.trim()!==value.trim()) throw new Error('Product title readback mismatch');
+}
+
+let original='';
+let temporary='';
+let changed=false;
+let testError='';
+const result={productId,marker,precheck:{},changed:{},restored:{}};
+
+try{
+  await login();
+  const initial=await openBuilder();
+  const initialCard=initial.frame.locator(`[data-esc-builder-product-id="${productId}"]:visible`).first();
+  const productCount=await initialCard.count();
+  result.precheck={
+    readyMs:initial.readyMs,
+    productCount,
+    initialCardText:productCount?((await initialCard.textContent())||'').trim():''
+  };
+  if(!productCount) throw new Error('QA Product is not referenced by Builder page 82454');
+
+  original=await readProductTitle();
+  if(!original || original.includes(marker.trim())) throw new Error('Unsafe original Product title');
+  temporary=original+marker;
+  await saveProductTitle(temporary);
+  changed=true;
+
+  const live=await openBuilder();
+  const liveCard=live.frame.locator(`[data-esc-builder-product-id="${productId}"]:visible`).first();
+  await liveCard.waitFor({state:'visible',timeout:30000});
+  const liveCardText=((await liveCard.textContent())||'').trim();
+  const markerVisible=liveCardText.includes(marker.trim());
+  result.changed={
+    readyMs:live.readyMs,
+    markerVisible,
+    temporaryTitle:temporary,
+    liveCardText,
+    sourceState:((await page.locator('#esc-vb-source-state').textContent())||'').trim()
+  };
+  if(!markerVisible) throw new Error('Visual Builder did not show the unbuilt Product title change');
+}catch(error){
+  testError=error instanceof Error?error.message:String(error);
+}finally{
+  try{
+    if(changed && original){
+      await saveProductTitle(original);
+      const readback=await readProductTitle();
+      const restoredBuilder=await openBuilder();
+      const card=restoredBuilder.frame.locator(`[data-esc-builder-product-id="${productId}"]:visible`).first();
+      await card.waitFor({state:'visible',timeout:30000});
+      const cardText=((await card.textContent())||'').trim();
+      result.restored={
+        readyMs:restoredBuilder.readyMs,
+        wordpressTitle:readback,
+        cardText,
+        markerAbsent:!cardText.includes(marker.trim()),
+        originalVisible:cardText.includes(original),
+        clean:readback===original && !cardText.includes(marker.trim())
+      };
+      if(!result.restored.clean) {
+        testError+=(testError?'; ':'')+'cleanup/readback failed';
+      }
+    }
+  }catch(error){
+    testError+=(testError?'; ':'')+'cleanup error: '+(error instanceof Error?error.message:String(error));
+  }
+  result.error=testError;
+  await fs.writeFile(out+'/result.json',JSON.stringify(result,null,2));
+  await browser.close();
+}
 console.log(JSON.stringify(result,null,2));
-if(result.product.markerPresent) throw new Error('Product cleanup residue detected');
+if(testError) throw new Error(testError);
