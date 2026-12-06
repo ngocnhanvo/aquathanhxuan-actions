@@ -1,13 +1,16 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs/promises';
+
 const admin='https://admin.aquathanhxuan.io.vn';
 const base=admin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=82454';
+const pages=admin+'/wp-admin/edit.php?post_type=page';
 const out='artifacts/vb-admin-after';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,channel:'chrome'});
 const context=await browser.newContext({viewport:{width:1440,height:900}});
 const page=await context.newPage();
 page.setDefaultTimeout(60000);
+
 async function login(){
   await page.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});
   await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
@@ -16,35 +19,49 @@ async function login(){
   await page.waitForURL(url=>!url.href.includes('wp-login.php'),{timeout:60000});
 }
 async function measure(url,label){
-  const t=performance.now();
+  const started=performance.now();
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
-  const wall=performance.now()-t;
-  const nav=await page.evaluate(()=>{
+  const wall=performance.now()-started;
+  const data=await page.evaluate(()=>{
     const n=performance.getEntriesByType('navigation')[0];
-    const p=document.querySelector('#esc-vb-server-profile');
+    const profile=document.querySelector('#esc-vb-server-profile');
     return {
-      ttfb:n?.responseStart||0, responseEnd:n?.responseEnd||0,
-      dom:n?.domContentLoadedEventEnd||0,
-      mediaMs:Number(p?.getAttribute('data-media-ms')||0),
-      mediaSkipped:p?.getAttribute('data-media-skipped')||''
+      nav:n?{
+        ttfb:n.responseStart,responseEnd:n.responseEnd,
+        domContentLoaded:n.domContentLoadedEventEnd,
+        transferSize:n.transferSize,encodedBodySize:n.encodedBodySize
+      }:null,
+      mediaMs:profile?Number(profile.dataset.mediaMs||0):null,
+      mediaSkipped:profile?.dataset.mediaSkipped||null
     };
   });
-  return {label,wall,nav};
+  return {label,wall,...data};
 }
-const avg=(rows,key)=>rows.reduce((s,r)=>s+(r.nav[key]||0),0)/rows.length;
+const avg=(rows,key)=>rows.reduce((s,r)=>s+(r.nav?.[key]||0),0)/rows.length;
+const avgDirect=(rows,key)=>rows.reduce((s,r)=>s+(Number(r[key])||0),0)/rows.length;
+
 try{
- await login();
- await page.route('**/esc-builder/preview/**',route=>route.abort());
- const normal=[],nomedia=[];
- for(let i=0;i<5;i++)normal.push(await measure(base,'normal-'+(i+1)));
- for(let i=0;i<5;i++)nomedia.push(await measure(base+'&esc_vb_perf_nomedia=1','nomedia-'+(i+1)));
- await page.unroute('**/esc-builder/preview/**');
- const result={normal,nomedia,summary:{
-   normalTtfb:avg(normal,'ttfb'),noMediaTtfb:avg(nomedia,'ttfb'),
-   normalDom:avg(normal,'dom'),noMediaDom:avg(nomedia,'dom'),
-   mediaFunctionMs:avg(normal,'mediaMs'),
-   ttfbSaving:avg(normal,'ttfb')-avg(nomedia,'ttfb')
- }};
- await fs.writeFile(out+'/result.json',JSON.stringify(result,null,2));
- console.log(JSON.stringify(result,null,2));
+  await login();
+  await page.route('**/esc-builder/preview/**',route=>route.abort());
+  const pageRuns=[],normalRuns=[],noMediaRuns=[];
+  for(let i=0;i<3;i++) pageRuns.push(await measure(pages,'pages-'+(i+1)));
+  for(let i=0;i<5;i++) normalRuns.push(await measure(base,'normal-'+(i+1)));
+  for(let i=0;i<5;i++) noMediaRuns.push(await measure(base+'&esc_vb_perf_nomedia=1','no-media-'+(i+1)));
+  await page.unroute('**/esc-builder/preview/**');
+
+  const result={
+    pageRuns,normalRuns,noMediaRuns,
+    summary:{
+      pagesTtfbAvg:avg(pageRuns,'ttfb'),
+      normalTtfbAvg:avg(normalRuns,'ttfb'),
+      noMediaTtfbAvg:avg(noMediaRuns,'ttfb'),
+      normalDomAvg:avg(normalRuns,'domContentLoaded'),
+      noMediaDomAvg:avg(noMediaRuns,'domContentLoaded'),
+      mediaEnqueueMsAvg:avgDirect(normalRuns,'mediaMs'),
+      noMediaSavedTtfb:avg(normalRuns,'ttfb')-avg(noMediaRuns,'ttfb'),
+      noMediaSavedDom:avg(normalRuns,'domContentLoaded')-avg(noMediaRuns,'domContentLoaded')
+    }
+  };
+  await fs.writeFile(out+'/result.json',JSON.stringify(result,null,2));
+  console.log(JSON.stringify(result,null,2));
 }finally{await browser.close();}
