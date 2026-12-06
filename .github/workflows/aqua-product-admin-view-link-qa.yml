@@ -69,18 +69,24 @@ jobs:
               console.log('AQUA_PRODUCT_VIEW_DIRECT_HREF=PASS');
 
               const started = Date.now();
-              await Promise.all([
-                page.waitForURL(expected, { waitUntil: 'domcontentloaded', timeout: 15000 }),
-                view.click(),
-              ]);
+              const popupPromise = page.context().waitForEvent('page', { timeout: 3000 }).catch(() => null);
+              await view.click();
+              const popup = await popupPromise;
+              const destination = popup || page;
+              if (popup) {
+                await popup.waitForLoadState('domcontentloaded', { timeout: 15000 });
+              } else {
+                await page.waitForURL(expected, { waitUntil: 'domcontentloaded', timeout: 15000 });
+              }
               const elapsed = Date.now() - started;
-              if (page.url() !== expected) {
-                throw new Error('Product View final URL mismatch: ' + page.url());
+              const finalUrl = destination.url();
+              if (finalUrl !== expected) {
+                throw new Error('Product View final URL mismatch: ' + finalUrl);
               }
               if (elapsed > 5000) {
                 throw new Error('Direct Product View navigation too slow: ' + elapsed + 'ms');
               }
-              console.log('AQUA_PRODUCT_VIEW_NAVIGATION=PASS elapsed_ms=' + elapsed);
+              console.log('AQUA_PRODUCT_VIEW_NAVIGATION=PASS elapsed_ms=' + elapsed + ' mode=' + (popup ? 'new-tab' : 'same-tab'));
             } finally {
               await browser.close();
             }
