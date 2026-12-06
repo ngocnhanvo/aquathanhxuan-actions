@@ -75,7 +75,7 @@ async function snapshotDiagnostic(){
   const common=await (await fetch(client+'/data/cms-common.json',{cache:'no-store'})).json();
   const index=(common.pages||[]).find(p=>Number(p.id)===pageId);
   if(!index) throw new Error('Page 82454 missing from cms-common');
-  const slug=String(index.slug||'').replace(/^\\/+|\\/+$/g,'');
+  const slug=String(index.slug||'').split('/').filter(Boolean).join('/');
   const pageSnapshot=await (await fetch(client+'/data/page-'+(slug||'default')+'.json',{cache:'no-store'})).json();
   const rows=[];
   for(const block of pageSnapshot.contents||[]){
