@@ -1,0 +1,25 @@
+name: Aqua Product preview performance QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aqua-product-preview-performance.yml'
+      - 'scripts/aqua-product-preview-performance.cjs'
+      - 'qa-requests/product-preview-performance.json'
+permissions:
+  contents: read
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install matching Playwright driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Measure live Product preview performance
+        run: node scripts/aqua-product-preview-performance.cjs
