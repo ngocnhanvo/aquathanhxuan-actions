@@ -1,0 +1,42 @@
+name: Aqua preview detail dependencies
+
+on:
+  push:
+    paths:
+      - ".github/workflows/aqua-preview-detail-dependencies.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe preview detail dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://admin.aquathanhxuan.io.vn"
+          page=$(mktemp)
+          tables=$(mktemp)
+          product=$(mktemp)
+          probe() {
+            label="$1"; url="$2"; out="$3"
+            curl --http1.1 --compressed --max-time 20 -sS -o "$out" \
+              -w "$label code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n" "$url"
+          }
+          probe PAGE "$base/wp-json/wp/v2/pages?slug=san-pham&status=publish&per_page=5&_esc_preview=1" "$page"
+          probe INFO "$base/wp-json/wp/v2/thong-tin-chung?_embed=true&status=publish&per_page=50&page=1&_esc_preview=1" /tmp/info.json
+          probe CATEGORIES "$base/wp-json/astro/v1/get-product-categories?_esc_preview=1" /tmp/categories.json
+          probe MENUS "$base/wp-json/esc-api/v1/menus?_esc_preview=1" /tmp/menus.json
+          probe TABLES "$base/wp-json/tablepress/v1/tables/prefix/all?per_page=50&page=1&_esc_preview=1" "$tables"
+          probe PRODUCT "$base/wp-json/wp/v2/product?slug=bo-loc-cat-boyu-ft-316&status=publish&per_page=1&_esc_preview=1" "$product"
+          ids=$(jq -r '.[0].content.rendered // "" | scan("\\[table id=([A-Za-z0-9_-]+) /\\]")[]' "$page" | sort -u | paste -sd, -)
+          echo "PAGE_TABLE_IDS=$ids"
+          jq -c --arg ids "$ids" '
+            ($ids|split(",")|map(select(length>0))) as $wanted
+            | map(select((.id|tostring) as $id | ($wanted|index($id)) or ($id|startswith("pub_"))))
+            | map({id:(.id|tostring), api:(.meta.api // "")})
+          ' "$tables" | sed 's/^/SCOPED_TABLE_META=/'
+          echo -n "PRODUCT_COUNT="; jq 'length' "$product"
+          echo -n "PRODUCT_ID="; jq -r '.[0].id // empty' "$product"
