@@ -12,17 +12,19 @@ jobs:
   timing:
     runs-on: ubuntu-latest
     steps:
-      - name: Compare data probe and full preview
+      - name: Compare preview render layers
         shell: bash
         run: |
           set -euo pipefail
           for url in \
             "https://aquathanhxuan.io.vn/preview-product-probe/bo-loc-cat-boyu-ft-316" \
+            "https://aquathanhxuan.io.vn/preview-product-render-probe/bo-loc-cat-boyu-ft-316" \
+            "https://aquathanhxuan.io.vn/preview-product-layout-probe/bo-loc-cat-boyu-ft-316" \
             "https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316"
           do
             echo "URL=$url"
-            curl --http1.1 --compressed --max-time 20 -sS -o /tmp/body \
+            curl --http1.1 --compressed --max-time 25 -sS -o /tmp/body \
               -w "RESULT code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n" "$url" || true
-            head -c 500 /tmp/body 2>/dev/null || true
+            head -c 180 /tmp/body 2>/dev/null || true
             echo
           done
