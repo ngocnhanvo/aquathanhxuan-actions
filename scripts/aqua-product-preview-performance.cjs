@@ -1,7 +1,11 @@
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const { chromium } = require('playwright');
 
-const URL = 'https://aquathanhxuan.io.vn/preview/san-pham';
+const requestPath = path.join(process.cwd(),'qa-requests','product-preview-performance.json');
+const request = JSON.parse(fs.readFileSync(requestPath,'utf8'));
+const URL = String(request.target || 'https://aquathanhxuan.io.vn/preview/san-pham');
 const RUNS = 4;
 
 function round(n){ return Math.round(Number(n||0)*10)/10; }
