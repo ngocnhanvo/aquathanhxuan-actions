@@ -16,7 +16,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for url in             https://aquathanhxuan.io.vn/preview/san-pham/2             https://aquathanhxuan.io.vn/preview/san-pham             https://aquathanhxuan.io.vn/san-pham
+          for url in             https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316             https://aquathanhxuan.io.vn/preview/san-pham/2             https://aquathanhxuan.io.vn/preview/san-pham             https://aquathanhxuan.io.vn/san-pham
           do
             echo "URL=$url"
             for i in 1 2; do
