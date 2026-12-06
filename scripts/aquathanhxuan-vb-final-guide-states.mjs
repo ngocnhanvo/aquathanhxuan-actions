@@ -12,8 +12,8 @@ async function login(){
  await page.goto(base+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:20000});
  await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
  await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD||'');
- await page.locator('#wp-submit').click();
- await page.waitForLoadState('domcontentloaded',{timeout:10000}).catch(()=>{});
+ await page.locator('#loginform').evaluate(form=>form.submit());
+ await page.waitForTimeout(4500);
 }
 async function postFromFrame(frame,msg){
  await frame.locator('body').evaluate((_,m)=>window.parent.postMessage(m,'https://admin.aquathanhxuan.io.vn'),msg);
