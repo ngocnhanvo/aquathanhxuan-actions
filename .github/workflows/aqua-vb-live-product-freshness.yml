@@ -28,3 +28,4 @@ jobs:
           name: aqua-vb-live-product-freshness
           path: artifacts/vb-live-freshness
           if-no-files-found: warn
+# snapshot diagnostic 2026-12-06
