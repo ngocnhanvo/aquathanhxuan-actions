@@ -1,0 +1,19 @@
+import fs from 'node:fs/promises';
+const base='https://admin.aquathanhxuan.io.vn/wp-json/astro/v1/';
+const endpoints=[
+  'get-product-logs','get-tablepress-logs','get-page-logs',
+  'get-product-category-logs','get-thongtinchung-logs','get-menu-logs','get-redirect-logs'
+];
+const out='artifacts/vb-pending-audit';
+await fs.mkdir(out,{recursive:true});
+const result={};
+for(const endpoint of endpoints){
+  const r=await fetch(base+endpoint,{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(20000)});
+  const text=await r.text();
+  let body;
+  try{body=JSON.parse(text);}catch{body=text.slice(0,2000);}
+  result[endpoint]={status:r.status,body};
+}
+await fs.writeFile(out+'/result.json',JSON.stringify(result,null,2));
+console.log(JSON.stringify(result,null,2));
+if(Object.values(result).some(x=>x.status!==200)) process.exitCode=2;
