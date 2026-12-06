@@ -29,3 +29,5 @@ jobs:
           if-no-files-found: error
 
 # final rules-reuse probe 2026-12-06
+
+# media isolation probe
