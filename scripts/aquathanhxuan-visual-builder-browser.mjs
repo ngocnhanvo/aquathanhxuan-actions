@@ -818,3 +818,5 @@ try {
 } finally {
   await browser.close();
 }
+
+// regression probe after Visual Builder performance optimization 2026-12-06
