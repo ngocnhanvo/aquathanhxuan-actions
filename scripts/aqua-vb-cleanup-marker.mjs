@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 const admin='https://admin.aquathanhxuan.io.vn';
 const productId=82535;
 const original='Đèn Led UFO BAO YOU WRGB';
-const temporary=original+' [VB-LIVE-QA]';
+const qaPrefix=original+' [VB-LIVE-QA';
 const out='artifacts/vb-cleanup-marker';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,channel:'chrome'});
@@ -34,7 +34,7 @@ try{
   let title=await openEdit();
   const before=(await title.inputValue()).trim();
   let action='none';
-  if(before===temporary){
+  if(before.startsWith(qaPrefix)){
     await title.fill(original);
     action='restored';
     const publish=page.locator('#publish').first();
