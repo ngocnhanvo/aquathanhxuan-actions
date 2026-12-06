@@ -15,7 +15,7 @@ function p75(values){
 }
 
 (async()=>{
-  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-http2']});
   const rows=[];
   try{
     for(let i=0;i<RUNS;i++){
@@ -59,7 +59,17 @@ function p75(values){
         }catch{}
       });
       const started=Date.now();
-      const response=await page.goto(URL,{waitUntil:'domcontentloaded',timeout:120000});
+      let response;
+      let lastError;
+      for(let attempt=0;attempt<2&&!response;attempt++){
+        try{
+          response=await page.goto(URL,{waitUntil:'domcontentloaded',timeout:120000});
+        }catch(error){
+          lastError=error;
+          if(attempt===0) await page.waitForTimeout(800);
+        }
+      }
+      if(!response) throw lastError || new Error('No navigation response');
       const gotoMs=Date.now()-started;
       if(!response) throw new Error('No navigation response run '+(i+1));
       await page.waitForLoadState('load',{timeout:30000}).catch(()=>{});
