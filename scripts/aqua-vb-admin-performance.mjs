@@ -100,3 +100,5 @@ try{
   await fs.writeFile(out+'/result.json',JSON.stringify(results,null,2));
   console.log(JSON.stringify(results,null,2));
 }finally{await browser.close();}
+
+// trigger exact admin probe 2026-12-06
