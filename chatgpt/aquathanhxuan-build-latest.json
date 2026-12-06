@@ -1,9 +1,6 @@
 {
-  "run_id": 47601207068,
-  "request_source_sha": "b39a4ddfe3467fd9df061dfc37bf934fbf8b79dc",
-  "production_deploy_run_id": 47601282455,
-  "production_deploy_conclusion": "success",
-  "production_qa": "pass",
-  "note": "Wrapper post-step hit a GitHub contents 409 after concurrent QA commits; deploy and production QA had already passed.",
-  "checked_at": "2026-12-06T03:05:42Z"
+  "run_id": 47604897600,
+  "request_source_sha": "bb42f2ebfc431a10d988a462e8867a367c769362",
+  "production_step": "success",
+  "checked_at": "2026-12-06T03:47:54.486Z"
 }
