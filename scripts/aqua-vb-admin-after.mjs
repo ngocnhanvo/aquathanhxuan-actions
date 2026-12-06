@@ -1,9 +1,7 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs/promises';
-
 const admin='https://admin.aquathanhxuan.io.vn';
-const current=admin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=82454';
-const direct=admin+'/wp-admin/admin.php?page=esc-visual-builder-direct-probe&esc_vb_page=82454&esc_vb_route_probe=1';
+const target=admin+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page=82454&esc_vb_perf_profile=1';
 const pages=admin+'/wp-admin/edit.php?post_type=page';
 const out='artifacts/vb-admin-after';
 await fs.mkdir(out,{recursive:true});
@@ -11,7 +9,6 @@ const browser=await chromium.launch({headless:true,channel:'chrome'});
 const context=await browser.newContext({viewport:{width:1440,height:900}});
 const page=await context.newPage();
 page.setDefaultTimeout(60000);
-
 async function login(){
   await page.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});
   await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME||'');
@@ -19,39 +16,38 @@ async function login(){
   await page.locator('#loginform').evaluate(form=>form.submit());
   await page.waitForURL(url=>!url.href.includes('wp-login.php'),{timeout:60000});
 }
-async function measure(url,label){
+async function measure(url,label,profile=false){
   const t=performance.now();
   const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
   const wall=performance.now()-t;
-  const nav=await page.evaluate(()=>{
+  return page.evaluate(({label,wall,status,profile})=>{
     const n=performance.getEntriesByType('navigation')[0];
-    return n?{
-      ttfb:n.responseStart,responseEnd:n.responseEnd,
-      dom:n.domContentLoadedEventEnd,transferSize:n.transferSize,
-      encodedBodySize:n.encodedBodySize
-    }:null;
-  });
-  return {label,status:response?.status()||0,url:page.url(),wall,nav};
+    let p=null;
+    if(profile){
+      const el=document.querySelector('#esc-vb-server-profile-detail');
+      try{p=JSON.parse(el?.getAttribute('data-profile')||'null')}catch{}
+    }
+    return {label,wall,status,ttfb:n?.responseStart||0,responseEnd:n?.responseEnd||0,
+      dom:n?.domContentLoadedEventEnd||0,profile:p};
+  },{label,wall,status:response?.status()||0,profile});
 }
-const mean=(rows,key)=>rows.reduce((s,r)=>s+(r.nav?.[key]||0),0)/rows.length;
-
+const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
 try{
   await login();
   await page.route('**/esc-builder/preview/**',r=>r.abort());
-  const controls=[],currentRuns=[],directRuns=[];
+  const controls=[],runs=[];
   for(let i=0;i<3;i++)controls.push(await measure(pages,'pages-'+(i+1)));
-  for(let i=0;i<5;i++)currentRuns.push(await measure(current,'current-'+(i+1)));
-  for(let i=0;i<5;i++)directRuns.push(await measure(direct,'direct-'+(i+1)));
+  for(let i=0;i<5;i++)runs.push(await measure(target,'profile-'+(i+1),true));
   await page.unroute('**/esc-builder/preview/**');
-  const result={controls,currentRuns,directRuns,summary:{
-    pagesTtfb:mean(controls,'ttfb'),
-    currentTtfb:mean(currentRuns,'ttfb'),
-    directTtfb:mean(directRuns,'ttfb'),
-    pagesDom:mean(controls,'dom'),
-    currentDom:mean(currentRuns,'dom'),
-    directDom:mean(directRuns,'dom'),
-    directTtfbSaving:mean(currentRuns,'ttfb')-mean(directRuns,'ttfb'),
-    directDomSaving:mean(currentRuns,'dom')-mean(directRuns,'dom')
+  const keys=['page','origin','media','ticket','markup','text_ui','image_ui','item_ui','menu_ui','footer_ui','footer_media_ui','footer_assets_ui','callback_total'];
+  const profileMean={};
+  for(const key of keys)profileMean[key]=mean(runs.map(r=>Number(r.profile?.[key]||0)));
+  const result={controls,runs,summary:{
+    pagesTtfb:mean(controls.map(r=>r.ttfb)),
+    builderTtfb:mean(runs.map(r=>r.ttfb)),
+    pagesDom:mean(controls.map(r=>r.dom)),
+    builderDom:mean(runs.map(r=>r.dom)),
+    profileMean
   }};
   await fs.writeFile(out+'/result.json',JSON.stringify(result,null,2));
   console.log(JSON.stringify(result,null,2));
