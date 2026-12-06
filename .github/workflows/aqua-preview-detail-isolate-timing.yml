@@ -12,11 +12,15 @@ jobs:
   timing:
     runs-on: ubuntu-latest
     steps:
-      - name: Inspect preview route header
+      - name: Compare combined direct route and full preview
         shell: bash
         run: |
           set -euo pipefail
-          url="https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316"
-          curl --http1.1 --compressed --max-time 25 -sS -D /tmp/headers -o /tmp/body \
-            -w "RESULT code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n" "$url" || true
-          grep -Ei '^(x-esc-preview-source|x-robots-tag|cache-control|content-type):' /tmp/headers || true
+          for url in \
+            "https://aquathanhxuan.io.vn/preview-product-combined-probe/bo-loc-cat-boyu-ft-316" \
+            "https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316"
+          do
+            echo "URL=$url"
+            curl --http1.1 --compressed --max-time 25 -sS -o /tmp/body \
+              -w "RESULT code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n" "$url" || true
+          done
