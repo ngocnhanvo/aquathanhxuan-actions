@@ -61,6 +61,8 @@ jobs:
               await row.waitFor({ state: 'attached', timeout: 30000 });
               const view = row.locator('.row-actions .view a');
               await view.waitFor({ state: 'attached', timeout: 30000 });
+              await row.hover();
+              await view.waitFor({ state: 'visible', timeout: 10000 });
               const href = await view.getAttribute('href');
               const expected = 'https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316';
               if (href !== expected) {
