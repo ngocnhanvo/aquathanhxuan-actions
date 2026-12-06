@@ -1,0 +1,34 @@
+name: Aqua preview detail final timing
+
+on:
+  push:
+    paths:
+      - ".github/workflows/aqua-preview-detail-final-timing.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Measure seeded static snapshot and product detail preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          seed="https://admin.aquathanhxuan.io.vn/wp-json/esc-preview/v1/product?slug=bo-loc-cat-boyu-ft-316"
+          static="https://admin.aquathanhxuan.io.vn/wp-content/uploads/esc-product-preview/bo-loc-cat-boyu-ft-316.json"
+          page="https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316"
+
+          curl --http1.1 --compressed --max-time 8 -sS -D /tmp/seed.headers -o /tmp/seed.json             -w "SEED code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"             "$seed"
+          grep -i '^X-ESC-Preview-Static:' /tmp/seed.headers || true
+
+          curl --http1.1 --compressed --max-time 8 -sS -o /tmp/static.json             -w "STATIC code=%{http_code} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"             "$static"
+          test "$(jq -r '.slug // empty' /tmp/static.json)" = "bo-loc-cat-boyu-ft-316"
+
+          for i in 1 2 3 4 5; do
+            curl --http1.1 --compressed --max-time 8 -sS -o /tmp/detail-$i.html               -w "DETAIL run=$i code=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"               "$page"
+          done
+
+          test -s /tmp/detail-1.html
+          echo "STATIC_SNAPSHOT_AND_DETAIL=PASS"
