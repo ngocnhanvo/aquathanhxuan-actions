@@ -80,6 +80,7 @@ jobs:
           php source-php/tests/aquathanhxuan-static-delta.php
           php -l source-php/wp-content/mu-plugins/disable-plugins-for-api.php
           php -l source-php/wp-content/mu-plugins/esc-product-preview-snapshot.php
+          php source-php/tests/aqua-product-admin-view-link.test.php
           php source-php/tests/aqua-cod-api-plugin-profile.test.php
           php -l source-php/wp-content/plugins/github-trigger/vcs-build-trigger.php
           php -l source-php/wp-content/plugins/github-trigger/products/endpoint.php
