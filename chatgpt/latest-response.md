@@ -1,15 +1,12 @@
-Đã hoàn tất yêu cầu: cho chỉnh sửa các chữ và tiêu đề Footer bằng ESC Visual Builder, không trộn nguồn WordPress Info với ESC Table.
+Đã kiểm tra hiệu suất trang preview sản phẩm Aqua Thanh Xuân (/preview/san-pham). Kết luận: hiệu suất hiện tại KHÔNG tốt.
 
-- Project: aquathanhxuan.com.
-- Astro production source ngocnhanvo/aquathanhxuan-astro@master: b228c3f8ccaef3b264d4a220db38a301187f3d4e.
-- PHP production source ngocnhanvo/aquathanhxuan-php@master: 4a07438bda50fd74b6756a77e4efecaa8d7e7eec.
-- PHP release run 47552812991: SUCCESS. WordPress-controlled Astro build run 47553070199: SUCCESS; actual Astro production deployment run 47553180970: SUCCESS.
-- Footer WordPress Info cung cấp tám field: footer_title_featured, footer_title_support, footer_title_contact, footer_label_address, footer_label_phone, footer_label_email, footer_tagline, footer_copyright_prefix. Tên công ty/contact từ field Info native; nhãn liên kết thuộc ESC Table pub_aquafooterlinks.
-- Live QA read-only run 47553840237: PASS errors=0; cả tám chữ và tên công ty click đúng field, viền xanh dương dashed, sửa nháp/hủy khôi phục, nhãn link ESC Table vào đúng text editor. Footer tagline 104 ký tự trùng WordPress Info nguồn.
-- Controlled production Save/REST readback/restore run 47554938049: SUCCESS, screens=2 errors=0. Chỉ field footer_copyright_prefix được ghi thử hai request (giá trị gốc + QA rồi khôi phục gốc), REST readback PASS cả hai chiều, các field khác bất biến, cleanupRemaining=0. Chữ thử nghiệm không còn trên WordPress. Ghi chú: visual QA báo trạng thái role-status trống khi chờ; kiểm thử dựa trên REST xác minh nguồn live, vẫn PASS.
-- Existing Visual Builder native PHP write/readback/version/rollback tests PASS, no CMS mutations by unit tests.
-- Actions QA script fix: c040da66c105dd797b45dfbb41b37a39ad5f40f3 chọn nút Lưu WordPress duy nhất; e31f1aa3aefb2595fff51f341a6bcd0299bed3f9 dùng WordPress REST làm nguồn sự thật cho tagline; 5ecc3bfb3211740173935009c90b1481996521f1 bổ sung readback diagnostic.
-- Không còn deployment đang chờ cho feature Footer; không cần chạy lại build.
+- Server timing run 47600198170: preview HTTP/1.1 trả 200 nhưng TTFB 19.66–21.57s, total 19.86–21.77s; curl còn báo partial transfer (code 18). Cùng thời điểm /san-pham production TTFB 1.56–1.80s, total 1.77–2.00s.
+- Server timing run 47600295419 với timeout 12s: cả 2 lượt /preview/san-pham chưa nhận byte đầu tiên (code 000, curl 28). /san-pham vẫn 200, TTFB 1.70–2.04s.
+- Browser Playwright run 47599956832 fail với ERR_HTTP2_PROTOCOL_ERROR. Run 47600061368 ép HTTP/1.1 vẫn timeout page.goto 120s. Vì vậy không có FCP/LCP browser đáng tin; vấn đề xảy ra trước khi frontend render.
+- API timing run 47600393292: WordPress Info 3.23s; Page san-pham 2.77s; categories 3.92s; menus 2.90s; products page 1 5.43s TTFB / 5.90s total; TablePress page 1 3.20s.
+- Source diagnosis: src/lib/wordpress/livePreview.ts mỗi request preview chạy no-store, sau phase Info/Page/categories/menu lại gọi getProducts([], ..., true), khiến fetchAllPreviewProducts() quét toàn bộ sản phẩm (50 sản phẩm/trang, nhiều trang, batch 4) rồi getTablePress([], ..., true) tải toàn bộ TablePress và transform. Đây là khác biệt lớn so với /san-pham production vốn dùng deployed cache trong SSR.
+- Kết luận kỹ thuật: bottleneck chính là server-side live preview fan-out tới WordPress, đặc biệt toàn bộ Product REST + TablePress; không phải CSS/JS/LCP frontend. Mức chậm khoảng >10x TTFB so với production và có lúc >12s không trả byte đầu tiên.
+- Đã thêm QA read-only trong aquathanhxuan-actions: scripts/aqua-product-preview-performance.cjs, aqua-product-preview-performance.yml, aqua-product-preview-server-timing.yml, aqua-product-preview-api-timing.yml. Không sửa Astro/PHP production, không build/deploy.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
