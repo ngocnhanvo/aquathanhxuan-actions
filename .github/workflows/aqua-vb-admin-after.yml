@@ -1,0 +1,29 @@
+name: Aqua Thanh Xuan Visual Builder admin after optimization
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aqua-vb-admin-after.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.64.0
+      - name: Measure PHP shell and full Builder
+        run: node scripts/aqua-vb-admin-after.mjs
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aqua-vb-admin-after
+          path: artifacts/vb-admin-after
+          if-no-files-found: error
