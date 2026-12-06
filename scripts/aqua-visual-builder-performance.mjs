@@ -70,3 +70,5 @@ results.push(await run('cold-1'));
 results.push(await run('cold-2'));
 await fs.writeFile(out + '/result.json', JSON.stringify(results,null,2));
 console.log(JSON.stringify(results,null,2));
+
+// post-deploy probe 2026-12-06
