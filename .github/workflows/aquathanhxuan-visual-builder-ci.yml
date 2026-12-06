@@ -150,3 +150,5 @@ jobs:
               content:Buffer.from(content).toString('base64'),
               ...(old?.data?.sha?{sha:old.data.sha}:{})
             });
+
+# regression after default slim profile 2026-12-06
