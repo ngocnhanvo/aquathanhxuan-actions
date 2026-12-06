@@ -51,3 +51,4 @@ try{
   console.log(JSON.stringify(result,null,2));
   if(!result.clean) throw new Error('Product cleanup failed');
 }finally{await browser.close();}
+// cleanup before Product live render build 2026-12-06
