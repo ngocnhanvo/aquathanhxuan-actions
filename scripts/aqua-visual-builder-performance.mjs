@@ -76,3 +76,4 @@ console.log(JSON.stringify(results,null,2));
 // bootstrap-source probe 2026-12-06 19:20
 
 // product-batch probe 2026-12-06 19:27
+// current post-slim benchmark 2026-12-06
