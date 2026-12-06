@@ -23,29 +23,57 @@ async function openBuilder(){
   return {browser,page,frame:page.frameLocator('#esc-vb-frame'),readyAt:performance.now()-t};
 }
 
+async function textCase(){
+  const {browser,page,frame,readyAt}=await openBuilder();
+  try{
+    const candidates=[
+      frame.locator('[data-esc-source-table="home_05"] [data-esc-builder-cell-field="title"]:visible').first(),
+      frame.locator('[data-esc-source-table="pub_aquafooterlinks"] [data-esc-builder-cell-field="label"]:visible').nth(5)
+    ];
+    let clicked=null,visible=false,elapsed=null;
+    for(const cell of candidates){
+      if(!(await cell.count()))continue;
+      clicked=await cell.evaluate(el=>({
+        table:el.closest('[data-esc-source-table]')?.getAttribute('data-esc-source-table')||'',
+        row:el.getAttribute('data-esc-builder-cell-row')||'',
+        field:el.getAttribute('data-esc-builder-cell-field')||'',
+        text:(el.textContent||'').trim().replace(/\s+/g,' ').slice(0,100)
+      }));
+      await cell.scrollIntoViewIfNeeded().catch(()=>{});
+      const t=performance.now();
+      await cell.click({force:true,timeout:5000}).catch(()=>{});
+      visible=await page.locator('#esc-vb-text-editor').waitFor({state:'visible',timeout:10000}).then(()=>true).catch(()=>false);
+      elapsed=performance.now()-t;
+      if(visible)break;
+    }
+    return {readyAt,clicked,visible,elapsed,
+      caption:(await page.locator('#esc-vb-edit-caption').textContent().catch(()=>''))||'',
+      feedback:(await page.locator('#esc-vb-edit-feedback').textContent().catch(()=>''))||'',
+      mediaReady:await page.evaluate(()=>typeof window.wp?.media==='function'),
+      pageOptionCount:await page.locator('#esc-vb-page option').count()};
+  }finally{await browser.close();}
+}
+
 async function productCase(){
   const {browser,page,frame,readyAt}=await openBuilder();
   try{
     const card=frame.locator('[data-esc-source-table="tool_home07products"] [data-esc-builder-product-id]:visible').first();
     const count=await card.count();
-    let productId=null;
+    let productId=null,visible=false,elapsed=null;
     if(count){
       productId=await card.getAttribute('data-esc-builder-product-id');
       await card.scrollIntoViewIfNeeded().catch(()=>{});
-      await card.evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}))).catch(()=>{});
+      const t=performance.now();
+      await card.click({force:true,timeout:5000}).catch(()=>{});
+      visible=await page.locator('#esc-vb-item-panel').waitFor({state:'visible',timeout:10000}).then(()=>true).catch(()=>false);
+      elapsed=performance.now()-t;
     }
-    await page.waitForTimeout(1800);
-    const panel=page.locator('#esc-vb-item-panel');
-    const panelVisible=await panel.isVisible().catch(()=>false);
-    return {
-      readyAt,count,productId,panelVisible,
+    return {readyAt,count,productId,visible,elapsed,
       context:(await page.locator('#esc-vb-item-context').textContent().catch(()=>''))||'',
-      unsupportedVisible:await page.locator('#esc-vb-item-unsupported').isVisible().catch(()=>false),
       addVisible:await page.locator('#esc-vb-item-new').isVisible().catch(()=>false),
       deleteVisible:await page.locator('#esc-vb-item-delete').isVisible().catch(()=>false),
-      sortVisible:await page.locator('#esc-vb-item-sort-open').isVisible().catch(()=>false)
-    };
-  } finally {await browser.close();}
+      sortVisible:await page.locator('#esc-vb-item-sort-open').isVisible().catch(()=>false)};
+  }finally{await browser.close();}
 }
 
 async function footerCase(){
@@ -53,43 +81,20 @@ async function footerCase(){
   try{
     const root=frame.locator('[data-esc-vb-footer-field="footer_title_featured"]:visible').first();
     const count=await root.count();
-    let innerCount=0,text='';
+    let visible=false,elapsed=null,text='';
     if(count){
-      text=(await root.textContent().catch(()=>''))||'';
-      const inner=root.locator('[data-esc-vb-footer-value]').first();
-      innerCount=await inner.count();
-      const target=innerCount?inner:root;
-      await target.scrollIntoViewIfNeeded().catch(()=>{});
-      await target.evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}))).catch(()=>{});
+      text=((await root.textContent().catch(()=>''))||'').trim();
+      await root.scrollIntoViewIfNeeded().catch(()=>{});
+      const t=performance.now();
+      await root.click({force:true,timeout:5000}).catch(()=>{});
+      visible=await page.locator('#esc-vb-footer-editor').waitFor({state:'visible',timeout:10000}).then(()=>true).catch(()=>false);
+      elapsed=performance.now()-t;
     }
-    await page.waitForTimeout(1500);
-    const pane=page.locator('#esc-vb-footer-editor');
-    return {
-      readyAt,count,innerCount,text:text.trim().replace(/\s+/g,' ').slice(0,120),
-      footerVisible:await pane.isVisible().catch(()=>false),
-      value:await page.locator('#esc-vb-footer-value').inputValue().catch(()=>''),
-      status:(await page.locator('#esc-vb-footer-editor [role="status"]').textContent().catch(()=>''))||''
-    };
-  } finally {await browser.close();}
+    return {readyAt,count,text,visible,elapsed,
+      status:(await page.locator('#esc-vb-footer-editor [role="status"]').textContent().catch(()=>''))||''};
+  }finally{await browser.close();}
 }
 
-async function textCase(){
-  const {browser,page,frame,readyAt}=await openBuilder();
-  try{
-    const cell=frame.locator('[data-esc-source-table="home_05"] [data-esc-builder-cell-field="title"]:visible').first();
-    const count=await cell.count();
-    if(count){
-      await cell.scrollIntoViewIfNeeded().catch(()=>{});
-      await cell.evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}))).catch(()=>{});
-    }
-    await page.waitForTimeout(1200);
-    return {readyAt,count,textVisible:await page.locator('#esc-vb-text-editor').isVisible().catch(()=>false),
-      caption:(await page.locator('#esc-vb-edit-caption').textContent().catch(()=>''))||'',
-      mediaReady:await page.evaluate(()=>typeof window.wp?.media==='function'),
-      pageOptionCount:await page.locator('#esc-vb-page option').count()};
-  } finally {await browser.close();}
-}
-
-const result={text:await textCase(),footer:await footerCase(),product:await productCase()};
+const result={text:await textCase(),product:await productCase(),footer:await footerCase()};
 await fs.writeFile(out+'/result.json',JSON.stringify(result,null,2));
 console.log(JSON.stringify(result,null,2));
