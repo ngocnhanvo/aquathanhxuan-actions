@@ -78,3 +78,4 @@ console.log(JSON.stringify(results,null,2));
 // product-batch probe 2026-12-06 19:27
 // current post-slim benchmark 2026-12-06
 // safe snapshot version benchmark page 82454 2026-12-06
+// clean rebaseline benchmark 2026-12-06
