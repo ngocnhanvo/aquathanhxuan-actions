@@ -1,0 +1,32 @@
+name: Aqua preview detail final timing
+
+on:
+  push:
+    paths:
+      - ".github/workflows/aqua-preview-detail-final-timing.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Measure WordPress product API and preview detail
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="https://admin.aquathanhxuan.io.vn/wp-json/wp/v2/product?slug=bo-loc-cat-boyu-ft-316&status=publish&per_page=1&_esc_preview=123"
+          page="https://aquathanhxuan.io.vn/preview/san-pham/bo-loc-cat-boyu-ft-316"
+          for target in API PAGE; do
+            if [ "$target" = API ]; then url="$api"; else url="$page"; fi
+            echo "TARGET=$target"
+            for i in 1 2 3; do
+              curl --http1.1 --compressed --max-time 8 -sS -o /tmp/$target-$i.out                 -w "$target run=$i code=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"                 "$url" || echo "$target run=$i CURL_FAILED=$?"
+            done
+          done
+          test -s /tmp/API-1.out
+          test -s /tmp/PAGE-1.out
+          jq -e 'length == 1 and .[0].id == 83565' /tmp/API-1.out >/dev/null
+          grep -qi 'boyu ft-316' /tmp/PAGE-1.out
+          echo "FINAL_CONTENT=PASS"
