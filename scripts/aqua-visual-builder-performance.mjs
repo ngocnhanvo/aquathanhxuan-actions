@@ -80,3 +80,4 @@ console.log(JSON.stringify(results,null,2));
 // safe snapshot version benchmark page 82454 2026-12-06
 // clean rebaseline benchmark 2026-12-06
 // clean post-verify-slim benchmark 2026-12-06
+// final safe-version + verify-slim benchmark 2026-12-06
