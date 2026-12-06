@@ -68,8 +68,55 @@ async function run(label) {
 const results = [];
 results.push(await run('cold-1'));
 results.push(await run('cold-2'));
-await fs.writeFile(out + '/result.json', JSON.stringify(results,null,2));
-console.log(JSON.stringify(results,null,2));
+
+async function snapshotDiagnostic(){
+  const client='https://aquathanhxuan.io.vn';
+  const pageId=82454;
+  const common=await (await fetch(client+'/data/cms-common.json',{cache:'no-store'})).json();
+  const index=(common.pages||[]).find(p=>Number(p.id)===pageId);
+  if(!index) throw new Error('Page 82454 missing from cms-common');
+  const slug=String(index.slug||'').replace(/^\\/+|\\/+$/g,'');
+  const pageSnapshot=await (await fetch(client+'/data/page-'+(slug||'default')+'.json',{cache:'no-store'})).json();
+  const rows=[];
+  for(const block of pageSnapshot.contents||[]){
+    if(block?.shortcode) rows.push({
+      where:'contents',id:String(block.shortcode),
+      renderedVersion:typeof block?.data?.rendered_version==='string'?block.data.rendered_version:''
+    });
+  }
+  for(const table of pageSnapshot.tablePress||[]){
+    if(table?.shortcode) rows.push({
+      where:'tablePress',id:String(table.shortcode),
+      renderedVersion:typeof table?.json?.rendered_version==='string'?table.json.rendered_version:''
+    });
+  }
+  const vr=await fetch(admin+'/wp-json/astro/v1/builder-snapshot-versions',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({page_ids:[pageId]}),cache:'no-store'
+  });
+  if(!vr.ok) throw new Error('version endpoint HTTP '+vr.status);
+  const payload=await vr.json();
+  const state=payload?.pages?.[String(pageId)]||{};
+  const current=new Map((state.tables||[]).map(t=>[String(t.id).toLowerCase(),t]));
+  const comparison=rows.map(row=>{
+    const live=current.get(row.id.toLowerCase())||{};
+    return {...row,currentVersion:String(live.version||''),dynamic:live.dynamic,
+      exists:Boolean(live.exists),match:Boolean(row.renderedVersion)&&row.renderedVersion===String(live.version||'')};
+  });
+  return {
+    slug,
+    pageVersion:String(state.page_version||''),
+    total:comparison.length,
+    stamped:comparison.filter(x=>x.renderedVersion).length,
+    matched:comparison.filter(x=>x.match).length,
+    unmatched:comparison.filter(x=>!x.match),
+    comparison
+  };
+}
+const diagnostic=await snapshotDiagnostic();
+const output={results,diagnostic};
+await fs.writeFile(out + '/result.json', JSON.stringify(output,null,2));
+console.log(JSON.stringify(output,null,2));
 
 // post-deploy probe 2026-12-06
 
