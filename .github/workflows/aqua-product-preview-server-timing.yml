@@ -23,3 +23,23 @@ jobs:
               curl --http1.1 --compressed --max-time 12 -sS -o /dev/null                 -w "SERVER_TIMING run=$i code=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"                 "$url" || echo "SERVER_TIMING run=$i CURL_FAILED=$?"
             done
           done
+      - name: Verify preview pagination changes Product cards
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --http1.1 --compressed --max-time 15 -sS https://aquathanhxuan.io.vn/preview/san-pham > /tmp/p1.html
+          curl --http1.1 --compressed --max-time 15 -sS https://aquathanhxuan.io.vn/preview/san-pham/2 > /tmp/p2.html
+          python3 - <<'PY'
+          import re
+          p1=open('/tmp/p1.html',encoding='utf8').read()
+          p2=open('/tmp/p2.html',encoding='utf8').read()
+          ids1=re.findall(r'data-catalog-product="([^"]+)"',p1)
+          ids2=re.findall(r'data-catalog-product="([^"]+)"',p2)
+          print('PAGE1_PRODUCT_IDS='+','.join(ids1))
+          print('PAGE2_PRODUCT_IDS='+','.join(ids2))
+          if not ids1 or not ids2:
+              raise SystemExit('Missing Product cards on preview pagination')
+          if ids1 == ids2 or set(ids1) == set(ids2):
+              raise SystemExit('Preview page 2 repeats page 1 Product cards')
+          print('PREVIEW_PAGINATION_CONTENT=PASS')
+          PY
