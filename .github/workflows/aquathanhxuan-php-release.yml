@@ -79,6 +79,7 @@ jobs:
           php source-php/tests/aquathanhxuan-image-delta.php
           php source-php/tests/aquathanhxuan-static-delta.php
           php -l source-php/wp-content/mu-plugins/disable-plugins-for-api.php
+          php -l source-php/wp-content/mu-plugins/esc-product-preview-snapshot.php
           php source-php/tests/aqua-cod-api-plugin-profile.test.php
           php -l source-php/wp-content/plugins/github-trigger/vcs-build-trigger.php
           php -l source-php/wp-content/plugins/github-trigger/products/endpoint.php
@@ -153,6 +154,7 @@ jobs:
               'wp-content/plugins/esc-visual-builder/esc-visual-builder.php',
               'wp-content/plugins/esc-visual-builder/includes/shared-footer.php',
               'wp-content/plugins/esc-visual-builder/includes/shared-footer-ui.php',
+              'wp-content/mu-plugins/esc-product-preview-snapshot.php',
           }
           if allow is None or not required.issubset(allow):
               raise SystemExit('Footer source/UI dependency is missing from signed PHP FTPS allowlist')
