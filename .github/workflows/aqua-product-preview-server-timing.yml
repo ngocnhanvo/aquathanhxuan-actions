@@ -1,0 +1,24 @@
+name: Aqua Product preview server timing
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aqua-product-preview-server-timing.yml'
+permissions:
+  contents: read
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare preview and production server response
+        shell: bash
+        run: |
+          set -euo pipefail
+          for url in             https://aquathanhxuan.io.vn/preview/san-pham             https://aquathanhxuan.io.vn/san-pham
+          do
+            echo "URL=$url"
+            for i in 1 2 3; do
+              curl --http1.1 --compressed --max-time 45 -sS -o /dev/null                 -w "SERVER_TIMING run=$i code=%{http_code} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total} bytes=%{size_download}\n"                 "$url" || echo "SERVER_TIMING run=$i CURL_FAILED=$?"
+            done
+          done
