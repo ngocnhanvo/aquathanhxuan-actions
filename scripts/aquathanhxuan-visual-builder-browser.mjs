@@ -83,8 +83,13 @@ assert(textEditorUi.includes('let itemRowScope = null;') &&
   textEditorUi.includes('if(!mappedRow?.editable||!exactSourceField)') &&
   textEditorUi.includes("mappedRow.field===fieldHint") &&
   textEditorUi.includes("type:'esc-vb-text-field-verified'") &&
-  textEditorUi.includes("tableId:id,field:mappedRow.field,row:mappedRow.row"),
-  'Text editor must stay hidden for item/readonly clicks and open only from an explicit editable field');
+  textEditorUi.includes("tableId:id,field:mappedRow.field,row:mappedRow.row") &&
+  textEditorUi.includes('let rulesReady = false;') &&
+  textEditorUi.includes('let pendingRuleSelection = null;') &&
+  textEditorUi.includes("if(id!=='__page' && !rulesReady)") &&
+  textEditorUi.includes('const pending=pendingRuleSelection;') &&
+  textEditorUi.includes('choose(pending.id,pending.clickedText,pending.partIndex,pending.selectionHint,'),
+  'Text editor must stay hidden for item/readonly clicks, queue early field clicks, and open only from a verified editable field');
 for (const module of ['shared-menu', 'shared-footer', 'shared-footer-media', 'shared-footer-assets']) {
   assert(plugin.includes(`/includes/${module}.php`), `${module} is not wired into WordPress`);
 }
