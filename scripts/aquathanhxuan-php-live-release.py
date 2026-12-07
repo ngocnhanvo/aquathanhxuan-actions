@@ -31,6 +31,7 @@ FILES = (
     # Storefront agent prompts and product/company/contact skills (same signed FTPS rollback).
     "wp-content/mu-plugins/esc-agent/src/Core/Planner.php",
     "wp-content/mu-plugins/esc-agent/src/Core/Agent.php",
+    "wp-content/mu-plugins/esc-agent/src/Core/ConversationMemory.php",
     "wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php",
     "wp-content/mu-plugins/esc-zz-agent-rag.php",
     "wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php",
