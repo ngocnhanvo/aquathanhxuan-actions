@@ -72,7 +72,7 @@ try:
         try:
             req=Request(f"https://{host}/wp-cron.php?doing_wp_cron={time.time():.6f}",
                         headers={"User-Agent":"Aqua-Agent-RAG-QA/1.0","Cache-Control":"no-cache"})
-            with urlopen(req,timeout=25) as res:
+            with urlopen(req,timeout=45) as res:
                 res.read(128)
         except Exception:
             pass
@@ -87,14 +87,14 @@ try:
             except Exception:
                 pass
         now=time.monotonic()
-        if now-last_report>=28:
+        if now-last_report>=20:
             last_report=now
             state={}
             if exists(private+"/build.json"):
                 try: state=json.loads(read(private+"/build.json").decode("utf-8"))
                 except Exception: state={"state":"unreadable"}
             print("AQUA_RAG_BUILD_PROGRESS="+json.dumps(state,separators=(",",":")))
-        time.sleep(7)
+        time.sleep(2)
 
     if not ready:
         raise RuntimeError("RAG background index did not become ready within QA deadline")
