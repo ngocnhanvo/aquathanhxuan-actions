@@ -45,8 +45,15 @@ const slugs=['chinh-sach-doi-tra-hang','gioi-thieu','dai-ly','khieu-nai','lien-h
     id:row.getAttribute('id')||'',
     title:row.querySelector('.row-title')?.textContent?.trim()||'',
     href:row.querySelector('.row-title')?.getAttribute('href')||''
-  })).filter(x=>/Chính sách - (Chính sách bảo mật|Thỏa thuận sử dụng|Chính sách bảo vệ dữ liệu cá nhân)/i.test(x.title)));
+  })).filter(x=>/Chính sách - (Chính sách bảo mật|Thỏa thuận sử dụng|Chính sách bảo vệ dữ liệu cá nhân)/i.test(x.title) ||
+    /support_(privacy|terms|protectpolicy)/i.test(x.id+' '+x.href) || /(^|[^0-9])165([^0-9]|$)/.test(x.id+' '+x.href)));
+  const legalRest={};
+  for(const id of ['support_privacy','support_terms','support_protectpolicy','165']){
+    const r=await page.request.get(host+'/wp-json/tablepress/v1/table/'+id+'?inspect='+Date.now(),{timeout:30000,failOnStatusCode:false});
+    legalRest[id]={status:r.status(),data:r.status()===200?await r.json():null};
+  }
   console.log('LEGAL_TABLE_ADMIN_INVENTORY='+JSON.stringify(legalTables));
+  console.log('LEGAL_TABLE_REST_INVENTORY='+JSON.stringify(legalRest).slice(0,32000));
  }catch(e){console.error('SUPPORT_PREFLIGHT_FAIL='+e.stack);process.exitCode=1;}
  finally{await browser.close()}
 })().catch(e=>{console.error('SUPPORT_PREFLIGHT_FATAL='+e.stack);process.exitCode=1;});
