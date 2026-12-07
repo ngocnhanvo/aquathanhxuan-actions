@@ -1,0 +1,16 @@
+{
+  "project": "aquathanhxuan.com",
+  "php_sha": "34b19abe9da62ab12d0251552ac98897f06ba4f0",
+  "php_release_run": 47773667490,
+  "astro_sha": "7657ef28f440fcdf9085b0a1200551c574e201ab",
+  "scenario": [
+    "message:Tư vấn setup bể",
+    "expect CTA:Bể dưới 60L|Bể 60–120L|Bể trên 120L",
+    "click:Bể 60–120L",
+    "expect CTA:Nuôi cá/tép|Bể thủy sinh trồng cây|Bể san hô",
+    "click:Bể thủy sinh trồng cây",
+    "expect:no repeated required slots; no unrelated generic CTA"
+  ],
+  "cleanup": "history-clear + readback []",
+  "no_orders": true
+}
