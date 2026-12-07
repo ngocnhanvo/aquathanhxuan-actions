@@ -1,7 +1,7 @@
 {
   "project": "aquathanhxuan.com",
-  "astro_sha": "a41f9af898f11ca7dbf357aeb1f972d34efaf7db",
-  "php_sha": "f7d743c41bc7f6e54bfc594ed39396a2792e5a28",
-  "scope": "agent_all_markdown_links_taxonomy_product_material_promotion_contact_payment_guard",
+  "astro_sha": "955c97e1004e4bad6bafe923227db69fd8fa0788",
+  "php_sha": "e346fa56a1d2c8a61b2197679befb610d9afc8d3",
+  "scope": "agent_existing_ui_structured_rag_bm25_fallback_tool_validation_memory",
   "read_only": true
 }
