@@ -1,0 +1,13 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "cb65621cd236a8ebe8149b12f178bc6cbd6a75f2",
+  "scope": "agent_advice_slot_cta_multiturn",
+  "reason": "Make Agent clarification CTAs answer the exact missing advice slot, preserve filter/light intent across turns, and ignore assistant examples as customer facts",
+  "source_qa_request_commit": "536357be2d6be179a9d863f44884d8ee6000fcff",
+  "source_qa_run": 47763812948,
+  "no_astro_build": true,
+  "no_orders": true
+}
