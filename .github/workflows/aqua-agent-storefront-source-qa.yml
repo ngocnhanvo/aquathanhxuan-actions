@@ -72,6 +72,8 @@ jobs:
           for file in \
             php/wp-content/mu-plugins/esc-agent/src/Core/Planner.php \
             php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php \
+            php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php \
+            php/wp-content/mu-plugins/esc-zz-agent-rag.php \
             php/wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php \
             php/wp-content/mu-plugins/esc-agent/src/Skills/ProductSkill.php \
             php/wp-content/mu-plugins/esc-agent/src/Skills/ProductDetailSkill.php \
@@ -83,6 +85,7 @@ jobs:
               php -l "$file"
           done
           php php/tests/aqua-agent-advice.test.php
+          php php/tests/aqua-agent-bm25-rag.test.php
           php <<'PHP'
           <?php
           require 'php/wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php';
