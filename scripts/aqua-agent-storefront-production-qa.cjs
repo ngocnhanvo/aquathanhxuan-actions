@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const base='https://aquathanhxuan.io.vn';
-const sha='cd6b78702e662e93c4c4907767a98828b0580507';
+const sha='7657ef28f440fcdf9085b0a1200551c574e201ab';
 const out='artifacts/aqua-agent-storefront';
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
