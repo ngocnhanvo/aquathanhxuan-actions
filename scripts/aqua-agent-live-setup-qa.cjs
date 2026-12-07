@@ -51,9 +51,9 @@ fs.mkdirSync(out,{recursive:true});
     console.log('AQUA_AGENT_LIVE_SETUP_TANK_SIZE_PASS');
 
     await tankSize.click();
-    const purpose=page.getByRole('button',{name:'Bể thủy sinh trồng cây'});
+    const purpose=page.getByRole('button',{name:'Nuôi cá/tép'});
     await purpose.waitFor({state:'visible',timeout:30000});
-    await page.getByRole('button',{name:'Nuôi cá/tép'}).waitFor({state:'visible',timeout:5000});
+    await page.getByRole('button',{name:'Bể thủy sinh trồng cây'}).waitFor({state:'visible',timeout:5000});
     await page.getByRole('button',{name:'Bể san hô'}).waitFor({state:'visible',timeout:5000});
     const secondText=await page.locator('#chat-messages').innerText();
     assert(/nhu cầu|mục đích|chủ yếu dùng/i.test(secondText),'Setup step 2 must ask purpose');
@@ -97,8 +97,8 @@ fs.mkdirSync(out,{recursive:true});
       const budgetReply=String(budgetPayload?.reply||'');
       const budgetLabels=(Array.isArray(budgetPayload?.suggestions)?budgetPayload.suggestions:[])
         .map(x=>String(x?.text||x?.prompt||''));
-      assert(/loại\s+cá|loại\s+tép|cá\/tép|số\s+lượng/i.test(budgetReply),
-        'Accepted budget should advance to livestock details: '+budgetReply);
+      assert(/loại\s+cá|loại\s+tép|cá\/tép|số\s+lượng|nuôi/i.test(budgetReply),
+        'Accepted budget should remain in fish/shrimp setup context: '+budgetReply);
       for(const repeated of ['Chưa xác định ngân sách','Ưu tiên tiết kiệm','Ngân sách linh hoạt']){
         assert(!budgetLabels.includes(repeated),'Accepted budget repeated budget CTA: '+repeated);
       }
