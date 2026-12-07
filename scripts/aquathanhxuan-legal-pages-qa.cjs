@@ -75,7 +75,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     feedback:String(document.querySelector('#esc-vb-edit-feedback')?.textContent||'').trim(),
     caption:String(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim(),
     selected:String(document.querySelector('#esc-vb-edit-row')?.value||''),
-    options:[...document.querySelectorAll('#esc-vb-edit-row option')].map(x=>({value:x.value,text:x.textContent})).slice(0,30)
+    options:[...document.querySelectorAll('#esc-vb-edit-row option')].map(x=>({value:x.value,text:x.textContent})).slice(0,30),
+    source_state:String(document.querySelector('#esc-vb-source-state')?.textContent||'').trim(),
+    rule_keys:Object.keys(window.escVBEditableRules||{}),
+    message_trace:Array.isArray(window.__legalQaMessages)?window.__legalQaMessages.slice(-20):[],
+    frame_src:String(document.querySelector('#esc-vb-frame')?.getAttribute('src')||'')
    }));
    console.error('LEGAL_BUILDER_SELECTION_DIAGNOSTIC='+JSON.stringify({slug:d.slug,label,diagnostic}));
    throw error;
@@ -89,6 +93,22 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  };
  const selectTitle=async(d,id,current)=>{
   await admin.goto(WP+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+id,{waitUntil:'domcontentloaded',timeout:60000});
+  await admin.evaluate(()=>{
+   window.__legalQaMessages=[];
+   const frame=document.querySelector('#esc-vb-frame');
+   window.addEventListener('message',event=>{
+    if(event.source!==frame?.contentWindow||!event.data)return;
+    const section=event.data.section||null;
+    window.__legalQaMessages.push({
+     type:String(event.data.type||''),
+     tableId:String(section?.tableId||event.data.tableId||''),
+     row:section?.row??event.data.row??null,
+     field:section?.field??null,
+     itemContext:event.data.itemContext===true
+    });
+    if(window.__legalQaMessages.length>40)window.__legalQaMessages.shift();
+   },true);
+  });
   const frame=admin.frameLocator('#esc-vb-frame');
   const target=frame.locator('[data-esc-source-table="'+d.table+'"] [data-esc-source-row="0"] [data-esc-source-field="title"]').first();
   await target.waitFor({state:'visible',timeout:65000});
