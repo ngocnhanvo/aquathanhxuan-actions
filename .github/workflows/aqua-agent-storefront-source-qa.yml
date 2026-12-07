@@ -58,14 +58,14 @@ jobs:
           const file='src/astro/components/Tool/ContactWidget.astro';
           const code=fs.readFileSync(file,'utf8');
           assert((await transform(code,{filename:file})).code,'Agent Astro compile failed');
-          for(const text of ['data-welcome-message={welcomeMessage}','data-agent-locale={language}','locale: aiChatBox?.dataset.agentLocale || ""','Trợ lý thủy sinh','sanitizeAgentHtml','new URL(href, window.location.href)','"/api/agent/history-clear"','method: "POST"','response.ok || !data?.reply','renderHistorySkeleton','data-agent-history-skeleton','historyLoadPromise = loadHistoryFromServer()','if (historyLoadPromise) await historyLoadPromise']){
+          for(const text of ['data-welcome-message={welcomeMessage}','data-agent-locale={language}','data-starter-suggestions={JSON.stringify(starterSuggestions)}','locale: aiChatBox?.dataset.agentLocale || ""','Trợ lý thủy sinh','sanitizeAgentHtml','new URL(href, window.location.href)','"/api/agent/history-clear"','method: "POST"','response.ok || !data?.reply','renderHistorySkeleton','data-agent-history-skeleton','historyLoadPromise = loadHistoryFromServer()','if (historyLoadPromise) await historyLoadPromise','renderAgentSuggestions','renderStarterSuggestions','removeStarterSuggestions','data.suggestions']){
             assert(code.includes(text),'Missing Agent contract: '+text);
           }
           assert(!code.includes('@/astro/components/Loading/PageTransition'),'Agent history must not import global PageTransition');
           assert(!code.includes('showLoading()'),'Agent history must not trigger page loading');
           assert(!code.includes('hideLoading()'),'Agent history must not depend on page loading cleanup');
           const route=fs.readFileSync('src/pages/api/agent/chat.ts','utf8');
-          for(const text of ['Ngôn ngữ trang không hợp lệ.','"X-ESC-Locale": locale']){
+          for(const text of ['Ngôn ngữ trang không hợp lệ.','"X-ESC-Locale": locale','const suggestions = Array.isArray(data?.suggestions) ? data.suggestions : []','agentJson({ reply, suggestions }']){
             assert(route.includes(text),'Missing Agent locale route contract: '+text);
           }
           assert(!code.includes('/api/agent/history-clear?'),'Legacy GET clear still present');
@@ -94,6 +94,7 @@ jobs:
           php php/tests/aqua-agent-advice.test.php
           php php/tests/aqua-agent-bm25-rag.test.php
           php php/tests/aqua-agent-rag-locale.test.php
+          php php/tests/aqua-agent-suggestions.test.php
           php <<'PHP'
           <?php
           require 'php/wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php';
