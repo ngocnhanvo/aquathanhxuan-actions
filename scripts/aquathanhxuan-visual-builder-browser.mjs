@@ -28,6 +28,17 @@ for (const name of modules) {
   moduleScripts.push(`(() => { const exports = {}; ${compiled}\nObject.assign(window.__vbExports, exports); })();`);
 }
 const preview = await readFile(path.join(astro, 'src/pages/esc-builder/preview/[pageId].astro'), 'utf8');
+const earlyMarkerStart='      // ESC_VB_EARLY_ACTIVATION_START';
+const earlyMarkerEnd='      // ESC_VB_EARLY_ACTIVATION_END';
+const earlyStart=preview.indexOf(earlyMarkerStart);
+const earlyEnd=preview.indexOf(earlyMarkerEnd,earlyStart+earlyMarkerStart.length);
+assert(earlyStart>=0&&earlyEnd>earlyStart,'Preview must install the early activation queue before Page content');
+const earlyActivation=preview.slice(earlyStart+earlyMarkerStart.length,earlyEnd);
+assert(earlyActivation.includes('captureEarlyActivation') &&
+  earlyActivation.includes('event.stopImmediatePropagation()') &&
+  earlyActivation.includes('document.addEventListener("DOMContentLoaded"') &&
+  earlyActivation.includes('saved.target.dispatchEvent(new MouseEvent("click"'),
+  'Early activation queue must block and replay the first click after Builder handlers mount');
 const policyStart = preview.indexOf('        function isSafePreviewControl(target,event) {');
 const listenerStart = preview.indexOf('        document.addEventListener("click", (event) => {', policyStart);
 const listenerEnd = preview.indexOf('\n        }, true);', listenerStart);
@@ -141,6 +152,25 @@ ${highlightCss}
 const checks = [];
 const browser = await chromium.launch({ headless: true });
 try {
+  // Exercise the exact inline boot queue before any real target listener is
+  // allowed to handle the first activation. The original click must be held;
+  // DOMContentLoaded then replays it exactly once through the mounted handler.
+  {
+    const context = await browser.newContext({viewport:{width:800,height:600}});
+    const page = await context.newPage();
+    await page.setContent('<!doctype html><html><body><script>'+earlyActivation+'</script>'+
+      '<button id="early-target" type="button">Early target</button>'+
+      '<script>window.__earlyClicks=0;const b=document.getElementById("early-target");'+
+      'b.addEventListener("click",()=>window.__earlyClicks++);'+
+      'b.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}));'+
+      'window.__earlyBeforeDom=window.__earlyClicks;</script></body></html>');
+    await page.waitForFunction(()=>window.__earlyClicks===1);
+    assert.equal(await page.evaluate(()=>window.__earlyBeforeDom),0,
+      'First activation must not reach target handlers before Builder boot completes');
+    assert.equal(await page.evaluate(()=>window.__earlyClicks),1,
+      'Queued first activation must replay exactly once after Builder boot');
+    await context.close();
+  }
   for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } })) {
     const context = await browser.newContext({ viewport });
     const page = await context.newPage();
