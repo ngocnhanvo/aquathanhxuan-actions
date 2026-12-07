@@ -1,0 +1,14 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "99919e734cddff88b30cb8c2616a00d4c62285b3",
+  "scope": "agent_hybrid_rag_locale_closed_versioned_staging_v2",
+  "reason": "Reset stale staging/build state when RAG index version changes so locale-v2 rebuild starts from zero and publishes atomically",
+  "source_qa_request_commit": "bdc90fa68405feac48052b75bd92847eb9ff07ca",
+  "source_qa_run": 47747050573,
+  "supersedes_request": "php-release-requests/aqua-agent-hybrid-rag-locale-v2-20261207.json",
+  "no_astro_build": true,
+  "no_orders": true
+}
