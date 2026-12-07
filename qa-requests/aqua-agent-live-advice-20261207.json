@@ -1,0 +1,12 @@
+{
+  "project": "aquathanhxuan.com",
+  "php_sha": "cb65621cd236a8ebe8149b12f178bc6cbd6a75f2",
+  "php_release_run": 47763906975,
+  "scenario": [
+    "starter:Tư vấn lọc cho bể",
+    "cta:Bể 60–120L",
+    "expect:Chủ yếu nuôi cá|Chủ yếu nuôi tép|Bể thủy sinh nhiều cây"
+  ],
+  "cleanup": "history-clear + readback []",
+  "no_orders": true
+}
