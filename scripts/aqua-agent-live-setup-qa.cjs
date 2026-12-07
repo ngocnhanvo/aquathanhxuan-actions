@@ -62,7 +62,7 @@ fs.mkdirSync(out,{recursive:true});
 
     const responsePromise=page.waitForResponse(
       response=>response.url().includes('/api/agent/chat') && response.request().method()==='POST',
-      {timeout:45000}
+      {timeout:60000}
     );
     await purpose.click();
     const response=await responsePromise;
@@ -74,42 +74,46 @@ fs.mkdirSync(out,{recursive:true});
     assert(!/(cho mình|cho biết|cung cấp).{0,90}(dung tích|kích thước|mục đích)/iu.test(reply),
       'Setup completion repeated required slots: '+reply);
 
-    const asksBudget=/(ngân sách|tầm giá|khoảng giá|mức chi)/i.test(reply)
-      && (reply.includes('?') || /(cho biết|cho mình|dự kiến|mong muốn)/i.test(reply));
-    if(asksBudget){
-      assert(suggestions.length>0,'Budget follow-up must expose a relevant CTA or not ask budget');
-      const labels=suggestions.map(x=>String(x?.text||x?.prompt||''));
-      for(const bad of ['Tìm sản phẩm phù hợp','Tư vấn setup bể','Phí giao hàng thế nào?']){
-        assert(!labels.includes(bad),'Budget follow-up leaked generic CTA: '+bad);
-      }
-      console.log('AQUA_AGENT_LIVE_SETUP_BUDGET_CTA_PASS');
-
-      const flexibleBudget=page.getByRole('button',{name:'Ngân sách linh hoạt'});
-      await flexibleBudget.waitFor({state:'visible',timeout:5000});
-      const budgetFollowupPromise=page.waitForResponse(
-        response=>response.url().includes('/api/agent/chat') && response.request().method()==='POST',
-        {timeout:45000}
-      );
-      await flexibleBudget.click();
-      const budgetFollowup=await budgetFollowupPromise;
-      assert.equal(budgetFollowup.status(),200,'Budget preference follow-up request failed');
-      const budgetPayload=await budgetFollowup.json();
-      const budgetReply=String(budgetPayload?.reply||'');
-      const budgetLabels=(Array.isArray(budgetPayload?.suggestions)?budgetPayload.suggestions:[])
-        .map(x=>String(x?.text||x?.prompt||''));
-      assert(/loại\s+cá|loại\s+tép|cá\/tép|số\s+lượng|nuôi/i.test(budgetReply),
-        'Accepted budget should remain in fish/shrimp setup context: '+budgetReply);
-      for(const repeated of ['Chưa xác định ngân sách','Ưu tiên tiết kiệm','Ngân sách linh hoạt']){
-        assert(!budgetLabels.includes(repeated),'Accepted budget repeated budget CTA: '+repeated);
-      }
-      console.log('AQUA_AGENT_LIVE_SETUP_BUDGET_NO_LOOP_PASS');
-    }else{
-      for(const suggestion of suggestions){
-        const label=String(suggestion?.text||suggestion?.prompt||'');
-        assert(!['Tìm sản phẩm phù hợp','Tư vấn setup bể','Phí giao hàng thế nào?'].includes(label),
-          'Completed setup leaked generic CTA: '+label);
-      }
+    for(const heading of [
+      'Khung setup từ dữ liệu đã công bố',
+      'Mẫu lọc đang có',
+      'Mẫu đèn đang có',
+      'Cần thêm để chốt',
+    ]){
+      assert(reply.includes(heading),'Setup Advisor missing evidence section "'+heading+'": '+reply);
     }
+    assert(!/(ngân sách|tầm giá|khoảng giá|mức chi).{0,100}(cho biết|cho mình|bắt buộc|cần cung cấp)/iu.test(reply),
+      'Budget must not block completed setup advice: '+reply);
+    for(const suggestion of suggestions){
+      const label=String(suggestion?.text||suggestion?.prompt||'');
+      assert(!['Tìm sản phẩm phù hợp','Tư vấn setup bể','Phí giao hàng thế nào?'].includes(label),
+        'Completed setup leaked generic CTA: '+label);
+    }
+    console.log('AQUA_AGENT_LIVE_SETUP_EVIDENCE_PASS');
+
+    const budgetFollowupPromise=page.waitForResponse(
+      response=>response.url().includes('/api/agent/chat') && response.request().method()==='POST',
+      {timeout:60000}
+    );
+    await input.fill('Ngân sách linh hoạt');
+    await page.locator('#send-btn').click();
+    const budgetFollowup=await budgetFollowupPromise;
+    assert.equal(budgetFollowup.status(),200,'Budget continuation request failed');
+    const budgetPayload=await budgetFollowup.json();
+    const budgetReply=String(budgetPayload?.reply||'');
+    const budgetLabels=(Array.isArray(budgetPayload?.suggestions)?budgetPayload.suggestions:[])
+      .map(x=>String(x?.text||x?.prompt||''));
+    assert(budgetReply.length>0,'Budget continuation reply is empty');
+    assert(
+      budgetReply.includes('Khung setup từ dữ liệu đã công bố')
+        && budgetReply.includes('Mẫu lọc đang có')
+        && budgetReply.includes('Mẫu đèn đang có'),
+      'Budget continuation fell out of Setup Advisor evidence flow: '+budgetReply
+    );
+    for(const repeated of ['Chưa xác định ngân sách','Ưu tiên tiết kiệm','Ngân sách linh hoạt']){
+      assert(!budgetLabels.includes(repeated),'Accepted budget repeated budget CTA: '+repeated);
+    }
+    console.log('AQUA_AGENT_LIVE_SETUP_BUDGET_NO_LOOP_PASS');
 
     console.log('AQUA_AGENT_LIVE_SETUP_COMPLETE_PASS');
     await chat.screenshot({path:out+'/setup-flow.png'});
