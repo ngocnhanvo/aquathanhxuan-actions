@@ -14,7 +14,8 @@
   ],
   "cleanup": "history-clear + readback []",
   "no_orders": true,
-  "previous_live_qa_run": 47774748955,
-  "retry": 2,
-  "expect_budget_if_asked": "relevant CTA: verified money ranges, else Chưa xác định ngân sách|Ưu tiên tiết kiệm|Ngân sách linh hoạt"
+  "previous_live_qa_run": 47777686580,
+  "retry": 3,
+  "expect_budget_if_asked": "relevant CTA: verified money ranges, else Chưa xác định ngân sách|Ưu tiên tiết kiệm|Ngân sách linh hoạt",
+  "qa_script_commit": "aead01f1766d497c613a2640ff486c2313b915db"
 }
