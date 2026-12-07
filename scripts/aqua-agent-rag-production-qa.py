@@ -21,7 +21,8 @@ host=wp.hostname
 frontend=urlsplit(env_value("WC_URL_CLIENT"))
 if not (frontend.scheme=="https" and frontend.hostname and frontend.port in (None,443)):
     raise RuntimeError("Invalid WC_URL_CLIENT")
-frontend_host=frontend.hostname.lower()\nEXPECTED_INDEX_VERSION="2026-12-07-2"
+frontend_host=frontend.hostname.lower()
+EXPECTED_INDEX_VERSION="2026-12-07-2"
 raw=os.environ["FTP_SERVER"].strip()
 if "://" not in raw: raw="ftp://"+raw
 ftp_url=urlsplit(raw)
