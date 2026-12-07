@@ -45,19 +45,42 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   for(let i=0;i<10;i++){if((await table(id)).items?.[row]?.title===value)return;await sleep(800);}
   throw Error('Table title readback mismatch '+id+' row='+row);
  };
+ const selectedEditor=async(d,current,label)=>{
+  const panel=admin.locator('#esc-vb-text-editor');
+  const input=admin.locator('#esc-vb-edit-title');
+  try{
+   await panel.waitFor({state:'visible',timeout:30000});
+   await input.waitFor({state:'visible',timeout:5000});
+   await admin.waitForFunction(()=>{
+    const select=document.querySelector('#esc-vb-edit-row');
+    const textarea=document.querySelector('#esc-vb-edit-title');
+    return !!select && select.selectedIndex>=0 && !!textarea && !textarea.disabled;
+   },null,{timeout:5000});
+  }catch(error){
+   const diagnostic=await admin.evaluate(()=>({
+    panel_display:getComputedStyle(document.querySelector('#esc-vb-text-editor')||document.body).display,
+    feedback:String(document.querySelector('#esc-vb-edit-feedback')?.textContent||'').trim(),
+    caption:String(document.querySelector('#esc-vb-edit-caption')?.textContent||'').trim(),
+    selected:String(document.querySelector('#esc-vb-edit-row')?.value||''),
+    options:[...document.querySelectorAll('#esc-vb-edit-row option')].map(x=>({value:x.value,text:x.textContent})).slice(0,30)
+   }));
+   console.error('LEGAL_BUILDER_SELECTION_DIAGNOSTIC='+JSON.stringify({slug:d.slug,label,diagnostic}));
+   throw error;
+  }
+  assert.equal(await input.isEnabled(),true,'Text editor disabled '+d.slug+' '+label);
+  assert.equal(await input.inputValue(),current,'Text editor source mismatch '+d.slug+' '+label);
+  const selected=await admin.locator('#esc-vb-edit-row').inputValue();
+  assert(selected,'Builder did not select a canonical source '+d.slug+' '+label);
+  console.log('LEGAL_BUILDER_SELECTED='+JSON.stringify({slug:d.slug,label,key:selected}));
+  return input;
+ };
  const selectTitle=async(d,id,current)=>{
   await admin.goto(WP+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+id,{waitUntil:'domcontentloaded',timeout:60000});
   const frame=admin.frameLocator('#esc-vb-frame');
   const target=frame.locator('[data-esc-source-table="'+d.table+'"] [data-esc-source-row="0"] [data-esc-source-field="title"]').first();
   await target.waitFor({state:'visible',timeout:65000});
   await target.click();
-  const opt=admin.locator('#esc-vb-edit-row option[value="0:title"]');
-  await opt.waitFor({state:'attached',timeout:25000});
-  await admin.locator('#esc-vb-edit-row').selectOption('0:title');
-  const input=admin.locator('#esc-vb-edit-title');
-  await input.waitFor({state:'visible',timeout:15000});
-  assert.equal(await input.isEnabled(),true,'Title editor disabled '+d.slug);
-  assert.equal(await input.inputValue(),current,'Title editor source mismatch '+d.slug);
+  const input=await selectedEditor(d,current,'row0:title');
   return {frame,input};
  };
  const writeTitle=async(d,id,before,after)=>{
@@ -125,9 +148,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     // physical source row/description field rather than to another section.
     const shellNode=first.frame.locator('[data-esc-source-table="'+d.table+'"][data-esc-source-row="'+sectionEyebrow.i+'"][data-esc-source-field="description"]').first();
     await shellNode.waitFor({state:'visible',timeout:20000});await shellNode.click();
-    await admin.locator('#esc-vb-edit-row option[value="'+sectionEyebrow.i+':description"]').waitFor({state:'attached',timeout:15000});
-    await admin.locator('#esc-vb-edit-row').selectOption(sectionEyebrow.i+':description');
-    assert.equal(await admin.locator('#esc-vb-edit-title').inputValue(),'Aqua Thanh Xuân','Detached shell source mismatch '+d.slug);
+    await selectedEditor(d,'Aqua Thanh Xuân','shell:section_eyebrow');
 
     await writeTitle(d,wp.id,original,qa);audit.changed++;record();
     // Reload Builder is an independent mapping/readback check.
