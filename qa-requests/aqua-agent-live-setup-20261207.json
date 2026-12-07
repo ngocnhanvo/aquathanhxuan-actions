@@ -1,7 +1,7 @@
 {
   "project": "aquathanhxuan.com",
-  "php_sha": "34b19abe9da62ab12d0251552ac98897f06ba4f0",
-  "php_release_run": 47773667490,
+  "php_sha": "06f9c3446b642d0ce193609951bdfc7a45730cee",
+  "php_release_run": 47774363372,
   "astro_sha": "7657ef28f440fcdf9085b0a1200551c574e201ab",
   "scenario": [
     "message:Tư vấn setup bể",
@@ -12,5 +12,8 @@
     "expect:no repeated required slots; no unrelated generic CTA"
   ],
   "cleanup": "history-clear + readback []",
-  "no_orders": true
+  "no_orders": true,
+  "previous_live_qa_run": 47774090383,
+  "retry": 1,
+  "expect_budget_if_asked": "relevant CTA: verified money ranges, else Chưa xác định ngân sách|Ưu tiên tiết kiệm|Ngân sách linh hoạt"
 }
