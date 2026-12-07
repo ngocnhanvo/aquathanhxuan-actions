@@ -114,6 +114,30 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const restHeaders={'X-WP-Nonce':(await nonceRes.text()).trim(),'Cache-Control':'no-cache'};
   console.log('LEGAL_AUTH_PASS');
 
+  const findAllocatedTable=async(d,expected)=>{
+   const wantedTitle='Chính sách - '+d.title;
+   const wantedDescription='Nội dung '+d.title+' quản lý qua ESC Table / Visual Builder';
+   const matches=[];
+   for(let pageNo=1;pageNo<=20;pageNo++){
+    const r=await page.request.get(api('/tablepress/v1/tables/prefix/all?page='+pageNo+'&per_page=30&allocated='+Date.now()),{
+      headers:restHeaders,timeout:40000,failOnStatusCode:false});
+    assert.equal(r.status(),200,'Cannot inventory allocated TablePress records');
+    const rows=await r.json();
+    for(const t of rows){
+      if(t?.id===d.table||t?.title!==wantedTitle||t?.description!==wantedDescription)continue;
+      const blankFields=Array.isArray(t.fields)&&t.fields.length===4&&
+        t.fields.every(x=>!String(x?.key||'')&&!String(x?.label||''));
+      const blankItems=Array.isArray(t.items)&&t.items.length===expected.length-2&&
+        t.items.every(x=>Object.values(x||{}).every(v=>!String(v||'')));
+      if(blankFields&&blankItems&&!String(t?.meta?.api||'').trim()&&!String(t?.meta?.image||'').trim())matches.push(t);
+    }
+    const pages=Number(r.headers()['x-wp-totalpages']||'1');
+    if(pageNo>=pages)break;
+   }
+   assert(matches.length<=1,'Ambiguous allocated TablePress records for '+d.table);
+   return matches[0]||null;
+  };
+
   for(const d of defs){
    const expected=rowsFor(d);
    const res=await page.request.get(api('/tablepress/v1/table/'+d.table)+'?legal='+Date.now(),{headers:restHeaders,timeout:40000,failOnStatusCode:false});
@@ -128,24 +152,34 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     continue;
    }
    assert.equal(res.status(),404,'Unexpected legal Table response '+d.table);
-   await page.goto(WP+'/wp-admin/admin.php?page=tablepress_add',{waitUntil:'domcontentloaded'});
-   await page.locator('[name="table[name]"]').fill('Chính sách - '+d.title);
-   await page.locator('[name="table[description]"]').fill('Nội dung '+d.title+' quản lý qua ESC Table / Visual Builder');
-   await page.locator('[name="table[rows]"]').fill(String(expected.length));
-   await page.locator('[name="table[columns]"]').fill('4');
-   await page.getByRole('button',{name:'Add Table'}).click();
-   await page.waitForURL(u=>u.searchParams.get('action')==='edit'&&u.searchParams.has('table_id'),{timeout:50000});
-   const tempId=new URL(page.url()).searchParams.get('table_id');
-   assert(/^[a-zA-Z0-9_-]+$/.test(tempId||''),'Invalid allocated TablePress ID');
-   // Current TablePress can render the edit screen before its JS grid object is
-   // initialized. Persist through the same nonce-checked native AJAX writer
-   // instead of waiting on window.tp.editor, while preserving generated options.
+   const allocated=await findAllocatedTable(d,expected);
+   let tempId=String(allocated?.id||'');
+   if(allocated){
+    console.log('LEGAL_ALLOCATED_TABLE_RESUME='+JSON.stringify({target:d.table,tempId}));
+   }else{
+    await page.goto(WP+'/wp-admin/admin.php?page=tablepress_add',{waitUntil:'domcontentloaded'});
+    await page.locator('[name="table[name]"]').fill('Chính sách - '+d.title);
+    await page.locator('[name="table[description]"]').fill('Nội dung '+d.title+' quản lý qua ESC Table / Visual Builder');
+    await page.locator('[name="table[rows]"]').fill(String(expected.length));
+    await page.locator('[name="table[columns]"]').fill('4');
+    await page.getByRole('button',{name:'Add Table'}).click();
+    await page.waitForURL(u=>u.searchParams.get('action')==='edit'&&u.searchParams.has('table_id'),{timeout:50000});
+    tempId=String(new URL(page.url()).searchParams.get('table_id')||'');
+    audit.temporary_created++;
+    console.log('LEGAL_ALLOCATED_TABLE_NEW='+JSON.stringify({target:d.table,tempId}));
+   }
+   assert(/^[a-zA-Z0-9_-]+$/.test(tempId),'Invalid allocated TablePress ID');
+   let editNonce='';
+   for(let attempt=0;attempt<3&&!editNonce;attempt++){
+    await page.goto(editTable(tempId),{waitUntil:'domcontentloaded',timeout:60000});
+    if(attempt)await sleep(900);
+    editNonce=(await page.content()).match(/edit_table: *'([^']+)'/)?.[1]||'';
+   }
+   assert(editNonce,'Native TablePress edit nonce missing '+tempId);
    const tempRes=await page.request.get(api('/tablepress/v1/table/'+tempId)+'?allocated='+Date.now(),{
      headers:restHeaders,timeout:40000,failOnStatusCode:false});
    assert.equal(tempRes.status(),200,'Allocated TablePress record unreadable '+tempId);
    const temp=await tempRes.json();
-   const editNonce=(await page.content()).match(/edit_table:\\s*'([^']+)'/)?.[1];
-   assert(editNonce,'Native TablePress edit nonce missing '+tempId);
    const form=new URLSearchParams();
    for(const [key,value] of [
      ['action','tablepress_save_table'],['_ajax_nonce',editNonce],
@@ -174,6 +208,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    const table=await verify.json();
    assert.equal(table.items?.length,expected.length-2,'Legal Table REST row count mismatch '+d.table);
    audit.createdTables.push(d.table);audit.changed++;
+   if(audit.temporary_created>0)audit.temporary_created--;
    console.log('LEGAL_NATIVE_TABLE_PASS='+d.table+' items='+table.items.length);
   }
 
