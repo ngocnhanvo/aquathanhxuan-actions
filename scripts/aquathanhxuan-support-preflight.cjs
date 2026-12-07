@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const host='https://admin.aquathanhxuan.io.vn';
-const slugs=['chinh-sach-doi-tra-hang','gioi-thieu','dai-ly','khieu-nai','lien-he'];
+const slugs=['chinh-sach-doi-tra-hang','gioi-thieu','dai-ly','khieu-nai','lien-he','privacy','terms','protectpolicy'];
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  const page=await browser.newPage();
