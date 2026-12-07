@@ -1,0 +1,15 @@
+{
+  "project": "aquathanhxuan.com",
+  "php_sha": "12475ac9fab513cc7519ef2bb44cb0b5e86cd57f",
+  "php_release_run": 47770550604,
+  "astro_sha": "7657ef28f440fcdf9085b0a1200551c574e201ab",
+  "scenario": [
+    "starter:Tư vấn lọc cho bể",
+    "cta:Bể 60–120L",
+    "cta:Chủ yếu nuôi tép",
+    "expect:no lighting/shade leakage",
+    "if reply asks budget: expect evidence-backed money CTA and no generic CTA"
+  ],
+  "cleanup": "history-clear + readback []",
+  "no_orders": true
+}
