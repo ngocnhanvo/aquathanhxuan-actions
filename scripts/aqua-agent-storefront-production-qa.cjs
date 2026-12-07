@@ -94,9 +94,9 @@ fs.mkdirSync(out,{recursive:true});
         console.log('AQUA_AGENT_SUGGESTIONS_PASS='+width+'x'+height);
         page.once('dialog',dialog=>dialog.accept());
         await page.locator('#clear-chat-btn').click();
-        await page.waitForFunction(()=>document.querySelector('#chat-messages')?.textContent?.includes('Xin chào') &&
-          !document.querySelector('#chat-messages')?.textContent?.includes('Tư vấn đèn cho bể'),null,{timeout:12000});
+        await page.waitForFunction(()=>document.querySelector('#chat-messages')?.textContent?.includes('Xin chào'),null,{timeout:12000});
         await page.locator('[data-starter-suggestions="true"]').waitFor({state:'visible',timeout:3000});
+        assert.equal(await page.getByRole('button',{name:'So sánh các mẫu đèn'}).count(),0,'Follow-up CTA should disappear after clear');
         assert.equal(clearMethod,'POST','Chat reset must use POST');
         await chat.screenshot({path:out+'/agent-'+width+'x'+height+'.png'});
         console.log('AQUA_AGENT_UI_PASS='+width+'x'+height);
