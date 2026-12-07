@@ -15,6 +15,9 @@ const slugs=['chinh-sach-doi-tra-hang','gioi-thieu','dai-ly','khieu-nai','lien-h
    await page.locator('#wp-submit').click();
   }
   await page.waitForURL(url=>url.pathname.startsWith('/wp-admin/'),{timeout:45000});
+  const nonceRes=await page.request.get(host+'/wp-admin/admin-ajax.php?action=rest-nonce',{timeout:30000});
+  assert.equal(nonceRes.status(),200,'REST nonce unavailable');
+  const headers={'X-WP-Nonce':(await nonceRes.text()).trim(),'Cache-Control':'no-cache'};
   const origin=await page.request.get(host+'/wp-json/wp/v2/pages?per_page=100&status=publish&_fields=id,slug,title,acf,link',{timeout:30000});
   assert.equal(origin.status(),200,'Public WP Pages REST missing');
   const items=await origin.json();
