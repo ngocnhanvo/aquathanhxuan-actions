@@ -1,0 +1,20 @@
+{
+  "project": "aquathanhxuan.com",
+  "php_sha": "99919e734cddff88b30cb8c2616a00d4c62285b3",
+  "php_release_run": 47747151067,
+  "astro_sha": "755e5e26b83fb13d5565b88e6fca33b1bafa9017",
+  "astro_build_run": 47668540976,
+  "previous_qa_run": 47747589960,
+  "reason": "retry_after_qa_script_syntax_fix",
+  "expected_index_version": "2026-12-07-2",
+  "checks": [
+    "deployed_files",
+    "private_storage",
+    "versioned_background_index",
+    "vi_index_nonempty",
+    "frontend_citation_origin",
+    "locale_closure"
+  ],
+  "no_chat_writes": true,
+  "no_orders": true
+}
