@@ -115,6 +115,18 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  page.setDefaultTimeout(30000);page.setDefaultNavigationTimeout(60000);
  page.on('dialog',async d=>{if(d.type()==='beforeunload'||d.type()==='confirm')await d.accept();else await d.dismiss()});
  const audit={createdTables:[],updatedTables:[],existingTables:[],createdPages:[],existingPages:[],changed:0,skipped_unchanged:0,temporary_created:0,cleanup_remaining:0};
+ const requestGet=async(url,options={})=>{
+  let last;
+  for(let attempt=0;attempt<4;attempt++){
+   try{return await page.request.get(url,options);}
+   catch(error){
+    last=error;
+    if(!/ECONNRESET|socket hang up|ETIMEDOUT|Timeout/i.test(String(error))||attempt===3)throw error;
+    await sleep((attempt+1)*900);
+   }
+  }
+  throw last;
+ };
  try{
   await page.goto(WP+'/wp-login.php',{waitUntil:'domcontentloaded'});
   if(await page.locator('#user_login').count()){
@@ -265,12 +277,12 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const findPage=async d=>{
    const found=[];
    for(const status of ['publish','draft','pending','private']){
-    const r=await page.request.get(api('/wp/v2/pages?context=edit&slug='+encodeURIComponent(d.slug)+'&status='+status+'&per_page=10&_fields=id,slug,status,title,content,acf'),{headers:restHeaders,timeout:40000,failOnStatusCode:false});
+    const r=await requestGet(api('/wp/v2/pages?context=edit&slug='+encodeURIComponent(d.slug)+'&status='+status+'&per_page=10&_fields=id,slug,status,title,content,acf'),{headers:restHeaders,timeout:40000,failOnStatusCode:false});
     if(r.status()===200)found.push(...await r.json());
    }
    // WordPress keeps post_name empty for a freshly saved draft. Recover only
    // our exact empty draft by its literal seed title instead of creating a duplicate.
-   const drafts=await page.request.get(api('/wp/v2/pages?context=edit&status=draft&search='+encodeURIComponent(d.slug)+'&per_page=20&orderby=date&order=desc&_fields=id,slug,status,title,content,acf'),{
+   const drafts=await requestGet(api('/wp/v2/pages?context=edit&status=draft&search='+encodeURIComponent(d.slug)+'&per_page=20&orderby=date&order=desc&_fields=id,slug,status,title,content,acf'),{
     headers:restHeaders,timeout:40000,failOnStatusCode:false});
    if(drafts.status()===200){
     for(const x of await drafts.json()){
