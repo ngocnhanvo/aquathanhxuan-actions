@@ -1,0 +1,14 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "c21d893061787196a3fed1d11ce143c31b5f2594",
+  "scope": "agent_setup_advisor_empty_knowledge_keeps_product_evidence",
+  "reason": "Deploy KnowledgeAwarePlanner fix so empty knowledge does not discard WooCommerce setup evidence",
+  "source_qa_request_commit": "738e81a3cd254c35c8552ffd9f9ee943ef69f456",
+  "source_qa_run": 47801643229,
+  "supersedes_release_run": 47798621644,
+  "no_astro_build": true,
+  "no_orders": true
+}
