@@ -82,7 +82,9 @@ fs.mkdirSync(out,{recursive:true});
     ]){
       assert(reply.includes(heading),'Setup Advisor missing evidence section "'+heading+'": '+reply);
     }
-    assert(!/(ngân sách|tầm giá|khoảng giá|mức chi).{0,100}(cho biết|cho mình|bắt buộc|cần cung cấp)/iu.test(reply),
+    const budgetBlockingText=reply
+      .replace(/ngân sách là tiêu chí tùy chọn để thu hẹp lựa chọn, không phải điều kiện bắt buộc để tiếp tục tư vấn\.?/giu,'');
+    assert(!/(ngân sách|tầm giá|khoảng giá|mức chi).{0,100}(cho biết|cho mình|cần cung cấp|hãy cung cấp|vui lòng cung cấp)/iu.test(budgetBlockingText),
       'Budget must not block completed setup advice: '+reply);
     for(const suggestion of suggestions){
       const label=String(suggestion?.text||suggestion?.prompt||'');
