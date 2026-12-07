@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const base='https://aquathanhxuan.io.vn';
-const sha='a41f9af898f11ca7dbf357aeb1f972d34efaf7db';
+const sha='dbd7fdc0692b4193f03a9ce732881337c5263019';
 const out='artifacts/aqua-agent-storefront';
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
@@ -42,16 +42,20 @@ fs.mkdirSync(out,{recursive:true});
       try{
         await page.goto(base+'/',{waitUntil:'domcontentloaded',timeout:60000});
         const launcher=page.locator('#ai-agent-btn');
+        const contactButton=page.locator('#contact-channels-btn');
         await launcher.waitFor({state:'visible',timeout:20000});
-        await launcher.click();
+        assert((await launcher.innerText()).includes('Chat với AI Agent'),'Direct Agent label missing');
+        await contactButton.click();
         const menu=page.locator('#consultation-menu');
         assert.equal(await menu.getAttribute('aria-hidden'),'false','Consultation menu not opened');
-        assert((await menu.innerText()).includes('Kênh tư vấn'),'Unverified 24/7 claim still shown');
-        await page.locator('#open-agent-from-consultation').click();
+        assert((await menu.innerText()).includes('Kênh tư vấn'),'Contact channels title missing');
+        await page.locator('#close-consultation').click();
+        assert.equal(await menu.getAttribute('aria-hidden'),'true','Consultation menu not closed');
+        await launcher.click();
         const chat=page.locator('#ai-chat-box');
         await chat.waitFor({state:'visible',timeout:15000});
         await page.waitForFunction(()=>document.querySelector('#chat-messages')?.textContent?.includes('Xin chào'),null,{timeout:15000});
-        assert((await chat.innerText()).includes('Trợ lý thủy sinh'),'Aqua agent title missing');
+        assert((await chat.innerText()).includes('Trợ lý AI'),'Aqua agent title missing');
         assert(/Thanh Xuân/i.test(await chat.innerText()),'WordPress brand missing in welcome');
         const input=page.locator('#chat-input');
         assert.equal(await input.getAttribute('maxlength'),'2000');
@@ -68,7 +72,14 @@ fs.mkdirSync(out,{recursive:true});
         await page.waitForFunction(()=>document.querySelector('#chat-messages')?.textContent?.includes('Xin chào') &&
           !document.querySelector('#chat-messages')?.textContent?.includes('Tôi cần đèn thủy sinh'),null,{timeout:12000});
         assert.equal(clearMethod,'POST','Chat reset must use POST');
+        const chatBox=await chat.boundingBox();
+        assert(chatBox && chatBox.x >= 0 && chatBox.y >= 0,'Chat box starts outside viewport');
+        assert(chatBox.x + chatBox.width <= width + 1,'Chat box overflows horizontally');
+        assert(chatBox.y + chatBox.height <= height + 1,'Chat box overflows vertically');
         await chat.screenshot({path:out+'/agent-'+width+'x'+height+'.png'});
+        await page.locator('#close-chat-btn').click();
+        await launcher.waitFor({state:'visible',timeout:5000});
+        assert.equal(await launcher.getAttribute('aria-expanded'),'false','Launcher state not restored after close');
         console.log('AQUA_AGENT_UI_PASS='+width+'x'+height);
         assert.deepEqual(network,[],'Unexpected frontend JS error: '+network.join(' | '));
       }finally{await context.close()}
