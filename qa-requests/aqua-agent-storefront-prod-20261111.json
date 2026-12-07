@@ -14,7 +14,9 @@
   "synthetic_chat_response": true,
   "no_real_orders": true,
   "no_cms_chat_writes": true,
-  "triggered_for": "2026-12-07-agent-suggestion-cta-like-esc",
+  "triggered_for": "2026-12-07-agent-suggestion-cta-like-esc-retry",
   "production_build_run": 47668540976,
-  "production_build_job": 146432901831
+  "production_build_job": 146432901831,
+  "retry": 1,
+  "previous_qa_run": 47760579430
 }
