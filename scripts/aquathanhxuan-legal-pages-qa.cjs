@@ -10,9 +10,22 @@ const FRONT='https://aquathanhxuan.io.vn';
 const OUT='artifacts/aqua-legal-pages';
 const req=JSON.parse(fs.readFileSync('qa-requests/legal-pages-20261207.json','utf8'));
 const defs=[
- {slug:'privacy',title:'Chính sách bảo mật',key:'privacy',table:'support_privacy'},
- {slug:'terms',title:'Thỏa thuận sử dụng',key:'terms',table:'support_terms'},
- {slug:'protectpolicy',title:'Chính sách bảo vệ dữ liệu cá nhân',key:'protectpolicy',table:'support_protectpolicy'}
+ {slug:'privacy',title:'Chính sách bảo mật',key:'privacy',table:'support_privacy',items:31,required:[
+  'Website không thực hiện thanh toán trực tuyến',
+  'Thông tin nào có thể được cung cấp cho đơn vị vận chuyển?',
+  'rút lại sự đồng ý'
+ ]},
+ {slug:'terms',title:'Thỏa thuận sử dụng',key:'terms',table:'support_terms',items:32,required:[
+  'Website không thu tiền trực tuyến',
+  'Phí vận chuyển',
+  'Gửi đơn trên website có đồng nghĩa đơn đã được thanh toán'
+ ]},
+ {slug:'protectpolicy',title:'Chính sách bảo vệ dữ liệu cá nhân',key:'protectpolicy',table:'support_protectpolicy',items:32,required:[
+  'không có chức năng thanh toán trực tuyến',
+  'Rút lại sự đồng ý, xóa hoặc hạn chế xử lý',
+  'Dữ liệu nào được chuyển cho đơn vị vận chuyển?',
+  'không mặc nhiên được coi là sự đồng ý'
+ ]}
 ];
 assert.equal(req.environment,'production');
 assert.equal(req.mode,'controlled-reversible-visual-builder');
@@ -152,7 +165,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    const base=await table(d.table);
    assert.deepEqual(base.fields?.map(x=>x.key),['kind','title','description','lucide-icon']);
    assert(!String(base.meta?.api||'').trim());
-   assert(base.items?.length>=27,'Legal Table missing content/shell rows '+d.table);
+   assert.equal(base.items?.length,d.items,'Legal Table item count mismatch '+d.table);
+   const tableText=(base.items||[]).map(x=>[x.title,x.description].filter(Boolean).join(' ')).join('\n');
+   for(const required of d.required)assert(tableText.includes(required),'Legal Table content anchor missing '+d.table+' :: '+required);
    const shell=base.items.map((x,i)=>({x,i})).filter(v=>String(v.x.kind).toLowerCase()==='shell');
    assert.equal(shell.length,13,'Legal shell label count mismatch '+d.table);
    const sectionEyebrow=shell.find(v=>v.x.title==='section_eyebrow');
@@ -164,6 +179,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(res?.status(),200,'Public page HTTP failed '+d.slug);
    await publicPage.locator('h1').filter({hasText:d.title}).waitFor({state:'visible',timeout:20000});
    await publicPage.locator('[data-esc-source-table="'+d.table+'"]').waitFor({state:'visible',timeout:20000});
+   const publicText=await publicPage.locator('body').innerText();
+   for(const required of d.required)assert(publicText.includes(required),'Public legal content anchor missing '+d.slug+' :: '+required);
    assert.equal(await publicPage.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,'Desktop overflow '+d.slug);
    assert.equal(errors.length,0,'Desktop pageerror '+d.slug);
    await publicPage.screenshot({path:OUT+'/'+d.slug+'-desktop.png',fullPage:true});
