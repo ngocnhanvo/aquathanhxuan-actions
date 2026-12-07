@@ -1,7 +1,7 @@
 {
   "project": "aquathanhxuan.com",
-  "php_sha": "b0860cc8b9e3d886ab6488e8365367dcc9d66347",
-  "php_release_run": 47765566356,
+  "php_sha": "a2b876ddc7a37a882dc5026eca1563d841b7183a",
+  "php_release_run": 47766460916,
   "scenario": [
     "starter:Tư vấn lọc cho bể",
     "cta:Bể 60–120L",
@@ -11,6 +11,7 @@
   ],
   "cleanup": "history-clear + readback []",
   "no_orders": true,
-  "retry": 1,
-  "previous_qa_run": 47764981887
+  "retry": 2,
+  "previous_qa_run": 47765956120,
+  "reason": "retry_after_backend_owned_advice_pending"
 }
