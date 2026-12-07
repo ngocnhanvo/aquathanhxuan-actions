@@ -304,7 +304,15 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     await button.waitFor({state:'attached',timeout:15000});
     await button.evaluate(el=>el.click());
     const shortcode='[table id='+d.table+' /]';
-    const picker=page.frameLocator('#TB_iframeContent').locator('input.insert-shortcode[title="'+shortcode+'"]');
+    const modal=page.frameLocator('#TB_iframeContent');
+    let picker=modal.locator('input.insert-shortcode[title="'+shortcode+'"]');
+    if(!(await picker.isVisible().catch(()=>false))){
+     const search=modal.locator('#tables_search-search-input');
+     await search.waitFor({state:'visible',timeout:20000});
+     await search.fill(d.table);
+     await search.press('Enter');
+     picker=modal.locator('input.insert-shortcode[title="'+shortcode+'"]');
+    }
     await picker.waitFor({state:'visible',timeout:25000});
     await picker.click();
     await page.waitForFunction(token=>document.querySelector('#content')?.value.includes(token),shortcode,{timeout:20000});
