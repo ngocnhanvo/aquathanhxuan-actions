@@ -27,66 +27,78 @@ const shell=[
 const defs=[
  {
   slug:'privacy',title:'Chính sách bảo mật',key:'privacy',table:'support_privacy',
-  description:'Thông tin về cách Aqua Thanh Xuân tiếp nhận, sử dụng và bảo vệ thông tin khi khách hàng truy cập website, liên hệ hoặc mua hàng.',
+  description:'Chính sách về thông tin khách hàng được tiếp nhận khi đặt hàng, liên hệ và giao nhận tại Aqua Thanh Xuân.',
   items:[
-   ['lead','Tôn trọng quyền riêng tư của bạn','Aqua Thanh Xuân chỉ sử dụng thông tin phù hợp với mục đích vận hành website, hỗ trợ khách hàng và xử lý giao dịch. Việc xử lý dữ liệu được giới hạn theo nhu cầu thực tế và quy định pháp luật hiện hành.',''],
-   ['heading','Thông tin có thể được tiếp nhận','Tùy cách bạn sử dụng website, một số nhóm thông tin có thể phát sinh trong quá trình tương tác.',''],
-   ['feature','Thông tin liên hệ','Họ tên, số điện thoại, email hoặc địa chỉ khi bạn chủ động cung cấp để được tư vấn, giao nhận hay hỗ trợ đơn hàng.','user-round'],
-   ['feature','Thông tin đơn hàng','Sản phẩm, số lượng, địa chỉ giao nhận, ghi chú và trạng thái xử lý cần thiết cho việc thực hiện giao dịch.','shopping-bag'],
-   ['feature','Thông tin kỹ thuật','Dữ liệu trình duyệt, thiết bị, nhật ký lỗi hoặc cookie cần thiết để website hoạt động, bảo mật và cải thiện trải nghiệm.','shield-check'],
-   ['feature','Nội dung trao đổi','Thông tin bạn gửi qua biểu mẫu, hotline, Zalo, email, Facebook hoặc các kênh hỗ trợ chính thức.','messages-square'],
-   ['heading','Thông tin được dùng để làm gì?','Mục đích sử dụng phải gắn với việc cung cấp dịch vụ, hỗ trợ hoặc bảo vệ hệ thống.',''],
-   ['step','Xử lý yêu cầu và đơn hàng','Xác nhận thông tin, giao nhận, thanh toán, bảo hành, đổi trả hoặc các yêu cầu hỗ trợ liên quan.',''],
-   ['step','Vận hành và bảo mật website','Duy trì chức năng, phòng ngừa hành vi bất thường, xử lý lỗi và bảo vệ tài khoản hoặc phiên giao dịch.',''],
-   ['step','Cải thiện trải nghiệm','Đánh giá cách các chức năng được sử dụng để điều chỉnh nội dung, hiệu năng và khả năng hỗ trợ khách hàng khi phù hợp.',''],
-   ['heading','Quyền và lựa chọn của bạn','',''],
-   ['faq','Tôi có thể yêu cầu cập nhật thông tin không?','Bạn có thể liên hệ các kênh chính thức để đề nghị kiểm tra, cập nhật hoặc xử lý thông tin trong phạm vi pháp luật cho phép và sau khi xác minh yêu cầu phù hợp.',''],
-   ['faq','Aqua Thanh Xuân có yêu cầu mật khẩu hoặc mã OTP qua trang chính sách không?','Không. Không cung cấp mật khẩu, mã OTP, thông tin thẻ hoặc dữ liệu xác thực nhạy cảm trong nội dung liên hệ thông thường.',''],
-   ['note','Liên hệ về quyền riêng tư','Nếu cần làm rõ cách thông tin được xử lý, hãy sử dụng hotline, Zalo, email hoặc Facebook được công bố trên website để gửi yêu cầu.','']
+   ['lead','Bảo mật thông tin gắn với nhu cầu thực tế','Aqua Thanh Xuân chỉ tiếp nhận và sử dụng thông tin cần thiết để tiếp nhận đơn hàng, liên hệ xác nhận, tổ chức giao nhận, hỗ trợ sau bán hàng và bảo vệ hoạt động của website. Website không thực hiện thanh toán trực tuyến và không yêu cầu khách hàng cung cấp số thẻ, mã CVV hoặc mã OTP thanh toán.',''],
+   ['heading','Thông tin có thể được tiếp nhận','Phạm vi thông tin phụ thuộc vào nội dung bạn chủ động cung cấp khi đặt hàng hoặc liên hệ.',''],
+   ['feature','Thông tin người đặt và người nhận','Họ tên, số điện thoại, địa chỉ nhận hàng và email nếu bạn chủ động nhập.','user-round'],
+   ['feature','Thông tin đơn hàng và giao nhận','Sản phẩm, số lượng, địa chỉ giao hàng, ghi chú nhận hàng và các thông tin cần thiết để xác nhận hoặc thực hiện đơn.','shopping-bag'],
+   ['feature','Nội dung trao đổi','Thông tin bạn gửi qua biểu mẫu, hotline, Zalo, email, Facebook hoặc các kênh hỗ trợ chính thức của Aqua Thanh Xuân.','messages-square'],
+   ['feature','Thông tin kỹ thuật cần thiết','Dữ liệu trình duyệt, thiết bị, nhật ký lỗi hoặc cookie cần thiết có thể phát sinh để website vận hành, duy trì phiên, phòng ngừa lỗi và bảo đảm an toàn hệ thống.','shield-check'],
+   ['heading','Mục đích sử dụng thông tin','Thông tin chỉ được xử lý trong phạm vi phù hợp với yêu cầu hoặc giao dịch của khách hàng và nghĩa vụ pháp lý liên quan.',''],
+   ['step','Tiếp nhận và xác nhận đơn hàng','Kiểm tra sản phẩm, số lượng, thông tin liên hệ, khả năng cung cấp và các nội dung cần trao đổi trước khi thực hiện đơn.',''],
+   ['step','Tổ chức giao nhận','Liên hệ người nhận, chuẩn bị hàng, xác định phương thức giao và chuyển thông tin cần thiết cho đơn vị vận chuyển khi có sử dụng dịch vụ vận chuyển.',''],
+   ['step','Hỗ trợ sau bán hàng','Tiếp nhận yêu cầu đổi trả, bảo hành, khiếu nại hoặc các vấn đề phát sinh liên quan đến đơn hàng.',''],
+   ['step','Vận hành và bảo vệ website','Duy trì chức năng, xử lý lỗi, phát hiện hoạt động bất thường và bảo vệ hệ thống hoặc phiên sử dụng.',''],
+   ['heading','Chia sẻ thông tin trong phạm vi cần thiết','Aqua Thanh Xuân không cung cấp thông tin khách hàng cho bên khác để sử dụng ngoài mục đích phù hợp với giao dịch, trừ trường hợp có căn cứ hợp pháp.',''],
+   ['faq','Thông tin nào có thể được cung cấp cho đơn vị vận chuyển?','Khi cần giao hàng, Aqua Thanh Xuân có thể cung cấp tối thiểu các thông tin cần thiết như tên người nhận, số điện thoại, địa chỉ giao hàng và thông tin kiện hàng hoặc đơn hàng cần cho việc giao nhận.',''],
+   ['faq','Thông tin có thể được cung cấp trong trường hợp nào khác?','Thông tin có thể được cung cấp cho đơn vị hỗ trợ kỹ thuật, bên xử lý dữ liệu hoặc cơ quan có thẩm quyền khi thực sự cần cho việc vận hành, thực hiện yêu cầu của khách hàng hoặc theo quy định pháp luật. Phạm vi cung cấp được giới hạn theo mục đích tương ứng.',''],
+   ['heading','Lưu giữ và quyền của khách hàng','Thông tin được lưu trong thời gian phù hợp với mục đích xử lý, yêu cầu vận hành, giải quyết giao dịch và nghĩa vụ pháp lý có liên quan.',''],
+   ['faq','Tôi có thể yêu cầu kiểm tra, sửa hoặc xóa thông tin không?','Bạn có thể liên hệ các kênh chính thức của Aqua Thanh Xuân để yêu cầu được biết, kiểm tra, chỉnh sửa, rút lại sự đồng ý, yêu cầu xóa hoặc hạn chế xử lý dữ liệu trong phạm vi pháp luật cho phép. Aqua Thanh Xuân có thể yêu cầu thông tin cần thiết để xác minh đúng người gửi yêu cầu.',''],
+   ['faq','Website có lưu thông tin thẻ thanh toán không?','Không. Website không thực hiện thanh toán trực tuyến và không yêu cầu nhập số thẻ, mã CVV hoặc mã OTP thanh toán. Việc thanh toán được thực hiện khi giao hàng hoặc theo phương thức hai bên thống nhất ngoài chức năng thanh toán trực tuyến của website.',''],
+   ['note','Liên hệ về quyền riêng tư','Nếu cần làm rõ việc sử dụng thông tin hoặc thực hiện quyền liên quan đến dữ liệu cá nhân, hãy sử dụng các kênh liên hệ chính thức được công bố trên website Aqua Thanh Xuân.','']
   ]
  },
  {
   slug:'terms',title:'Thỏa thuận sử dụng',key:'terms',table:'support_terms',
-  description:'Các nguyên tắc cơ bản khi truy cập, sử dụng nội dung, tạo yêu cầu mua hàng và tương tác với website Aqua Thanh Xuân.',
+  description:'Điều kiện sử dụng website, gửi đơn hàng, xác nhận, giao nhận và thanh toán áp dụng tại Aqua Thanh Xuân.',
   items:[
-   ['lead','Sử dụng website minh bạch và có trách nhiệm','Khi truy cập hoặc sử dụng các chức năng của website, bạn đồng ý tuân thủ các nguyên tắc sử dụng hợp lý, cung cấp thông tin chính xác khi cần và không gây ảnh hưởng đến hệ thống hoặc quyền của người khác.',''],
-   ['heading','Phạm vi sử dụng website','Website cung cấp thông tin sản phẩm, nội dung tham khảo và các chức năng hỗ trợ mua hàng, liên hệ hoặc quản lý giao dịch.',''],
-   ['feature','Thông tin sản phẩm','Hình ảnh, mô tả, giá và tình trạng hàng được cập nhật để hỗ trợ lựa chọn; thông tin thực tế tại thời điểm xác nhận đơn là căn cứ xử lý giao dịch.','package-search'],
-   ['feature','Tài khoản và thông tin cá nhân','Bạn có trách nhiệm bảo vệ thông tin đăng nhập của mình và chỉ cung cấp dữ liệu cần thiết, chính xác khi sử dụng dịch vụ.','circle-user-round'],
-   ['feature','Đặt hàng và thanh toán','Đơn hàng chỉ được xử lý theo phương thức, trạng thái và thông tin xác nhận được hệ thống hoặc đội ngũ Aqua Thanh Xuân ghi nhận.','credit-card'],
-   ['feature','Nội dung và hệ thống','Không sử dụng website cho mục đích gây gián đoạn, khai thác trái phép, phát tán nội dung độc hại hoặc xâm phạm quyền hợp pháp của bên khác.','shield'],
-   ['heading','Khi thực hiện mua hàng','Hãy kiểm tra kỹ thông tin trước khi xác nhận để hạn chế sai sót trong quá trình xử lý.',''],
-   ['step','Kiểm tra sản phẩm và thông tin nhận hàng','Đối chiếu tên sản phẩm, số lượng, giá hiển thị, thông tin liên hệ và địa chỉ giao nhận trước khi gửi đơn.',''],
-   ['step','Theo dõi xác nhận đơn','Việc tiếp nhận đơn không thay thế bước xác minh tình trạng hàng, phương thức giao nhận hoặc các điều kiện phát sinh cần được trao đổi.',''],
-   ['step','Thực hiện theo chính sách liên quan','Đổi trả, bảo hành, bảo mật và bảo vệ dữ liệu được áp dụng theo nội dung chính sách tương ứng và quy định pháp luật hiện hành.',''],
-   ['heading','Câu hỏi thường gặp','',''],
-   ['faq','Giá hoặc tình trạng hàng có thể thay đổi không?','Có thể có thay đổi do tồn kho, chương trình bán hàng hoặc cập nhật từ nhà cung cấp. Khi có khác biệt ảnh hưởng đến đơn, Aqua Thanh Xuân sẽ trao đổi trước khi tiếp tục xử lý.',''],
-   ['faq','Liên kết đến nền tảng khác được áp dụng thế nào?','Các nền tảng bên ngoài có thể có điều khoản và chính sách riêng. Bạn nên kiểm tra thông tin của dịch vụ đó trước khi tiếp tục tương tác.',''],
-   ['note','Phạm vi thỏa thuận','Nội dung này mô tả nguyên tắc sử dụng website và không làm hạn chế các quyền, nghĩa vụ bắt buộc theo quy định pháp luật hiện hành.','']
+   ['lead','Điều kiện sử dụng và đặt hàng','Website Aqua Thanh Xuân cung cấp thông tin sản phẩm và chức năng để khách hàng thêm sản phẩm vào giỏ, gửi thông tin nhận hàng và tạo yêu cầu đặt hàng. Website không thu tiền trực tuyến; việc thanh toán được thực hiện khi giao hàng hoặc theo phương thức được Aqua Thanh Xuân và khách hàng thống nhất.',''],
+   ['heading','Quy trình đặt hàng cơ bản','Khách hàng nên kiểm tra kỹ sản phẩm, số lượng và thông tin nhận hàng trước khi gửi đơn.',''],
+   ['step','Thêm sản phẩm vào giỏ hàng','Bạn lựa chọn sản phẩm, số lượng và các tùy chọn hiển thị trên website trước khi chuyển sang bước cung cấp thông tin nhận hàng.',''],
+   ['step','Gửi thông tin đặt hàng','Bạn cung cấp các thông tin cần thiết như họ tên, số điện thoại, địa chỉ nhận hàng và ghi chú giao hàng nếu có, sau đó gửi yêu cầu đặt hàng.',''],
+   ['step','Aqua Thanh Xuân xác nhận đơn','Đơn gửi từ website là thông tin để Aqua Thanh Xuân tiếp nhận và xử lý. Tình trạng hàng, phương thức giao, phí vận chuyển và nội dung cần thiết khác có thể được xác nhận lại với khách hàng trước khi thực hiện.',''],
+   ['step','Giao hàng và thanh toán','Hàng hóa được giao theo phương thức đã thống nhất. Website không xử lý thanh toán trực tuyến; khách hàng thanh toán khi giao hàng hoặc theo phương thức khác được hai bên xác nhận.',''],
+   ['heading','Giá, chi phí và tình trạng hàng','Thông tin hiển thị trên website được sử dụng để hỗ trợ lựa chọn và đặt hàng; các khoản ảnh hưởng trực tiếp đến đơn phải được thể hiện hoặc trao đổi trước khi thực hiện.',''],
+   ['feature','Giá sản phẩm','Giá được áp dụng theo thông tin hiển thị hoặc theo nội dung được xác nhận với khách hàng trong trường hợp có thay đổi hợp lệ trước khi thực hiện đơn.','badge-dollar-sign'],
+   ['feature','Phí vận chuyển','Phí giao hàng có thể phụ thuộc địa chỉ nhận, loại hàng, kích thước, khối lượng hoặc đơn vị vận chuyển. Khoản phí chưa xác định chính xác trên website sẽ được thông báo hoặc thỏa thuận trước khi giao.','truck'],
+   ['feature','Phương thức thanh toán','Website không có giao dịch thanh toán trực tuyến. Phương thức thanh toán được thực hiện khi giao hàng hoặc theo thỏa thuận cụ thể giữa khách hàng và Aqua Thanh Xuân.','banknote'],
+   ['feature','Tình trạng sản phẩm','Tồn kho hoặc khả năng cung cấp có thể thay đổi. Khi có khác biệt ảnh hưởng đến đơn, Aqua Thanh Xuân sẽ liên hệ để khách hàng biết trước khi tiếp tục xử lý.','package-search'],
+   ['heading','Rà soát, thay đổi và hủy yêu cầu đặt hàng','Khách hàng có trách nhiệm kiểm tra thông tin trước khi gửi và nên liên hệ sớm nếu cần điều chỉnh sau khi đã gửi đơn.',''],
+   ['faq','Gửi đơn trên website có đồng nghĩa đơn đã được thanh toán hoặc chắc chắn được giao không?','Không. Website không thu tiền trực tuyến. Việc gửi đơn ghi nhận yêu cầu mua hàng; Aqua Thanh Xuân có thể cần xác nhận tình trạng hàng, thông tin nhận hàng, phí vận chuyển và phương thức thực hiện trước khi giao.',''],
+   ['faq','Tôi có thể thay đổi hoặc hủy đơn không?','Bạn nên liên hệ Aqua Thanh Xuân sớm nhất có thể. Khả năng thay đổi hoặc hủy phụ thuộc vào trạng thái xử lý, đóng gói hoặc giao hàng và các chi phí thực tế đã phát sinh nếu có theo quy định áp dụng.',''],
+   ['heading','Giao hàng, kiểm hàng và hỗ trợ sau bán hàng','Việc giao nhận được thực hiện theo thông tin đã xác nhận với khách hàng và chính sách tương ứng được công bố trên website.',''],
+   ['faq','Tôi cần kiểm tra gì khi nhận hàng?','Bạn nên đối chiếu người nhận, sản phẩm, số lượng, tình trạng bên ngoài của kiện hàng và các thông tin có thể kiểm tra hợp lý tại thời điểm nhận. Nếu có bất thường, hãy phản hồi sớm qua kênh hỗ trợ chính thức.',''],
+   ['faq','Đổi trả, bảo hành hoặc khiếu nại được xử lý thế nào?','Các yêu cầu được tiếp nhận theo chính sách đổi trả, bảo hành, khiếu nại và các quy định pháp luật có liên quan. Điều khoản này không loại trừ các quyền bắt buộc của người tiêu dùng theo pháp luật.',''],
+   ['heading','Trách nhiệm khi sử dụng website','Không sử dụng website để gây gián đoạn hệ thống, gửi dữ liệu sai lệch có chủ ý, truy cập trái phép, phát tán nội dung độc hại hoặc xâm phạm quyền hợp pháp của tổ chức, cá nhân khác.',''],
+   ['note','Hiệu lực và cập nhật','Aqua Thanh Xuân có thể cập nhật nội dung thỏa thuận khi quy trình vận hành hoặc quy định pháp luật thay đổi. Phiên bản được công bố trên website là phiên bản áp dụng tại thời điểm truy cập, nhưng không làm hạn chế quyền bắt buộc của khách hàng theo pháp luật.','']
   ]
  },
  {
   slug:'protectpolicy',title:'Chính sách bảo vệ dữ liệu cá nhân',key:'protectpolicy',table:'support_protectpolicy',
-  description:'Nguyên tắc Aqua Thanh Xuân áp dụng để giới hạn truy cập, bảo vệ và xử lý dữ liệu cá nhân trong quá trình phục vụ khách hàng.',
+  description:'Nguyên tắc bảo vệ dữ liệu cá nhân của khách hàng trong quá trình đặt hàng, giao nhận và sử dụng website Aqua Thanh Xuân.',
   items:[
-   ['lead','Bảo vệ dữ liệu trong suốt quá trình sử dụng','Aqua Thanh Xuân áp dụng các biện pháp tổ chức và kỹ thuật phù hợp với phạm vi vận hành để hạn chế truy cập, sử dụng hoặc tiết lộ dữ liệu cá nhân không đúng mục đích.',''],
-   ['heading','Các nguyên tắc bảo vệ','Việc xử lý dữ liệu được gắn với mục đích rõ ràng và chỉ thực hiện trong phạm vi cần thiết cho hoạt động đã được xác định.',''],
-   ['feature','Đúng mục đích','Thông tin được sử dụng cho giao dịch, hỗ trợ, vận hành, bảo mật hoặc nghĩa vụ cần thiết liên quan đến dịch vụ.','target'],
-   ['feature','Giới hạn truy cập','Quyền truy cập được giới hạn theo vai trò và nhu cầu xử lý công việc, thay vì mặc định mở cho mọi người.','key-round'],
-   ['feature','Bảo vệ trong hệ thống','Các biện pháp phù hợp được sử dụng để giảm rủi ro mất mát, truy cập trái phép hoặc thay đổi dữ liệu ngoài ý muốn.','shield-check'],
-   ['feature','Tôn trọng quyền của chủ thể dữ liệu','Yêu cầu liên quan đến dữ liệu được tiếp nhận qua kênh chính thức và xử lý sau khi có đủ thông tin xác minh cần thiết.','user-check'],
-   ['heading','Vòng đời xử lý dữ liệu','Dữ liệu được xem xét theo từng giai đoạn từ khi tiếp nhận đến khi không còn cần cho mục đích hợp pháp đã xác định.',''],
-   ['step','Tiếp nhận','Chỉ thu thập thông tin phát sinh từ việc bạn chủ động cung cấp hoặc từ hoạt động kỹ thuật cần thiết của website.',''],
-   ['step','Sử dụng','Dữ liệu được dùng trong phạm vi cần thiết để thực hiện yêu cầu, giao dịch, hỗ trợ và bảo vệ hệ thống.',''],
-   ['step','Lưu trữ và kiểm soát truy cập','Thời gian và phạm vi lưu trữ phụ thuộc mục đích xử lý, nghĩa vụ liên quan và yêu cầu vận hành hợp pháp.',''],
-   ['step','Xử lý khi không còn cần thiết','Dữ liệu có thể được xóa, ẩn danh hoặc xử lý theo quy trình phù hợp khi mục đích lưu giữ không còn, trừ trường hợp pháp luật yêu cầu khác.',''],
-   ['heading','Yêu cầu và sự cố dữ liệu','',''],
-   ['faq','Tôi gửi yêu cầu liên quan đến dữ liệu cá nhân bằng cách nào?','Hãy sử dụng kênh liên hệ chính thức và nêu rõ nội dung cần hỗ trợ. Aqua Thanh Xuân có thể yêu cầu thông tin cần thiết để xác minh đúng người và phạm vi yêu cầu.',''],
-   ['faq','Nếu phát hiện dấu hiệu bất thường thì nên làm gì?','Hãy thông báo sớm qua kênh hỗ trợ chính thức, đồng thời không chia sẻ mật khẩu, mã OTP hoặc dữ liệu xác thực nhạy cảm trong nội dung công khai.',''],
-   ['note','Cập nhật chính sách','Nội dung có thể được điều chỉnh khi quy trình vận hành hoặc yêu cầu pháp luật thay đổi. Phiên bản được công bố trên website là nội dung đang áp dụng tại thời điểm truy cập.','']
+   ['lead','Bảo vệ dữ liệu theo đúng mục đích','Aqua Thanh Xuân bảo vệ dữ liệu cá nhân trong suốt quá trình tiếp nhận, sử dụng, lưu giữ và xử lý thông tin phục vụ đơn hàng, giao nhận, hỗ trợ khách hàng và vận hành website. Phạm vi xử lý được giới hạn theo mục đích thực tế và quy định pháp luật hiện hành.',''],
+   ['heading','Vai trò và nguyên tắc xử lý','Trong phạm vi Aqua Thanh Xuân quyết định mục đích và cách thức xử lý thông tin khách hàng cho hoạt động đặt hàng và giao nhận, Aqua Thanh Xuân thực hiện trách nhiệm của bên kiểm soát hoặc bên kiểm soát và xử lý dữ liệu theo quy định áp dụng.',''],
+   ['feature','Đúng mục đích','Chỉ xử lý dữ liệu cho mục đích đã xác định như tiếp nhận đơn, liên hệ xác nhận, giao hàng, hỗ trợ sau bán hàng, bảo vệ hệ thống và thực hiện nghĩa vụ pháp lý.','target'],
+   ['feature','Tối thiểu cần thiết','Chỉ yêu cầu và sử dụng dữ liệu phù hợp với nhu cầu thực tế của giao dịch; website không yêu cầu dữ liệu thẻ hoặc mã xác thực thanh toán vì không có chức năng thanh toán trực tuyến.','list-filter'],
+   ['feature','Giới hạn truy cập','Quyền truy cập dữ liệu được giới hạn cho người hoặc bộ phận cần sử dụng thông tin để thực hiện công việc phù hợp.','key-round'],
+   ['feature','Bảo vệ hệ thống','Áp dụng biện pháp quản lý và kỹ thuật phù hợp để giảm rủi ro mất mát, truy cập trái phép, sử dụng sai mục đích hoặc thay đổi dữ liệu ngoài ý muốn.','shield-check'],
+   ['heading','Sự đồng ý và quyền của chủ thể dữ liệu','Khi pháp luật yêu cầu sự đồng ý, việc xử lý phải gắn với loại dữ liệu, mục đích xử lý và thông tin cần thiết để khách hàng hiểu quyền của mình.',''],
+   ['step','Đồng ý cho mục đích liên quan đến đơn hàng','Thông tin khách hàng cung cấp khi đặt hàng được sử dụng để tiếp nhận, xác nhận, giao nhận và hỗ trợ giao dịch theo nội dung được thông báo. Việc sử dụng cho mục đích khác cần có căn cứ phù hợp và cơ chế đồng ý riêng khi pháp luật yêu cầu.',''],
+   ['step','Yêu cầu được biết, xem và chỉnh sửa','Khách hàng có thể liên hệ để yêu cầu thông tin về việc xử lý dữ liệu, kiểm tra hoặc đề nghị chỉnh sửa dữ liệu không chính xác trong phạm vi pháp luật cho phép.',''],
+   ['step','Rút lại sự đồng ý, xóa hoặc hạn chế xử lý','Khách hàng có thể gửi yêu cầu rút lại sự đồng ý, xóa hoặc hạn chế xử lý dữ liệu theo quy định áp dụng. Một số dữ liệu vẫn có thể cần được lưu hoặc xử lý khi có căn cứ pháp lý độc lập, nghĩa vụ pháp luật hoặc yêu cầu giải quyết giao dịch.',''],
+   ['step','Xác minh yêu cầu','Để bảo vệ dữ liệu, Aqua Thanh Xuân có thể yêu cầu thông tin hợp lý nhằm xác minh đúng người hoặc đúng phạm vi dữ liệu trước khi thực hiện yêu cầu.',''],
+   ['heading','Lưu giữ, xóa dữ liệu và xử lý sự cố','Dữ liệu được quản lý theo vòng đời phù hợp với mục đích xử lý, hoạt động hỗ trợ khách hàng và nghĩa vụ pháp lý liên quan.',''],
+   ['step','Lưu giữ có giới hạn','Thời gian lưu phụ thuộc vào mục đích xử lý, trạng thái đơn hàng, nhu cầu giải quyết đổi trả, bảo hành, khiếu nại, yêu cầu kế toán hoặc nghĩa vụ pháp luật có liên quan.',''],
+   ['step','Xóa hoặc xử lý khi không còn cần thiết','Khi không còn mục đích hợp pháp để tiếp tục lưu giữ, dữ liệu được xem xét xóa, hủy, ẩn danh hoặc xử lý theo quy trình phù hợp, trừ trường hợp pháp luật yêu cầu tiếp tục lưu.',''],
+   ['step','Xử lý dấu hiệu sự cố','Khi phát hiện dấu hiệu truy cập, sử dụng hoặc tiết lộ dữ liệu không phù hợp, Aqua Thanh Xuân thực hiện các biện pháp cần thiết để hạn chế ảnh hưởng, kiểm tra nguyên nhân và thực hiện nghĩa vụ thông báo hoặc khắc phục theo quy định áp dụng.',''],
+   ['heading','Bên xử lý và đơn vị liên quan','Aqua Thanh Xuân chỉ cung cấp dữ liệu cho bên khác trong phạm vi cần thiết cho mục đích hợp pháp và yêu cầu bên nhận thực hiện trách nhiệm bảo vệ dữ liệu tương ứng khi áp dụng.',''],
+   ['faq','Dữ liệu nào được chuyển cho đơn vị vận chuyển?','Khi có giao hàng, dữ liệu được giới hạn ở thông tin cần cho việc giao nhận như tên người nhận, số điện thoại, địa chỉ giao hàng và thông tin kiện hàng hoặc đơn hàng cần thiết.',''],
+   ['faq','Dữ liệu có được dùng mặc định cho quảng cáo không?','Thông tin phục vụ đặt hàng và giao nhận không mặc nhiên được coi là sự đồng ý cho mọi hoạt động quảng cáo hoặc tiếp thị. Nếu phát sinh mục đích tiếp thị cần sự đồng ý, Aqua Thanh Xuân sẽ áp dụng cơ chế phù hợp và tách biệt theo quy định.',''],
+   ['note','Đầu mối thực hiện quyền dữ liệu','Khách hàng có thể gửi yêu cầu liên quan đến dữ liệu cá nhân qua các kênh liên hệ chính thức được công bố trên website. Aqua Thanh Xuân tiếp nhận và xử lý yêu cầu sau khi có đủ thông tin cần thiết để xác minh và theo thời hạn pháp luật áp dụng.','']
   ]
  }
-];
 
 const header=['kind','title','description','lucide-icon'];
 const labels=['Loại khối','Tiêu đề','Mô tả','Biểu tượng'];
@@ -100,7 +112,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  page.setDefaultTimeout(30000);page.setDefaultNavigationTimeout(60000);
  page.on('dialog',async d=>{if(d.type()==='beforeunload'||d.type()==='confirm')await d.accept();else await d.dismiss()});
- const audit={createdTables:[],existingTables:[],createdPages:[],existingPages:[],changed:0,skipped_unchanged:0,temporary_created:0,cleanup_remaining:0};
+ const audit={createdTables:[],updatedTables:[],existingTables:[],createdPages:[],existingPages:[],changed:0,skipped_unchanged:0,temporary_created:0,cleanup_remaining:0};
  try{
   await page.goto(WP+'/wp-login.php',{waitUntil:'domcontentloaded'});
   if(await page.locator('#user_login').count()){
@@ -145,10 +157,46 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     const table=await res.json();
     assert.deepEqual(table.fields?.map(x=>x.key),header,'Existing legal Table schema mismatch '+d.table);
     assert.deepEqual(table.fields?.map(x=>x.label),labels,'Existing legal Table labels mismatch '+d.table);
-    assert.deepEqual((table.items||[]).map(x=>[x.kind,x.title,x.description,x['lucide-icon']||x.icon||'']),
-      expected.slice(2),'Existing legal Table content differs '+d.table);
-    audit.existingTables.push(d.table);audit.skipped_unchanged++;
-    console.log('LEGAL_TABLE_ALREADY_EXISTS='+d.table+' items='+table.items.length);
+    const actual=(table.items||[]).map(x=>[x.kind,x.title,x.description,x['lucide-icon']||x.icon||'']);
+    const desired=expected.slice(2);
+    if(JSON.stringify(actual)===JSON.stringify(desired)){
+     audit.existingTables.push(d.table);audit.skipped_unchanged++;
+     console.log('LEGAL_TABLE_ALREADY_CURRENT='+d.table+' items='+table.items.length);
+     continue;
+    }
+    await page.goto(editTable(d.table),{waitUntil:'domcontentloaded',timeout:60000});
+    const editNonce=(await page.content()).match(/edit_table: *'([^']+)'/)?.[1]||'';
+    assert(editNonce,'Native TablePress edit nonce missing '+d.table);
+    const visibility={
+     rows:expected.map((_,i)=>Array.isArray(table.visibility?.rows)?(table.visibility.rows[i]??1):1),
+     columns:[0,1,2,3].map(i=>Array.isArray(table.visibility?.columns)?(table.visibility.columns[i]??1):1)
+    };
+    const form=new URLSearchParams();
+    for(const [key,value] of [
+     ['action','tablepress_save_table'],['_ajax_nonce',editNonce],
+     ['tablepress[id]',d.table],['tablepress[new_id]',d.table],
+     ['tablepress[name]',String(table.name||('Chính sách - '+d.title))],
+     ['tablepress[description]',String(table.description||('Nội dung '+d.title+' quản lý qua ESC Table / Visual Builder'))],
+     ['tablepress[data]',JSON.stringify(expected)],
+     ['tablepress[options]',JSON.stringify(table.options||{})],
+     ['tablepress[visibility]',JSON.stringify(visibility)],
+     ['tablepress[number][rows]',String(expected.length)],
+     ['tablepress[number][columns]','4'],
+     ['custom_api',''],['custom_image',''],['custom_cols',''],['custom_rows','']
+    ])form.append(key,value);
+    const saved=await page.evaluate(async body=>{
+     const response=await fetch('/wp-admin/admin-ajax.php',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8'},body});
+     return {status:response.status,json:await response.json()};
+    },form.toString());
+    assert(saved.status===200&&saved.json?.success===true,'Native TablePress update failed '+d.table);
+    const verify=await page.request.get(api('/tablepress/v1/table/'+d.table)+'?verify_update='+Date.now(),{headers:restHeaders,timeout:40000});
+    assert.equal(verify.status(),200,'Updated legal Table REST readback failed '+d.table);
+    const updated=await verify.json();
+    assert.deepEqual((updated.items||[]).map(x=>[x.kind,x.title,x.description,x['lucide-icon']||x.icon||'']),
+     desired,'Updated legal Table content mismatch '+d.table);
+    audit.updatedTables.push(d.table);audit.changed++;
+    console.log('LEGAL_NATIVE_TABLE_UPDATED='+d.table+' items='+updated.items.length);
     continue;
    }
    assert.equal(res.status(),404,'Unexpected legal Table response '+d.table);
@@ -353,7 +401,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   }
 
   assert.equal(audit.createdPages.length+audit.existingPages.length,3,'Legal Page set incomplete');
-  assert.equal(audit.createdTables.length+audit.existingTables.length,3,'Legal Table set incomplete');
+  assert.equal(audit.createdTables.length+audit.updatedTables.length+audit.existingTables.length,3,'Legal Table set incomplete');
   console.log('LEGAL_CMS_WRITE_SCOPE_PASS='+JSON.stringify(audit));
  }catch(error){
   console.error('LEGAL_CMS_WRITE_FAIL='+String(error.stack||error));
