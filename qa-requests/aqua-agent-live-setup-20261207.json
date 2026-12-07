@@ -1,7 +1,7 @@
 {
   "project": "aquathanhxuan.com",
-  "php_sha": "a791b08bf5530462aa72d54c8793d29b8a148d8b",
-  "php_release_run": 47798621644,
+  "php_sha": "c21d893061787196a3fed1d11ce143c31b5f2594",
+  "php_release_run": 47801975817,
   "astro_sha": "7657ef28f440fcdf9085b0a1200551c574e201ab",
   "scenario": [
     "message:Tư vấn setup bể",
@@ -15,7 +15,7 @@
   ],
   "cleanup": "history-clear + readback []",
   "no_orders": true,
-  "previous_live_qa_run": 47777686580,
-  "retry": 4,
+  "previous_live_qa_run": 47799464722,
+  "retry": 5,
   "qa_script_commit": "41cbd090f1647345ae6e30aa0d67b071b752fd86"
 }
