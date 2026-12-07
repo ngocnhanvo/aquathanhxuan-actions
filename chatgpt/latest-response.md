@@ -1,4 +1,4 @@
-Thời điểm: 2026-12-08 00:00 Asia/Ho_Chi_Minh
+Thời điểm: 2026-12-07 23:59 Asia/Ho_Chi_Minh
 Project: aquathanhxuan.com
 Repository: ngocnhanvo/aquathanhxuan-actions
 Branch: main
