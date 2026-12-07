@@ -64,8 +64,9 @@ try:
         pass
     print("AQUA_RAG_PRIVATE_LOCATION=PASS")
 
-    deadline=time.monotonic()+300
+    deadline=time.monotonic()+420
     ready=None
+    last_report=0.0
     while time.monotonic()<deadline:
         # Trigger normal WP-Cron processing; no chat/user/order rows are created.
         try:
@@ -83,6 +84,14 @@ try:
                     break
             except Exception:
                 pass
+        now=time.monotonic()
+        if now-last_report>=28:
+            last_report=now
+            state={}
+            if exists(private+"/build.json"):
+                try: state=json.loads(read(private+"/build.json").decode("utf-8"))
+                except Exception: state={"state":"unreadable"}
+            print("AQUA_RAG_BUILD_PROGRESS="+json.dumps(state,separators=(",",":")))
         time.sleep(7)
 
     if not ready:
