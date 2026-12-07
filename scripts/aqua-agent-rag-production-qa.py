@@ -21,7 +21,7 @@ host=wp.hostname
 frontend=urlsplit(env_value("WC_URL_CLIENT"))
 if not (frontend.scheme=="https" and frontend.hostname and frontend.port in (None,443)):
     raise RuntimeError("Invalid WC_URL_CLIENT")
-frontend_host=frontend.hostname.lower()
+frontend_host=frontend.hostname.lower()\nEXPECTED_INDEX_VERSION="2026-12-07-2"
 raw=os.environ["FTP_SERVER"].strip()
 if "://" not in raw: raw="ftp://"+raw
 ftp_url=urlsplit(raw)
@@ -79,7 +79,9 @@ try:
         if exists(private+"/ready.json"):
             try:
                 candidate=json.loads(read(private+"/ready.json").decode("utf-8"))
-                if int(candidate.get("documents",0))>0 and int((candidate.get("locales") or {}).get("vi",0))>0:
+                if (candidate.get("index_version")==EXPECTED_INDEX_VERSION
+                    and int(candidate.get("documents",0))>0
+                    and int((candidate.get("locales") or {}).get("vi",0))>0):
                     ready=candidate
                     break
             except Exception:
@@ -96,8 +98,8 @@ try:
 
     if not ready:
         raise RuntimeError("RAG background index did not become ready within QA deadline")
-    print("AQUA_RAG_READY=PASS documents=%d vi_chunks=%d" % (
-        int(ready.get("documents",0)), int((ready.get("locales") or {}).get("vi",0))))
+    print("AQUA_RAG_READY=PASS version=%s documents=%d vi_chunks=%d" % (
+        str(ready.get("index_version","")), int(ready.get("documents",0)), int((ready.get("locales") or {}).get("vi",0))))
 
     compressed=read(private+"/search-vi.json.gz")
     if len(compressed)>25*1024*1024: raise RuntimeError("RAG index exceeds safety limit")
@@ -105,14 +107,20 @@ try:
     chunks=index.get("chunks") or {}
     if not chunks: raise RuntimeError("Published Vietnamese RAG index is empty")
     bad=[]
+    wrong_locale=[]
     for chunk in chunks.values():
         url=str(chunk.get("url",""))
         parsed=urlsplit(url)
         if parsed.scheme!="https" or parsed.hostname!=frontend_host:
             bad.append(url)
             if len(bad)>=5: break
+        if str(chunk.get("lang",""))!="vi":
+            wrong_locale.append(str(chunk.get("lang","")))
+            if len(wrong_locale)>=5: break
     if bad: raise RuntimeError("RAG citations use wrong frontend origin")
+    if wrong_locale: raise RuntimeError("Vietnamese index contains cross-locale chunks")
     print("AQUA_RAG_CITATION_ORIGIN=PASS chunks=%d" % len(chunks))
+    print("AQUA_RAG_LOCALE_CLOSURE=PASS locale=vi")
 finally:
     try: ftp.quit()
     except Exception: ftp.close()
