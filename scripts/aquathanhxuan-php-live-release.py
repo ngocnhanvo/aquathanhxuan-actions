@@ -30,6 +30,7 @@ FILES = (
     "wp-content/mu-plugins/aqua-rest-root-index-cache.php",
     # Storefront agent prompts and product/company/contact skills (same signed FTPS rollback).
     "wp-content/mu-plugins/esc-agent/src/Core/Planner.php",
+    "wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php",
     "wp-content/mu-plugins/esc-agent/src/Core/Agent.php",
     "wp-content/mu-plugins/esc-agent/src/Core/ConversationMemory.php",
     "wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php",
