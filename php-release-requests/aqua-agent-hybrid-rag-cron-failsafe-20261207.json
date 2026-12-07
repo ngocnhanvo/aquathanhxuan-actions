@@ -1,0 +1,14 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "cafadf77892ae26dc5333e203b7fd09e88e953e9",
+  "scope": "agent_hybrid_rag_cron_fail_safe",
+  "reason": "Advance one bounded RAG indexing batch directly only during wp-cron so headless WordPress does not depend on custom event dispatch reliability",
+  "source_qa_request_commit": "cc0cef3906ccbb641e16df01618ab8862e7a28e4",
+  "source_qa_run": 47745729079,
+  "supersedes_request": "php-release-requests/aqua-agent-hybrid-rag-origin-memo-20261207.json",
+  "no_astro_build": true,
+  "no_orders": true
+}
