@@ -1,0 +1,13 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "34b19abe9da62ab12d0251552ac98897f06ba4f0",
+  "scope": "agent_setup_state_machine_cta",
+  "reason": "Treat setup-bể advice as structured multi-turn state: tank size -> purpose -> Planner/RAG continuation; budget remains optional and unrelated fallback CTA stays suppressed",
+  "source_qa_request_commit": "d639d79f2854dc9db0dc2df9a7251c16fa333d6a",
+  "source_qa_run": 47773517615,
+  "no_astro_build": true,
+  "no_orders": true
+}
