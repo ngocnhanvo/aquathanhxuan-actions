@@ -1,0 +1,13 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "2e872bd4dd88433f6c3146401fa6ce38d82c5fc8",
+  "scope": "agent_advice_context_and_rag_augmentation",
+  "reason": "Clarify generic aquarium advice before product listing, preserve Planner-selected product family, and allow RAG to augment advice using current and prior-turn context",
+  "source_qa_request_commit": "68e9b53363066a21557090c029b89c0d85849f86",
+  "source_qa_run": 47762260780,
+  "no_astro_build": true,
+  "no_orders": true
+}
