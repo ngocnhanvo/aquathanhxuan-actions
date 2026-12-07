@@ -89,6 +89,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  };
  const selectTitle=async(d,id,current)=>{
   await admin.goto(WP+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+id,{waitUntil:'domcontentloaded',timeout:60000});
+  await admin.waitForFunction(()=>String(document.querySelector('#esc-vb-source-state')?.textContent||'').includes('Builder đã kiểm tra WordPress'),null,{timeout:65000});
   const frame=admin.frameLocator('#esc-vb-frame');
   const target=frame.locator('[data-esc-source-table="'+d.table+'"] [data-esc-source-row="0"] [data-esc-source-field="title"]').first();
   await target.waitFor({state:'visible',timeout:65000});
