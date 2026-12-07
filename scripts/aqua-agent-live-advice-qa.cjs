@@ -52,6 +52,15 @@ fs.mkdirSync(out,{recursive:true});
       'Second advice step must not lose filter intent and list lighting products');
     console.log('AQUA_AGENT_LIVE_SLOT_FILTER_USE_PASS');
 
+    await shrimp.click();
+    const filterFollowup=page.getByRole('button',{name:'So sánh các mẫu lọc'});
+    await filterFollowup.waitFor({state:'visible',timeout:45000});
+    const lastMessage=page.locator('#chat-messages > div').last();
+    const finalText=await lastMessage.innerText();
+    assert(!/Odyssea|Chihiros|Xuân meilong|tấm chắn|đèn led|đèn trắng/i.test(finalText),
+      'Completed filter advice leaked lighting/shade products: '+finalText);
+    console.log('AQUA_AGENT_LIVE_FILTER_FAMILY_PASS');
+
     await chat.screenshot({path:out+'/filter-advice-slot-flow.png'});
     assert.deepEqual(errors,[],'Unexpected browser errors: '+errors.join(' | '));
   } finally {
