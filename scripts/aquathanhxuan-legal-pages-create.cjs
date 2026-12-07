@@ -135,16 +135,40 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    await page.locator('[name="table[columns]"]').fill('4');
    await page.getByRole('button',{name:'Add Table'}).click();
    await page.waitForURL(u=>u.searchParams.get('action')==='edit'&&u.searchParams.has('table_id'),{timeout:50000});
-   await page.waitForFunction(()=>Boolean(window.tp?.editor?.setData),null,{timeout:25000});
-   await page.locator('#table-id').fill(d.table);
-   await page.locator('#table-id').press('Tab');
-   await page.evaluate(rows=>{window.tp.editor.setData(rows);window.tp.helpers.unsaved_changes.set()},expected);
-   assert.deepEqual(await page.evaluate(()=>window.tp.editor.getData()),expected,'Native legal grid data mismatch '+d.table);
-   await page.getByRole('button',{name:'Save Changes'}).first().click();
-   await sleep(1500);
-   await page.goto(editTable(d.table),{waitUntil:'domcontentloaded',timeout:50000});
-   await page.waitForFunction(()=>Boolean(window.tp?.editor?.getData),null,{timeout:25000});
-   assert.deepEqual(await page.evaluate(()=>window.tp.editor.getData()),expected,'Native legal Table readback mismatch '+d.table);
+   const tempId=new URL(page.url()).searchParams.get('table_id');
+   assert(/^[a-zA-Z0-9_-]+$/.test(tempId||''),'Invalid allocated TablePress ID');
+   // Current TablePress can render the edit screen before its JS grid object is
+   // initialized. Persist through the same nonce-checked native AJAX writer
+   // instead of waiting on window.tp.editor, while preserving generated options.
+   const tempRes=await page.request.get(api('/tablepress/v1/table/'+tempId)+'?allocated='+Date.now(),{
+     headers:restHeaders,timeout:40000,failOnStatusCode:false});
+   assert.equal(tempRes.status(),200,'Allocated TablePress record unreadable '+tempId);
+   const temp=await tempRes.json();
+   const editNonce=(await page.content()).match(/edit_table:\\s*'([^']+)'/)?.[1];
+   assert(editNonce,'Native TablePress edit nonce missing '+tempId);
+   const form=new URLSearchParams();
+   for(const [key,value] of [
+     ['action','tablepress_save_table'],['_ajax_nonce',editNonce],
+     ['tablepress[id]',tempId],['tablepress[new_id]',d.table],
+     ['tablepress[name]','Chính sách - '+d.title],
+     ['tablepress[description]','Nội dung '+d.title+' quản lý qua ESC Table / Visual Builder'],
+     ['tablepress[data]',JSON.stringify(expected)],
+     ['tablepress[options]',JSON.stringify(temp.options||{})],
+     ['tablepress[visibility]',JSON.stringify({rows:expected.map(()=>1),columns:[1,1,1,1]})],
+     ['tablepress[number][rows]',String(expected.length)],
+     ['tablepress[number][columns]','4'],
+     ['custom_api',''],['custom_image',''],['custom_cols',''],['custom_rows','']
+   ])form.append(key,value);
+   const saved=await page.evaluate(async body=>{
+     const response=await fetch('/wp-admin/admin-ajax.php',{method:'POST',credentials:'same-origin',
+       headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8'},body});
+     return {status:response.status,json:await response.json()};
+   },form.toString());
+   assert(saved.status===200&&saved.json?.success===true&&saved.json?.table_id===d.table,
+     'Native TablePress create/save failed '+d.table);
+   const oldTemp=await page.request.get(api('/tablepress/v1/table/'+tempId)+'?renamed='+Date.now(),{
+     headers:restHeaders,timeout:30000,failOnStatusCode:false});
+   if(tempId!==d.table)assert.equal(oldTemp.status(),404,'Temporary TablePress ID still exists '+tempId);
    const verify=await page.request.get(api('/tablepress/v1/table/'+d.table)+'?verify='+Date.now(),{headers:restHeaders,timeout:40000});
    assert.equal(verify.status(),200,'Legal Table REST readback failed '+d.table);
    const table=await verify.json();
