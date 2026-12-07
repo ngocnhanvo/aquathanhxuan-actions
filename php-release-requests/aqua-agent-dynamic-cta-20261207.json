@@ -1,0 +1,13 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "12475ac9fab513cc7519ef2bb44cb0b5e86cd57f",
+  "scope": "agent_dynamic_cta_from_answer_and_live_prices",
+  "reason": "Suppress unrelated fallback CTAs when Agent asks for more information and derive budget prompts from verified WooCommerce prices",
+  "source_qa_request_commit": "6ab4c8e01103ae03a667d66b990a90208ca74d8f",
+  "source_qa_run": 47770399232,
+  "no_astro_build": true,
+  "no_orders": true
+}
