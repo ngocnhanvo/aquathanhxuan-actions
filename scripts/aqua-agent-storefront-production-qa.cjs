@@ -29,7 +29,10 @@ fs.mkdirSync(out,{recursive:true});
       const page=await context.newPage();
       const network=[];
       page.on('pageerror',e=>network.push('ERROR '+String(e)));
-      await page.route('**/api/agent/history',route=>route.fulfill({status:200,contentType:'application/json',body:'[]'}));
+      await page.route('**/api/agent/history',async route=>{
+        await new Promise(resolve=>setTimeout(resolve,900));
+        return route.fulfill({status:200,contentType:'application/json',body:'[]'});
+      });
       let clearMethod='';
       await page.route('**/api/agent/history-clear',route=>{
         clearMethod=route.request().method();
@@ -50,6 +53,10 @@ fs.mkdirSync(out,{recursive:true});
         await page.locator('#open-agent-from-consultation').click();
         const chat=page.locator('#ai-chat-box');
         await chat.waitFor({state:'visible',timeout:15000});
+        const skeleton=page.locator('[data-agent-history-skeleton]');
+        await skeleton.waitFor({state:'visible',timeout:1000});
+        assert.equal(await skeleton.count(),1,'History skeleton must render inside chatbox while loading');
+        console.log('AQUA_AGENT_HISTORY_SKELETON_PASS='+width+'x'+height);
         await page.waitForFunction(()=>document.querySelector('#chat-messages')?.textContent?.includes('Xin chào'),null,{timeout:15000});
         assert((await chat.innerText()).includes('Trợ lý thủy sinh'),'Aqua agent title missing');
         assert(/Thanh Xuân/i.test(await chat.innerText()),'WordPress brand missing in welcome');
