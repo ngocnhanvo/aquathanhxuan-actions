@@ -118,6 +118,7 @@ jobs:
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php
           php -l source-php/wp-content/mu-plugins/esc-zz-agent-rag.php
           php source-php/tests/aqua-agent-bm25-rag.test.php
+          php source-php/tests/aqua-agent-rag-locale.test.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Skills/ProductSkill.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Skills/ProductDetailSkill.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Skills/PromotionSkill.php
