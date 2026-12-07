@@ -1,0 +1,13 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "910726cc9ccb390931d288ad497c49052840a7a0",
+  "scope": "agent_followup_suggestions_cta",
+  "reason": "Add locale-aware deterministic follow-up prompt suggestions for Aqua Agent",
+  "source_qa_request_commit": "f6e2ad1140002c72e0fba4ab9850e23007ed94e4",
+  "source_qa_run": 47760180492,
+  "no_astro_build": true,
+  "no_orders": true
+}
