@@ -95,6 +95,7 @@ jobs:
           php php/tests/aqua-agent-bm25-rag.test.php
           php php/tests/aqua-agent-rag-locale.test.php
           php php/tests/aqua-agent-suggestions.test.php
+          php php/tests/aqua-agent-advice-state.test.php
           php <<'PHP'
           <?php
           require 'php/wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php';
