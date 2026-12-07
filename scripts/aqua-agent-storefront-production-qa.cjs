@@ -40,7 +40,8 @@ fs.mkdirSync(out,{recursive:true});
       });
       let lastAgentMessage='';
       await page.route('**/api/agent/chat',async route=>{
-        const payload=await route.request().postDataJSON().catch(()=>({}));
+        let payload={};
+        try{payload=route.request().postDataJSON()||{};}catch(_){}
         lastAgentMessage=String(payload?.message||'');
         return route.fulfill({
           status:200,contentType:'application/json',
