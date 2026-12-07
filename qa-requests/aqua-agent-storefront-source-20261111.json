@@ -1,8 +1,8 @@
 {
   "project": "aquathanhxuan.com",
-  "astro_sha": "e978e456c0eadbb7754b9705aa1ee6accc61674f",
-  "php_sha": "99919e734cddff88b30cb8c2616a00d4c62285b3",
-  "scope": "agent_original_ui_history_skeleton_no_global_pageload_locale_closed_hybrid_rag",
+  "astro_sha": "cd6b78702e662e93c4c4907767a98828b0580507",
+  "php_sha": "910726cc9ccb390931d288ad497c49052840a7a0",
+  "scope": "agent_history_skeleton_starter_cta_followup_cta_locale_closed_hybrid_rag",
   "read_only": true,
-  "retry": 7
+  "retry": 8
 }
