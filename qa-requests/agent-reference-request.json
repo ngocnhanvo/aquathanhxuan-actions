@@ -1,4 +1,6 @@
 {
   "requested_at": "2026-12-07T10:22:00+07:00",
-  "scope": "compare_esc_and_aqua_agent_widget"
+  "scope": "compare_esc_and_aqua_agent_widget",
+  "retry": 2,
+  "reason": "discover_visible_ESC_launcher"
 }
