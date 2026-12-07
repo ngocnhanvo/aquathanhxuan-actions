@@ -1,0 +1,14 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "06f9c3446b642d0ce193609951bdfc7a45730cee",
+  "scope": "agent_setup_budget_cta_fallback",
+  "reason": "When setup advice asks budget without price evidence, offer relevant non-numeric budget preference CTAs instead of hiding suggestions; verified WooCommerce price ranges still take precedence",
+  "source_qa_request_commit": "494d7165bbdba0ff9c50df8db855d5618da385bb",
+  "source_qa_run": 47774282913,
+  "supersedes_release_run": 47773667490,
+  "no_astro_build": true,
+  "no_orders": true
+}
