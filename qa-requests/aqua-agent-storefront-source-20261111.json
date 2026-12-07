@@ -1,7 +1,8 @@
 {
   "project": "aquathanhxuan.com",
   "astro_sha": "955c97e1004e4bad6bafe923227db69fd8fa0788",
-  "php_sha": "e346fa56a1d2c8a61b2197679befb610d9afc8d3",
+  "php_sha": "12d947c5696ef53c56061ce8a157bdf4c8325ba9",
   "scope": "agent_existing_ui_structured_rag_bm25_fallback_tool_validation_memory",
-  "read_only": true
+  "read_only": true,
+  "retry": 2
 }
