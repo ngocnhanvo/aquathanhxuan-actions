@@ -10,12 +10,34 @@ async function inspectEsc(browser,width,height){
   const page=await context.newPage();
   try{
     await page.goto('https://esc.vn/',{waitUntil:'domcontentloaded',timeout:60000});
-    const launcher=page.getByText('Chat với AI Agent',{exact:true}).last();
-    await launcher.waitFor({state:'visible',timeout:20000});
-    const launcherBox=await launcher.boundingBox();
-    const launcherTag=await launcher.evaluate(el=>el.tagName);
-    const launcherHtml=await launcher.evaluate(el=>el.outerHTML);
-    await launcher.click();
+    await page.screenshot({path:`${out}/esc-initial-${width}x${height}.png`,fullPage:false});
+    const candidates=await page.locator('text=Chat với AI Agent').evaluateAll(nodes=>nodes.map(el=>{
+      const r=el.getBoundingClientRect();
+      const style=getComputedStyle(el);
+      let p=el;
+      const chain=[];
+      for(let i=0;i<5 && p;i++,p=p.parentElement){
+        const pr=p.getBoundingClientRect();
+        const ps=getComputedStyle(p);
+        chain.push({tag:p.tagName,id:p.id,cls:String(p.className).slice(0,260),display:ps.display,visibility:ps.visibility,opacity:ps.opacity,w:pr.width,h:pr.height});
+      }
+      return {tag:el.tagName,id:el.id,cls:String(el.className).slice(0,260),display:style.display,visibility:style.visibility,opacity:style.opacity,w:r.width,h:r.height,chain};
+    }));
+    console.log('ESC_CANDIDATES='+JSON.stringify(candidates));
+    const launcher=page.locator('text=Chat với AI Agent').filter({visible:true}).first();
+    let clickable=launcher;
+    if(await launcher.count()){
+      clickable=launcher.locator('xpath=ancestor-or-self::*[self::button or self::a][1]');
+      if(!(await clickable.count())) clickable=launcher;
+    } else {
+      const all=page.locator('text=Chat với AI Agent');
+      clickable=all.first().locator('xpath=ancestor::*[self::button or self::a][1]');
+    }
+    await clickable.waitFor({state:'attached',timeout:10000});
+    const launcherBox=await clickable.boundingBox();
+    const launcherTag=await clickable.evaluate(el=>el.tagName);
+    const launcherHtml=await clickable.evaluate(el=>el.outerHTML);
+    if(launcherBox) await clickable.click({force:true});
     const chat=page.locator('#ai-chat-box');
     await chat.waitFor({state:'visible',timeout:15000});
     const title=await chat.locator('h3').first().innerText().catch(()=> '');
