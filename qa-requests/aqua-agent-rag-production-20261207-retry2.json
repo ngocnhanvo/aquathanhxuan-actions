@@ -1,0 +1,16 @@
+{
+  "project": "aquathanhxuan.com",
+  "php_sha": "d7e29cd5d2cb186ff70d6751b879117ae3f03324",
+  "php_release_run": 47744893508,
+  "previous_qa_run": 47744667447,
+  "reason": "retry_with_private_build_progress_and_final_php_head",
+  "checks": [
+    "deployed_files",
+    "private_storage",
+    "background_index",
+    "vi_index_nonempty",
+    "frontend_citation_origin"
+  ],
+  "no_chat_writes": true,
+  "no_orders": true
+}
