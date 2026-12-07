@@ -1,8 +1,8 @@
 {
   "project": "aquathanhxuan.com",
   "astro_sha": "7657ef28f440fcdf9085b0a1200551c574e201ab",
-  "php_sha": "12475ac9fab513cc7519ef2bb44cb0b5e86cd57f",
-  "scope": "agent_dynamic_cta_from_answer_and_prices_copy_rendered_response_copy_conversation",
+  "php_sha": "eee6cae44b066145a076af27a520eb988597a5ef",
+  "scope": "agent_setup_state_machine_cta_dynamic_copy",
   "read_only": true,
-  "retry": 16
+  "retry": 17
 }
