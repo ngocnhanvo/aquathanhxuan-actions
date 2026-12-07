@@ -1,11 +1,11 @@
 {
   "project": "aquathanhxuan.com",
   "frontend": "https://aquathanhxuan.io.vn",
-  "expected_astro_sha": "dbd7fdc0692b4193f03a9ce732881337c5263019",
+  "expected_astro_sha": "955c97e1004e4bad6bafe923227db69fd8fa0788",
   "php_release_run": 42946448388,
   "wordpress_build_run": 42946934192,
   "astro_deploy_run": 42947043396,
-  "scope": "direct_agent_launcher_contact_secondary_open_close_history_clear_safe_markdown_responsive",
+  "scope": "restored_original_agent_ui_open_close_history_clear_safe_markdown",
   "viewports": [
     "390x844",
     "926x760",
@@ -14,5 +14,5 @@
   "synthetic_chat_response": true,
   "no_real_orders": true,
   "no_cms_chat_writes": true,
-  "triggered_for": "2026-12-07-agent-chatbox-esc-parity"
+  "triggered_for": "2026-12-07-restore-agent-ui-after-scope-correction"
 }
