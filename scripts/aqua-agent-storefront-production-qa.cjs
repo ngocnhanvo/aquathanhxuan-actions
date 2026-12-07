@@ -25,7 +25,11 @@ fs.mkdirSync(out,{recursive:true});
     }finally{await probe.close()}
 
     for(const [width,height] of [[390,844],[926,760],[1440,900]]){
-      const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:2});
+      const context=await browser.newContext({
+        viewport:{width,height},
+        deviceScaleFactor:2,
+        permissions:['clipboard-read','clipboard-write']
+      });
       const page=await context.newPage();
       const network=[];
       page.on('pageerror',e=>network.push('ERROR '+String(e)));
@@ -91,6 +95,27 @@ fs.mkdirSync(out,{recursive:true});
         const followup=page.getByRole('button',{name:'So sánh các mẫu đèn'});
         await followup.waitFor({state:'visible',timeout:3000});
         assert.equal(await page.locator('[data-starter-suggestions="true"]').count(),0,'Starter CTA should be removed after submit');
+
+        const responseCopy=page.locator('[data-copy-message]').last();
+        await responseCopy.waitFor({state:'visible',timeout:3000});
+        await responseCopy.click();
+        const copiedResponse=await page.evaluate(()=>navigator.clipboard.readText());
+        assert(copiedResponse.includes('Mời bạn tham khảo'),'Copied response missing visible reply');
+        assert(!copiedResponse.includes('So sánh các mẫu đèn'),'Copied response must exclude CTA');
+        assert(!copiedResponse.includes('Tư vấn theo ngân sách'),'Copied response must exclude CTA');
+        assert(!copiedResponse.includes('⚡'),'Copied response must exclude response time');
+        assert(!copiedResponse.includes('<script>'),'Copied response must use sanitized visible text');
+        console.log('AQUA_AGENT_COPY_RESPONSE_PASS='+width+'x'+height);
+
+        const copyChat=page.locator('#copy-chat-btn');
+        await copyChat.click();
+        const copiedConversation=await page.evaluate(()=>navigator.clipboard.readText());
+        assert(copiedConversation.includes('Bạn: Tư vấn đèn cho bể'),'Conversation copy missing user message');
+        assert(copiedConversation.includes('Trợ lý thủy sinh: Mời bạn tham khảo'),'Conversation copy missing bot reply');
+        assert(!copiedConversation.includes('So sánh các mẫu đèn'),'Conversation copy must exclude CTA');
+        assert(!copiedConversation.includes('⚡'),'Conversation copy must exclude response time');
+        console.log('AQUA_AGENT_COPY_CONVERSATION_PASS='+width+'x'+height);
+
         console.log('AQUA_AGENT_SUGGESTIONS_PASS='+width+'x'+height);
         page.once('dialog',dialog=>dialog.accept());
         await page.locator('#clear-chat-btn').click();
