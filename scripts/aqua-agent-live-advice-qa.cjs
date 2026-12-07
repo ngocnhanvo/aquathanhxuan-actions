@@ -53,12 +53,35 @@ fs.mkdirSync(out,{recursive:true});
     console.log('AQUA_AGENT_LIVE_SLOT_FILTER_USE_PASS');
 
     await shrimp.click();
-    const filterFollowup=page.getByRole('button',{name:'So sánh các mẫu lọc'});
-    await filterFollowup.waitFor({state:'visible',timeout:45000});
     const lastMessage=page.locator('#chat-messages > div').last();
+    await page.waitForFunction(()=>{
+      const nodes=document.querySelectorAll('#chat-messages > div');
+      const last=nodes[nodes.length-1];
+      return last && !last.classList.contains('loading') && (last.textContent||'').trim().length>0;
+    },null,{timeout:45000});
     const finalText=await lastMessage.innerText();
     assert(!/Odyssea|Chihiros|Xuân meilong|tấm chắn|đèn led|đèn trắng/i.test(finalText),
       'Completed filter advice leaked lighting/shade products: '+finalText);
+    assert(/lọc/i.test(finalText),'Completed advice must remain in filter context: '+finalText);
+
+    const followupWrap=lastMessage.locator('[data-agent-suggestions="true"]');
+    const asksBudget=/(ngân sách|tầm giá|khoảng giá|mức chi)/i.test(finalText) &&
+      (finalText.includes('?') || /(cho biết|cho mình|dự kiến|mong muốn)/i.test(finalText));
+    if(asksBudget){
+      await followupWrap.waitFor({state:'visible',timeout:5000});
+      const labels=(await followupWrap.locator('button').allTextContents()).map(x=>x.trim()).filter(Boolean);
+      assert(labels.length>0,'Budget question should expose evidence-backed CTA');
+      assert(labels.some(x=>/đ|ngân sách/i.test(x)),'Budget CTA must contain money or budget option: '+labels.join(' | '));
+      for(const bad of ['Tìm sản phẩm phù hợp','Tư vấn setup bể','Phí giao hàng thế nào?']){
+        assert(!labels.includes(bad),'Budget question leaked generic CTA: '+bad);
+      }
+      console.log('AQUA_AGENT_LIVE_BUDGET_CTA_PASS');
+    }else if(await followupWrap.count()){
+      const labels=(await followupWrap.locator('button').allTextContents()).map(x=>x.trim()).filter(Boolean);
+      for(const bad of ['Tìm sản phẩm phù hợp','Tư vấn setup bể','Phí giao hàng thế nào?']){
+        assert(!labels.includes(bad),'Filter advice leaked generic CTA: '+bad);
+      }
+    }
     console.log('AQUA_AGENT_LIVE_FILTER_FAMILY_PASS');
 
     await chat.screenshot({path:out+'/filter-advice-slot-flow.png'});
