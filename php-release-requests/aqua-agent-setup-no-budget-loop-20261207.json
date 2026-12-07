@@ -1,0 +1,14 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "7fcda565e958a0d5a8db5da982dc21f3b10abb8f",
+  "scope": "agent_setup_budget_cta_no_loop",
+  "reason": "After a budget preference is accepted, do not repeat budget CTAs when the next reply asks for livestock species or quantity",
+  "source_qa_request_commit": "5b0a59f4abd152cfe925d8e2b4cc57bc8b57e59e",
+  "source_qa_run": 47777042473,
+  "supersedes_release_run": 47774363372,
+  "no_astro_build": true,
+  "no_orders": true
+}
