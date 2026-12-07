@@ -88,8 +88,11 @@ assert(textEditorUi.includes('let itemRowScope = null;') &&
   textEditorUi.includes('let pendingRuleSelection = null;') &&
   textEditorUi.includes("if(id!=='__page' && !rulesReady)") &&
   textEditorUi.includes('const pending=pendingRuleSelection;') &&
-  textEditorUi.includes('choose(pending.id,pending.clickedText,pending.partIndex,pending.selectionHint,'),
-  'Text editor must stay hidden for item/readonly clicks, queue early field clicks, and open only from a verified editable field');
+  textEditorUi.includes('choose(pending.id,pending.clickedText,pending.partIndex,pending.selectionHint,') &&
+  plugin.includes('window.escVBEditableRules=editableRules;') &&
+  textEditorUi.includes('function applyEditableRules(rawRules)') &&
+  textEditorUi.includes('applyEditableRules(window.escVBEditableRules)'),
+  'Text editor must stay hidden for item/readonly clicks, survive both ready-order races, and open only from a verified editable field');
 for (const module of ['shared-menu', 'shared-footer', 'shared-footer-media', 'shared-footer-assets']) {
   assert(plugin.includes(`/includes/${module}.php`), `${module} is not wired into WordPress`);
 }
