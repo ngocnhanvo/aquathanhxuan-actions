@@ -1,0 +1,14 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "4df825afee2599d54cf8eba24fbf7020b52844e5",
+  "scope": "agent_setup_advisor_deterministic_sections",
+  "reason": "Deploy deterministic Setup Advisor sections so filter/light evidence cannot be merged or dropped by LLM synthesis",
+  "source_qa_request_commit": "9ecf5bee8339fff866dd228f9475ad90e232399f",
+  "source_qa_run": 47803766180,
+  "supersedes_release_run": 47801975817,
+  "no_astro_build": true,
+  "no_orders": true
+}
