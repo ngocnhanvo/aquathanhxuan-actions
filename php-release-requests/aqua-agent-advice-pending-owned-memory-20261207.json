@@ -1,0 +1,17 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "a2b876ddc7a37a882dc5026eca1563d841b7183a",
+  "scope": "agent_backend_owned_advice_pending_state_with_memory_allowlist",
+  "reason": "Final release after protected FTPS allowlist includes ConversationMemory.php; deploy backend-owned advice_pending state and Agent logic together",
+  "source_qa_request_commit": "cbdf2728b03ab02364a4120da10510c742047a6e",
+  "source_qa_run": 47766364133,
+  "supersedes_release_runs": [
+    47766460916,
+    47766509456
+  ],
+  "no_astro_build": true,
+  "no_orders": true
+}
