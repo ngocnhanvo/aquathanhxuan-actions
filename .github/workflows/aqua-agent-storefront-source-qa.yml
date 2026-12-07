@@ -78,6 +78,7 @@ jobs:
           set -euo pipefail
           for file in \
             php/wp-content/mu-plugins/esc-agent/src/Core/Planner.php \
+            php/wp-content/mu-plugins/esc-agent/src/Core/KnowledgeAwarePlanner.php \
             php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php \
             php/wp-content/mu-plugins/esc-agent/src/Core/RagIndex.php \
             php/wp-content/mu-plugins/esc-zz-agent-rag.php \
@@ -96,6 +97,7 @@ jobs:
           php php/tests/aqua-agent-rag-locale.test.php
           php php/tests/aqua-agent-suggestions.test.php
           php php/tests/aqua-agent-advice-state.test.php
+          php php/tests/aqua-agent-knowledge-evidence-fallback.test.php
           php <<'PHP'
           <?php
           require 'php/wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php';
