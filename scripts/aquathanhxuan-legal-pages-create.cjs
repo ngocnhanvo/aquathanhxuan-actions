@@ -99,6 +99,7 @@ const defs=[
    ['note','Đầu mối thực hiện quyền dữ liệu','Khách hàng có thể gửi yêu cầu liên quan đến dữ liệu cá nhân qua các kênh liên hệ chính thức được công bố trên website. Aqua Thanh Xuân tiếp nhận và xử lý yêu cầu sau khi có đủ thông tin cần thiết để xác minh và theo thời hạn pháp luật áp dụng.','']
   ]
  }
+];
 
 const header=['kind','title','description','lucide-icon'];
 const labels=['Loại khối','Tiêu đề','Mô tả','Biểu tượng'];
