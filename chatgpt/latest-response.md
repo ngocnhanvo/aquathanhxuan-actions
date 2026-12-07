@@ -12,7 +12,7 @@ Trạng thái công việc: DONE
 
 Production đã lên **Astro `2218e9795f15`** và PHP Builder **`e9caba0e32a4`**. Build `47870895635` PASS, deploy `47871081379` PASS. QA cuối **`47871380541` SUCCESS**: desktop/mobile PASS, chọn đúng source, Save → REST readback → reload → restore PASS cả 3; `changed=3`, `restored=3`, `temporary_created=0`, `cleanup_remaining=0`.
 
-Checkpoint đã lưu tại Actions commit **`a26122e37edb`**. Không còn phần việc dang dở trong phạm vi này.
+Checkpoint đã lưu tại Actions commit **`a26122e37edb`**. Bản ghi phản hồi mới nhất: **SAVED**. Không còn phần việc dang dở trong phạm vi này.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
