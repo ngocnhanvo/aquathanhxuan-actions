@@ -48,7 +48,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const selectTitle=async(d,id,current)=>{
   await admin.goto(WP+'/wp-admin/edit.php?post_type=page&page=esc-visual-builder&esc_vb_page='+id,{waitUntil:'domcontentloaded',timeout:60000});
   const frame=admin.frameLocator('#esc-vb-frame');
-  const target=frame.locator('[data-esc-source-table="'+d.table+'"][data-esc-source-row="0"] [data-esc-source-field="title"]').first();
+  const target=frame.locator('[data-esc-source-table="'+d.table+'"] [data-esc-source-row="0"] [data-esc-source-field="title"]').first();
   await target.waitFor({state:'visible',timeout:65000});
   await target.click();
   const opt=admin.locator('#esc-vb-edit-row option[value="0:title"]');
@@ -70,7 +70,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   assert.equal(res.status(),200,'Builder Save HTTP failed '+d.slug);
   assert.equal(Boolean(body.saved),true,'Builder Save did not confirm '+d.slug);
   await expectTableTitle(d.table,0,after);
-  await frame.locator('[data-esc-source-table="'+d.table+'"][data-esc-source-row="0"] [data-esc-source-field="title"]').filter({hasText:after}).waitFor({state:'visible',timeout:15000});
+  await frame.locator('[data-esc-source-table="'+d.table+'"] [data-esc-source-row="0"] [data-esc-source-field="title"]').filter({hasText:after}).waitFor({state:'visible',timeout:15000});
  };
  try{
   await admin.goto(WP+'/wp-login.php',{waitUntil:'domcontentloaded',timeout:60000});
@@ -132,13 +132,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     await writeTitle(d,wp.id,original,qa);audit.changed++;record();
     // Reload Builder is an independent mapping/readback check.
     await admin.reload({waitUntil:'domcontentloaded',timeout:60000});
-    const reloaded=admin.frameLocator('#esc-vb-frame').locator('[data-esc-source-table="'+d.table+'"][data-esc-source-row="0"] [data-esc-source-field="title"]').first();
+    const reloaded=admin.frameLocator('#esc-vb-frame').locator('[data-esc-source-table="'+d.table+'"] [data-esc-source-row="0"] [data-esc-source-field="title"]').first();
     await reloaded.filter({hasText:qa}).waitFor({state:'visible',timeout:65000});
     await writeTitle(d,wp.id,qa,original);audit.restored++;record();
     const restored=await table(d.table);
     assert.deepEqual(restored.items,base.items,'Table not fully restored '+d.table);
     await admin.reload({waitUntil:'domcontentloaded',timeout:60000});
-    await admin.frameLocator('#esc-vb-frame').locator('[data-esc-source-table="'+d.table+'"][data-esc-source-row="0"] [data-esc-source-field="title"]').filter({hasText:original}).waitFor({state:'visible',timeout:65000});
+    await admin.frameLocator('#esc-vb-frame').locator('[data-esc-source-table="'+d.table+'"] [data-esc-source-row="0"] [data-esc-source-field="title"]').filter({hasText:original}).waitFor({state:'visible',timeout:65000});
    }catch(error){
     // Fail closed: if the QA marker reached WordPress but the UI path failed,
     // restore this exact cell through the native TablePress editor only when
