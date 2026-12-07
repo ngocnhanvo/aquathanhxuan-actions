@@ -29,12 +29,14 @@ Writer readback: 3 Pages published, 3 ESC Tables present, no temporary record, c
 - Visual Builder source contract run: https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47870630296 — SUCCESS.
 
 ## Production build / deploy
+- PHP production release: https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47867513505 — SUCCESS; exact PHP source `e9caba0e32a41ff4c550c82a342675a052ba8925`, SHA256-verified install, no Astro build.
 - Production build wrapper: https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47870895635 — SUCCESS.
 - Production deploy: https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47871081379 — SUCCESS.
 - Exact deployed Astro source verified by final legal QA: `2218e9795f15a3aaf7ba99ba463f190b5920b84f`.
 
 ## Final independent production QA
-Run: https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47871380541 — SUCCESS.
+Run: https://github.com/ngocnhanvo/aquathanhxuan-actions/actions/runs/47871380541 — SUCCESS.  
+Artifact: `aqua-legal-pages-production-qa` (artifact ID `16082803639`).
 
 Verified for all three Pages:
 - HTTP/public rendering on desktop and mobile.
