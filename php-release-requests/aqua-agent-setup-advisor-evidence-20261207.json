@@ -1,0 +1,13 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "a791b08bf5530462aa72d54c8793d29b8a148d8b",
+  "scope": "agent_setup_advisor_evidence_routing",
+  "reason": "Route completed aquarium setup advice through published knowledge plus real WooCommerce filter/light evidence instead of Planner direct_response",
+  "source_qa_request_commit": "3a082a00e1c817030de3cb1e6be252887b374793",
+  "source_qa_run": 47798281263,
+  "no_astro_build": true,
+  "no_orders": true
+}
