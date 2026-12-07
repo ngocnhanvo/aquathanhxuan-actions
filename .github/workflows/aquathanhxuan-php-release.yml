@@ -120,6 +120,7 @@ jobs:
           php source-php/tests/aqua-agent-bm25-rag.test.php
           php source-php/tests/aqua-agent-rag-locale.test.php
           php source-php/tests/aqua-agent-suggestions.test.php
+          php source-php/tests/aqua-agent-advice-state.test.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Skills/ProductSkill.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Skills/ProductDetailSkill.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Skills/PromotionSkill.php
