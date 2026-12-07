@@ -1,0 +1,17 @@
+{
+  "project": "aquathanhxuan.com",
+  "php_sha": "2e872bd4dd88433f6c3146401fa6ce38d82c5fc8",
+  "php_release_run": 47762377240,
+  "reason": "verify_rag_live_while_advice_context_fix_releases",
+  "expected_index_version": "2026-12-07-2",
+  "checks": [
+    "deployed_files",
+    "private_storage",
+    "versioned_background_index",
+    "vi_index_nonempty",
+    "frontend_citation_origin",
+    "locale_closure"
+  ],
+  "no_chat_writes": true,
+  "no_orders": true
+}
