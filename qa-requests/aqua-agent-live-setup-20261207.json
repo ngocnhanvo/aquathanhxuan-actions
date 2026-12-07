@@ -1,7 +1,7 @@
 {
   "project": "aquathanhxuan.com",
-  "php_sha": "7fcda565e958a0d5a8db5da982dc21f3b10abb8f",
-  "php_release_run": 47777198574,
+  "php_sha": "a791b08bf5530462aa72d54c8793d29b8a148d8b",
+  "php_release_run": 47798621644,
   "astro_sha": "7657ef28f440fcdf9085b0a1200551c574e201ab",
   "scenario": [
     "message:Tư vấn setup bể",
@@ -9,13 +9,13 @@
     "click:Bể 60–120L",
     "expect CTA:Nuôi cá/tép|Bể thủy sinh trồng cây|Bể san hô",
     "click:Nuôi cá/tép",
-    "if asked budget:click:Ngân sách linh hoạt",
-    "expect next reply asks livestock species/quantity and no repeated budget CTA"
+    "expect evidence sections:Khung setup từ dữ liệu đã công bố|Mẫu lọc đang có|Mẫu đèn đang có|Cần thêm để chốt",
+    "message:Ngân sách linh hoạt",
+    "expect Setup Advisor evidence remains active and no repeated budget CTA"
   ],
   "cleanup": "history-clear + readback []",
   "no_orders": true,
   "previous_live_qa_run": 47777686580,
-  "retry": 3,
-  "expect_budget_if_asked": "relevant CTA: verified money ranges, else Chưa xác định ngân sách|Ưu tiên tiết kiệm|Ngân sách linh hoạt",
-  "qa_script_commit": "aead01f1766d497c613a2640ff486c2313b915db"
+  "retry": 4,
+  "qa_script_commit": "41cbd090f1647345ae6e30aa0d67b071b752fd86"
 }
