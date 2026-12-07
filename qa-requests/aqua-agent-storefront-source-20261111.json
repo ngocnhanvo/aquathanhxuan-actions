@@ -1,8 +1,8 @@
 {
   "project": "aquathanhxuan.com",
   "astro_sha": "7657ef28f440fcdf9085b0a1200551c574e201ab",
-  "php_sha": "7fcda565e958a0d5a8db5da982dc21f3b10abb8f",
-  "scope": "agent_setup_budget_cta_no_loop",
+  "php_sha": "a791b08bf5530462aa72d54c8793d29b8a148d8b",
+  "scope": "agent_setup_advisor_evidence_routing",
   "read_only": true,
-  "retry": 20
+  "retry": 21
 }
