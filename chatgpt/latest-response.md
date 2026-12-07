@@ -1,18 +1,16 @@
-Thời điểm: 2026-12-06 22:40 Asia/Ho_Chi_Minh
+Thời điểm: 2026-12-07 14:53 Asia/Ho_Chi_Minh
 Project: aquathanhxuan.com
 Repository: ngocnhanvo/aquathanhxuan-actions
 Branch: main
 Trạng thái công việc: DONE
 
-Đã cải thiện bộ đếm thời gian Build Website của Aqua Thanh Xuân theo hướng mượt hơn ESC.vn:
+Đã tiếp tục đúng checkpoint và chốt xong phần Agent đang dở.
 
-- Đồng hồ hiển thị chạy bằng timer local riêng trong trình duyệt, cập nhật DOM mỗi 250ms nhưng số giây chỉ đổi theo giây thực.
-- API trạng thái vẫn poll mỗi 5 giây nên không tăng tải WordPress.
-- Không còn reset mốc thời gian sau mỗi lần poll cùng một build, tránh nhảy/giật số giây.
-- Giữ nguyên link xem GitHub Actions trong lúc build.
-- Bump asset version lên 1.2.7 để tránh cache JS cũ.
-- Source PHP master hiện tại: a71d423a76ac25a9dbe93d3fbe2a86b997e8e8e9.
-- Production PHP deploy: aquathanhxuan-actions run #117 / 47668123738, kết luận success. Syntax/regression test, FTPS release và readiness probe đều PASS.
+- Astro `master`: `7657ef28f440` đã ở production. Production QA run **47770810575** PASS copy từng phản hồi, copy cả hội thoại, CTA và UI ở 390/926/1440px.
+- PHP `master`: `06f9c3446b64`; release run **47774363372** PASS.
+- Live setup run **47774748955** PASS toàn bộ: CTA dung tích → mục đích → ngân sách → cleanup lịch sử.
+- Khi Agent hỏi ngân sách nhưng chưa có giá để suy ra mốc tiền, giờ vẫn có CTA đúng ngữ cảnh: **“Chưa xác định ngân sách”**, **“Ưu tiên tiết kiệm”**, **“Ngân sách linh hoạt”**; không còn CTA chung lạc đề.
+- Hiện không còn job liên quan queued/in_progress.
 
 Chế độ code: auto-build
 Cổng ghi source: bypass
