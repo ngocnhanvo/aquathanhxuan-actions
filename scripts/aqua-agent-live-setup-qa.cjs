@@ -83,6 +83,26 @@ fs.mkdirSync(out,{recursive:true});
         assert(!labels.includes(bad),'Budget follow-up leaked generic CTA: '+bad);
       }
       console.log('AQUA_AGENT_LIVE_SETUP_BUDGET_CTA_PASS');
+
+      const flexibleBudget=page.getByRole('button',{name:'Ngân sách linh hoạt'});
+      await flexibleBudget.waitFor({state:'visible',timeout:5000});
+      const budgetFollowupPromise=page.waitForResponse(
+        response=>response.url().includes('/api/agent/chat') && response.request().method()==='POST',
+        {timeout:45000}
+      );
+      await flexibleBudget.click();
+      const budgetFollowup=await budgetFollowupPromise;
+      assert.equal(budgetFollowup.status(),200,'Budget preference follow-up request failed');
+      const budgetPayload=await budgetFollowup.json();
+      const budgetReply=String(budgetPayload?.reply||'');
+      const budgetLabels=(Array.isArray(budgetPayload?.suggestions)?budgetPayload.suggestions:[])
+        .map(x=>String(x?.text||x?.prompt||''));
+      assert(/loại\s+cá|loại\s+tép|cá\/tép|số\s+lượng/i.test(budgetReply),
+        'Accepted budget should advance to livestock details: '+budgetReply);
+      for(const repeated of ['Chưa xác định ngân sách','Ưu tiên tiết kiệm','Ngân sách linh hoạt']){
+        assert(!budgetLabels.includes(repeated),'Accepted budget repeated budget CTA: '+repeated);
+      }
+      console.log('AQUA_AGENT_LIVE_SETUP_BUDGET_NO_LOOP_PASS');
     }else{
       for(const suggestion of suggestions){
         const label=String(suggestion?.text||suggestion?.prompt||'');
