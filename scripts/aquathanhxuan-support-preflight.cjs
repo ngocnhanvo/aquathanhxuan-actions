@@ -54,6 +54,14 @@ const slugs=['chinh-sach-doi-tra-hang','gioi-thieu','dai-ly','khieu-nai','lien-h
   }
   console.log('LEGAL_TABLE_ADMIN_INVENTORY='+JSON.stringify(legalTables));
   console.log('LEGAL_TABLE_REST_INVENTORY='+JSON.stringify(legalRest).slice(0,32000));
+  const legalPages={};
+  for(const status of ['publish','draft','pending','private','future','trash']){
+    const r=await page.request.get(host+'/wp-json/wp/v2/pages?context=edit&status='+status+
+      '&per_page=40&orderby=date&order=desc&_fields=id,slug,status,title,date,modified,acf,content',{headers,timeout:30000,failOnStatusCode:false});
+    legalPages[status]={status:r.status(),rows:r.status()===200?(await r.json()).filter(x=>
+      /privacy|terms|protectpolicy/i.test(String(x.slug||'')+' '+String(x.title?.raw||x.title?.rendered||''))):[]};
+  }
+  console.log('LEGAL_PAGE_REST_INVENTORY='+JSON.stringify(legalPages).slice(0,32000));
  }catch(e){console.error('SUPPORT_PREFLIGHT_FAIL='+e.stack);process.exitCode=1;}
  finally{await browser.close()}
 })().catch(e=>{console.error('SUPPORT_PREFLIGHT_FATAL='+e.stack);process.exitCode=1;});
