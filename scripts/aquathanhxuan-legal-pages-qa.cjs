@@ -28,14 +28,26 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const admin=await browser.newPage({viewport:{width:1440,height:900}});
  admin.setDefaultTimeout(35000);
  let nonce='';
+ const readGet=async(url,options={})=>{
+  let last;
+  for(let attempt=0;attempt<4;attempt++){
+   try{return await admin.request.get(url,options);}
+   catch(error){
+    last=error;
+    if(!/ECONNRESET|socket hang up|ETIMEDOUT|Timeout/i.test(String(error))||attempt===3)throw error;
+    await sleep((attempt+1)*900);
+   }
+  }
+  throw last;
+ };
  const table=async id=>{
-  const r=await admin.request.get(WP+'/wp-json/tablepress/v1/table/'+id+'?legal_qa='+Date.now(),{
+  const r=await readGet(WP+'/wp-json/tablepress/v1/table/'+id+'?legal_qa='+Date.now(),{
    headers:{'X-WP-Nonce':nonce,'Cache-Control':'no-cache'},timeout:40000,failOnStatusCode:false});
   assert.equal(r.status(),200,'Table REST failed '+id);
   return r.json();
  };
  const findPage=async d=>{
-  const r=await admin.request.get(WP+'/wp-json/wp/v2/pages?context=edit&slug='+encodeURIComponent(d.slug)+'&status=publish&per_page=10&_fields=id,slug,status,title,content,acf',{
+  const r=await readGet(WP+'/wp-json/wp/v2/pages?context=edit&slug='+encodeURIComponent(d.slug)+'&status=publish&per_page=10&_fields=id,slug,status,title,content,acf',{
    headers:{'X-WP-Nonce':nonce},timeout:40000,failOnStatusCode:false});
   assert.equal(r.status(),200,'Page REST failed '+d.slug);
   const rows=await r.json();assert.equal(rows.length,1,'Expected one published Page '+d.slug);
@@ -106,7 +118,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const nr=await admin.request.get(WP+'/wp-admin/admin-ajax.php?action=rest-nonce');
   assert.equal(nr.status(),200);nonce=(await nr.text()).trim();
 
-  const marker=await admin.request.get(FRONT+'/aquathanhxuan-staging-build.json?qa='+Date.now(),{timeout:40000,failOnStatusCode:false});
+  const marker=await readGet(FRONT+'/aquathanhxuan-staging-build.json?qa='+Date.now(),{timeout:40000,failOnStatusCode:false});
   assert.equal(marker.status(),200,'Production build marker unavailable');
   const deployed=await marker.json();
   assert.equal(deployed.commit,req.astro_source_sha,'Production Astro SHA mismatch');
