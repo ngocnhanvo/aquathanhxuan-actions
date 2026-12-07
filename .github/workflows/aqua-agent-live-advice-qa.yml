@@ -1,0 +1,33 @@
+name: Aqua agent live advice slot QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'qa-requests/aqua-agent-live-advice-*.json'
+permissions:
+  contents: read
+jobs:
+  live-advice:
+    if: github.repository == 'ngocnhanvo/aquathanhxuan-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify live advice script syntax
+        run: node --check scripts/aqua-agent-live-advice-qa.cjs
+      - name: Install matching browser driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Verify real Agent multi-turn advice and cleanup
+        run: node scripts/aqua-agent-live-advice-qa.cjs
+      - name: Upload live advice screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqua-agent-live-advice-qa
+          path: artifacts/aqua-agent-advice-live/
+          if-no-files-found: ignore
+          retention-days: 7
