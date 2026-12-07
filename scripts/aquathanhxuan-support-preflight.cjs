@@ -40,6 +40,13 @@ const slugs=['chinh-sach-doi-tra-hang','gioi-thieu','dai-ly','khieu-nai','lien-h
    publishBox:document.querySelector('#post_status')?.value,
   }));
   console.log('SUPPORT_PAGE_EDITOR='+JSON.stringify(controls));
+  await page.goto(host+'/wp-admin/admin.php?page=tablepress',{waitUntil:'domcontentloaded',timeout:45000});
+  const legalTables=await page.evaluate(()=>[...document.querySelectorAll('#tablepress-all-tables tbody tr')].map(row=>({
+    id:row.getAttribute('id')||'',
+    title:row.querySelector('.row-title')?.textContent?.trim()||'',
+    href:row.querySelector('.row-title')?.getAttribute('href')||''
+  })).filter(x=>/Chính sách - (Chính sách bảo mật|Thỏa thuận sử dụng|Chính sách bảo vệ dữ liệu cá nhân)/i.test(x.title)));
+  console.log('LEGAL_TABLE_ADMIN_INVENTORY='+JSON.stringify(legalTables));
  }catch(e){console.error('SUPPORT_PREFLIGHT_FAIL='+e.stack);process.exitCode=1;}
  finally{await browser.close()}
 })().catch(e=>{console.error('SUPPORT_PREFLIGHT_FATAL='+e.stack);process.exitCode=1;});
