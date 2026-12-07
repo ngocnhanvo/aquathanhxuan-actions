@@ -1,4 +1,5 @@
 'use strict';
+// LEGAL_CONTENT_PROFILE: cart/order -> delivery, no online payment; reviewed 2026-12-08.
 // WRITE_SCOPE: exactly three legal-information WordPress Pages and their three
 // native ESC Tables: privacy/support_privacy, terms/support_terms,
 // protectpolicy/support_protectpolicy. No footer, Product, Order, customer,
