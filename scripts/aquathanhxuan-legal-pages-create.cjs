@@ -218,8 +218,20 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     const r=await page.request.get(api('/wp/v2/pages?context=edit&slug='+encodeURIComponent(d.slug)+'&status='+status+'&per_page=10&_fields=id,slug,status,title,content,acf'),{headers:restHeaders,timeout:40000,failOnStatusCode:false});
     if(r.status()===200)found.push(...await r.json());
    }
+   // WordPress keeps post_name empty for a freshly saved draft. Recover only
+   // our exact empty draft by its literal seed title instead of creating a duplicate.
+   const drafts=await page.request.get(api('/wp/v2/pages?context=edit&status=draft&search='+encodeURIComponent(d.slug)+'&per_page=20&orderby=date&order=desc&_fields=id,slug,status,title,content,acf'),{
+    headers:restHeaders,timeout:40000,failOnStatusCode:false});
+   if(drafts.status()===200){
+    for(const x of await drafts.json()){
+      const rawTitle=String(x.title?.raw||x.title?.rendered||'').replace(/<[^>]*>/g,'').trim();
+      const rawContent=String(x.content?.raw||'').trim();
+      if(rawTitle===d.slug && !String(x.slug||'') && !rawContent &&
+        !String(x.acf?.action||'') && !String(x.acf?.key||''))found.push(x);
+    }
+   }
    const unique=[...new Map(found.map(x=>[x.id,x])).values()];
-   assert(unique.length<=1,'Multiple WordPress Pages use legal slug '+d.slug);
+   assert(unique.length<=1,'Multiple WordPress Pages/drafts match legal route '+d.slug);
    return unique[0]||null;
   };
 
@@ -240,13 +252,11 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    let id=current?.id||null;
    if(current){
     const rawTitle=String(current.title?.raw||current.title?.rendered||'').replace(/<[^>]*>/g,'').trim();
-    assert([d.slug,d.title].includes(rawTitle),'Refusing unrelated draft with legal slug '+d.slug);
+    assert([d.slug,d.title].includes(rawTitle),'Refusing unrelated draft with legal route '+d.slug);
     if(current.acf?.action)assert.equal(current.acf.action,'SupportPage','Draft legal action mismatch '+d.slug);
     if(current.acf?.key)assert.equal(current.acf.key,d.key,'Draft legal key mismatch '+d.slug);
-    console.log('LEGAL_PAGE_RESUME_DRAFT='+d.slug+' id='+id);
+    console.log('LEGAL_PAGE_RESUME_DRAFT='+d.slug+' id='+id+' slug='+String(current.slug||'(empty)'));
    } else {
-    // Seed the draft title with the exact route token so WordPress allocates the
-    // required English slug before the Vietnamese public title is applied.
     await page.goto(WP+'/wp-admin/post-new.php?post_type=page',{waitUntil:'domcontentloaded',timeout:60000});
     await page.locator('#title').fill(d.slug);
     await page.locator('#save-post').click();
@@ -254,9 +264,20 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     id=Number(new URL(page.url()).searchParams.get('post'));
     assert(Number.isSafeInteger(id)&&id>0,'Legal draft Page ID missing '+d.slug);
     current=await findPage(d);
-    assert(current&&current.id===id,'Legal draft slug allocation failed '+d.slug);
-    assert.equal(current.slug,d.slug,'WordPress changed requested legal slug '+d.slug);
-    console.log('LEGAL_DRAFT_ALLOCATED='+d.slug+' id='+id);
+    assert(current&&current.id===id,'Legal draft recovery failed '+d.slug);
+    console.log('LEGAL_DRAFT_ALLOCATED='+d.slug+' id='+id+' slug='+String(current.slug||'(empty)'));
+   }
+
+   // Pin the public route before changing the visible Vietnamese title.
+   if(current.status!=='publish' && current.slug!==d.slug){
+    const slugRes=await page.request.post(api('/wp/v2/pages/'+id),{
+      headers:{...restHeaders,'Content-Type':'application/json'},
+      data:{slug:d.slug},timeout:40000,failOnStatusCode:false});
+    assert.equal(slugRes.status(),200,'Cannot pin legal Page slug '+d.slug);
+    const slugged=await slugRes.json();
+    assert.equal(slugged.slug,d.slug,'WordPress did not persist legal slug '+d.slug);
+    current=slugged;
+    console.log('LEGAL_DRAFT_SLUG_PINNED='+d.slug+' id='+id);
    }
 
    await page.goto(WP+'/wp-admin/post.php?post='+id+'&action=edit',{waitUntil:'domcontentloaded',timeout:60000});
