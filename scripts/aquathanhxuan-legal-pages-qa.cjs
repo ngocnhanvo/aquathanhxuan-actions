@@ -63,11 +63,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   try{
    await panel.waitFor({state:'visible',timeout:30000});
    await input.waitFor({state:'visible',timeout:5000});
-   await admin.waitForFunction(()=>{
+   await admin.waitForFunction(expected=>{
     const select=document.querySelector('#esc-vb-edit-row');
     const textarea=document.querySelector('#esc-vb-edit-title');
-    return !!select && select.selectedIndex>=0 && !!textarea && !textarea.disabled;
-   },null,{timeout:5000});
+    return !!select && select.selectedIndex>=0 && !!textarea && !textarea.disabled &&
+      textarea.value===expected;
+   },current,{timeout:12000});
   }catch(error){
    const diagnostic=await admin.evaluate(()=>({
     panel_display:getComputedStyle(document.querySelector('#esc-vb-text-editor')||document.body).display,
