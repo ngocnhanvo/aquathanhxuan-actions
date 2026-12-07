@@ -1,0 +1,13 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "b0860cc8b9e3d886ab6488e8365367dcc9d66347",
+  "scope": "agent_advice_persistent_slot_state_multiturn",
+  "reason": "Persist advice subject and missing slots in ConversationMemory so tank-size CTA answers retain filter/light intent across turns",
+  "source_qa_request_commit": "36c0a372b7a0375b0859c0aecfc344647aadbfef",
+  "source_qa_run": 47765439473,
+  "no_astro_build": true,
+  "no_orders": true
+}
