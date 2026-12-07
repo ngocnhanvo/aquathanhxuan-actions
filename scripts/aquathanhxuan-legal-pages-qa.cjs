@@ -179,7 +179,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(res?.status(),200,'Public page HTTP failed '+d.slug);
    await publicPage.locator('h1').filter({hasText:d.title}).waitFor({state:'visible',timeout:20000});
    await publicPage.locator('[data-esc-source-table="'+d.table+'"]').waitFor({state:'visible',timeout:20000});
-   const publicText=await publicPage.locator('body').innerText();
+   const publicText=String(await publicPage.locator('body').textContent()||'');
    for(const required of d.required)assert(publicText.includes(required),'Public legal content anchor missing '+d.slug+' :: '+required);
    assert.equal(await publicPage.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,'Desktop overflow '+d.slug);
    assert.equal(errors.length,0,'Desktop pageerror '+d.slug);
