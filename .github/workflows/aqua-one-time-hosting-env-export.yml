@@ -1,0 +1,131 @@
+name: Aqua one-time hosting configuration export
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aqua-one-time-hosting-env-export.yml'
+permissions:
+  contents: read
+concurrency:
+  group: aqua-one-time-hosting-env-export
+  cancel-in-progress: false
+jobs:
+  export:
+    if: github.event.head_commit.message == 'Export Aqua hosting config once'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - name: Write once to private directory outside public_html over TLS
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          python3 - <<'PY'
+          import ftplib
+          import hashlib
+          import io
+          import os
+          import re
+          import ssl
+          import sys
+          from urllib.parse import urlsplit
+
+          ROOT = '/domains/aquathanhxuan.io.vn'
+          DIRECTORY = '_hosting-migration-20261212'
+          FINAL = 'aquathanhxuan.env'
+          TEMP = '.aquathanhxuan.env.uploading'
+          wp = 'https://admin.aquathanhxuan.io.vn'
+          client = 'https://aquathanhxuan.io.vn'
+          ftp = None
+          renamed = False
+          completed = False
+          try:
+              raw = os.environ.get('ENV_FILE', '')
+              if not 10 <= len(raw) <= 200000 or '\x00' in raw:
+                  raise ValueError('Invalid or missing ENV_FILE secret')
+              kept = []
+              for line in raw.splitlines():
+                  match = re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=', line)
+                  if match and match.group(1) in ('WC_URL', 'WC_URL_CLIENT'):
+                      continue
+                  kept.append(line)
+              kept.extend(('WC_URL=' + wp, 'WC_URL_CLIENT=' + client))
+              payload = ('\n'.join(kept).rstrip() + '\n').encode('utf-8')
+              expected = hashlib.sha256(payload).digest()
+              ftp_host = os.environ.get('FTP_SERVER', '').strip()
+              u = urlsplit(ftp_host if '://' in ftp_host else 'ftp://' + ftp_host)
+              if (u.scheme not in ('ftp', 'ftps') or not u.hostname or
+                      u.username or u.password or u.port not in (None, 21) or
+                      u.path not in ('', '/') or u.query or u.fragment):
+                  raise ValueError('Invalid FTP_SERVER')
+              if not os.environ.get('FTP_USERNAME') or not os.environ.get('FTP_PASSWORD'):
+                  raise ValueError('Missing FTP credentials')
+              context = ssl.create_default_context()
+              context.minimum_version = ssl.TLSVersion.TLSv1_2
+              ftp = ftplib.FTP_TLS(context=context, timeout=25)
+              ftp.connect(u.hostname, u.port or 21)
+              ftp.auth()
+              ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
+              ftp.prot_p()
+              ftp.set_pasv(True)
+              ftp.cwd(ROOT)
+              if ftp.pwd().rstrip('/') != ROOT:
+                  raise ValueError('FTPS domain root mismatch')
+              try:
+                  ftp.mkd(DIRECTORY)
+              except ftplib.error_perm as error:
+                  if not str(error).startswith('550'):
+                      raise
+                  ftp.cwd(DIRECTORY)
+                  ftp.cwd('..')
+              ftp.sendcmd('SITE CHMOD 700 ' + DIRECTORY)
+              ftp.cwd(DIRECTORY)
+              if ftp.pwd().rstrip('/') != ROOT + '/' + DIRECTORY:
+                  raise ValueError('FTPS migration directory mismatch')
+              try:
+                  names = {n.rsplit('/', 1)[-1] for n in ftp.nlst()}
+              except ftplib.error_perm as error:
+                  if not str(error).startswith('550'):
+                      raise
+                  names = set()
+              if FINAL in names or TEMP in names:
+                  raise FileExistsError('Migration file already exists; refusing overwrite')
+              ftp.storbinary('STOR ' + TEMP, io.BytesIO(payload))
+              ftp.sendcmd('SITE CHMOD 600 ' + TEMP)
+              received = hashlib.sha256()
+              ftp.retrbinary('RETR ' + TEMP, received.update)
+              if received.digest() != expected:
+                  raise RuntimeError('FTPS staging readback mismatch')
+              ftp.rename(TEMP, FINAL)
+              renamed = True
+              ftp.sendcmd('SITE CHMOD 600 ' + FINAL)
+              verified = hashlib.sha256()
+              ftp.retrbinary('RETR ' + FINAL, verified.update)
+              if verified.digest() != expected:
+                  raise RuntimeError('FTPS final readback mismatch')
+              completed = True
+              print('AQUA_ENV_EXPORT=PASS outside_webroot=true chmod_directory=700 chmod_file=600 tls=verified readback=verified')
+              print('AQUA_ENV_EXPORT_PATH=' + ROOT + '/' + DIRECTORY + '/' + FINAL)
+          except Exception as error:
+              print('::error::AQUA_ENV_EXPORT_FAILED type=' + type(error).__name__ + ' (no secret data logged)', file=sys.stderr)
+              raise SystemExit(1)
+          finally:
+              if ftp is not None:
+                  try:
+                      if not completed:
+                          if renamed:
+                              ftp.delete(FINAL)
+                          else:
+                              ftp.delete(TEMP)
+                  except Exception:
+                      pass
+                  try:
+                      ftp.quit()
+                  except Exception:
+                      ftp.close()
+          PY
