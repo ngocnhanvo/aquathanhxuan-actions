@@ -42,6 +42,7 @@ jobs:
           wp = 'https://admin.aquathanhxuan.io.vn'
           client = 'https://aquathanhxuan.io.vn'
           ftp = None
+          phase = 'prepare'
           renamed = False
           completed = False
           try:
@@ -68,11 +69,15 @@ jobs:
               context = ssl.create_default_context()
               context.minimum_version = ssl.TLSVersion.TLSv1_2
               ftp = ftplib.FTP_TLS(context=context, timeout=25)
+              phase = 'connect'
               ftp.connect(u.hostname, u.port or 21)
+              phase = 'control_tls'
               ftp.auth()
+              phase = 'login'
               ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
               ftp.prot_p()
               ftp.set_pasv(True)
+              phase = 'navigate_domain'
               ftp.cwd(ROOT)
               if ftp.pwd().rstrip('/') != ROOT:
                   raise ValueError('FTPS domain root mismatch')
@@ -95,9 +100,11 @@ jobs:
                   names = set()
               if FINAL in names or TEMP in names:
                   raise FileExistsError('Migration file already exists; refusing overwrite')
+              phase = 'upload'
               ftp.storbinary('STOR ' + TEMP, io.BytesIO(payload))
               ftp.sendcmd('SITE CHMOD 600 ' + TEMP)
               received = hashlib.sha256()
+              phase = 'staging_readback'
               ftp.retrbinary('RETR ' + TEMP, received.update)
               if received.digest() != expected:
                   raise RuntimeError('FTPS staging readback mismatch')
@@ -105,6 +112,7 @@ jobs:
               renamed = True
               ftp.sendcmd('SITE CHMOD 600 ' + FINAL)
               verified = hashlib.sha256()
+              phase = 'final_readback'
               ftp.retrbinary('RETR ' + FINAL, verified.update)
               if verified.digest() != expected:
                   raise RuntimeError('FTPS final readback mismatch')
@@ -112,7 +120,7 @@ jobs:
               print('AQUA_ENV_EXPORT=PASS outside_webroot=true chmod_directory=700 chmod_file=600 tls=verified readback=verified')
               print('AQUA_ENV_EXPORT_PATH=' + ROOT + '/' + DIRECTORY + '/' + FINAL)
           except Exception as error:
-              print('::error::AQUA_ENV_EXPORT_FAILED type=' + type(error).__name__ + ' (no secret data logged)', file=sys.stderr)
+              print('::error::AQUA_ENV_EXPORT_FAILED phase=' + phase + ' type=' + type(error).__name__ + ' tls_code=' + str(getattr(error, 'verify_code', 0)) + ' (no secret data logged)', file=sys.stderr)
               raise SystemExit(1)
           finally:
               if ftp is not None:
