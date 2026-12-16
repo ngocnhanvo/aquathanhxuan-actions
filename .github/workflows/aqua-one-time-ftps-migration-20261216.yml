@@ -81,17 +81,27 @@ jobs:
                   # FTP account may be chrooted at the domain directory.
                   pass
               ftp_parent = ftp.pwd()
+              phase = 'enter_public_html'
               ftp.cwd('public_html')
+              phase = 'check_docroot_files'
+              try:
+                  names = {n.rsplit('/',1)[-1] for n in ftp.nlst()}
+              except ftplib.error_perm:
+                  names = set()
+              print('AQUA_FTPS_CONTENTS client='+str('client' in names).lower()+' server='+str('server' in names).lower()+' marker='+str('aquathanhxuan-staging-build.json' in names).lower())
+              phase = 'read_marker'
               marker_bytes = bytearray()
               ftp.retrbinary('RETR aquathanhxuan-staging-build.json',
                              marker_bytes.extend, blocksize=65536)
               if not 10 <= len(marker_bytes) <= 8192:
                   raise RuntimeError('Aqua deployment marker is missing or invalid')
+              phase = 'validate_marker'
               marker = json.loads(marker_bytes.decode('utf-8'))
               if (marker.get('target') != 'aquathanhxuan.io.vn' or
                   marker.get('branch') != 'master' or
                   not re.fullmatch(r'[0-9a-f]{40}', str(marker.get('commit', '')))):
                   raise RuntimeError('FTP public_html does not identify expected Aqua deployment')
+              phase = 'return_to_parent'
               ftp.cwd('..')
               if ftp.pwd().rstrip('/') != ftp_parent.rstrip('/'):
                   raise RuntimeError('FTP traversal returned outside verified parent')
