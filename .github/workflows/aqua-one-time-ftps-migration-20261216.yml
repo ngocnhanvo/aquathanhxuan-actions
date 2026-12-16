@@ -74,7 +74,25 @@ jobs:
               ftp.prot_p()
               ftp.set_pasv(True)
               phase = 'navigate'
-              ftp.cwd(domain_root)
+              try:
+                  ftp.cwd(domain_root)
+              except ftplib.error_perm:
+                  print('AQUA_FTPS_TLS_LOGIN=PASS; target_domain_root=DENIED')
+                  for label, directory in (
+                      ('document_root', domain_root+'/public_html/'),
+                      ('relative_document_root', 'public_html'),
+                  ):
+                      try:
+                          ftp.cwd(directory)
+                          print('AQUA_FTPS_DIRECTORY '+label+'=ACCESSIBLE')
+                          try:
+                              ftp.cwd('..')
+                              print('AQUA_FTPS_PARENT_TRAVERSAL=ALLOWED')
+                          except ftplib.error_perm:
+                              print('AQUA_FTPS_PARENT_TRAVERSAL=DENIED')
+                      except ftplib.error_perm:
+                          print('AQUA_FTPS_DIRECTORY '+label+'=DENIED')
+                  raise
               if ftp.pwd().rstrip('/') != domain_root:
                   raise RuntimeError('FTPS virtual directory mismatch')
               print('AQUA_FTPS_CHECK=PASS verified_tls=true login=true domain_root=true')
