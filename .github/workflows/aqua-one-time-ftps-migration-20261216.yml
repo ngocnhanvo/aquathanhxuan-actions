@@ -1,0 +1,149 @@
+name: Aqua temporary FTPS verification and migration export
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aqua-one-time-ftps-migration-20261216.yml'
+permissions:
+  contents: read
+concurrency:
+  group: aqua-one-time-ftps-migration-20261216
+  cancel-in-progress: false
+jobs:
+  test-and-export:
+    if: github.event.head_commit.message == 'Probe Aqua FTPS for migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - name: Verify FTPS server and export the one-time migration copy only on success
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          python3 - <<'PY'
+          import ftplib
+          import hashlib
+          import io
+          import os
+          import re
+          import ssl
+          import sys
+          from urllib.parse import urlsplit
+
+          domain_root = '/domains/aquathanhxuan.io.vn'
+          private_dir = '_aqua-migration-20261216'
+          final_name = 'aquathanhxuan.env'
+          temp_name = '.aquathanhxuan.env.uploading'
+          ftp = None
+          phase = 'validate'
+          staged = False
+          renamed = False
+          finished = False
+
+          def remote_size(ftp, name):
+              ftp.sendcmd('TYPE I')
+              try:
+                  return ftp.size(name)
+              except ftplib.error_perm as e:
+                  if str(e).startswith('550'):
+                      return None
+                  raise
+
+          try:
+              raw = os.environ.get('FTP_SERVER', '').strip()
+              u = urlsplit(raw if '://' in raw else 'ftp://' + raw)
+              if (u.scheme not in ('ftp', 'ftps') or not u.hostname or
+                  u.username or u.password or u.port not in (None, 21) or
+                  u.path not in ('', '/') or u.query or u.fragment):
+                  raise ValueError('Invalid FTP server configuration')
+              if not os.environ.get('FTP_USERNAME') or not os.environ.get('FTP_PASSWORD'):
+                  raise ValueError('Missing FTP credentials')
+              phase = 'connect_tls'
+              ctx = ssl.create_default_context()
+              ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+              ftp = ftplib.FTP_TLS(context=ctx, timeout=25)
+              ftp.connect(u.hostname, u.port or 21)
+              ftp.auth()
+              phase = 'login'
+              ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
+              ftp.prot_p()
+              ftp.set_pasv(True)
+              phase = 'navigate'
+              ftp.cwd(domain_root)
+              if ftp.pwd().rstrip('/') != domain_root:
+                  raise RuntimeError('FTPS virtual directory mismatch')
+              print('AQUA_FTPS_CHECK=PASS verified_tls=true login=true domain_root=true')
+              raw_env = os.environ.get('ENV_FILE', '')
+              if len(raw_env) < 10 or len(raw_env) > 200000 or chr(0) in raw_env:
+                  raise ValueError('Invalid migration ENV_FILE')
+              kept = []
+              for line in raw_env.splitlines():
+                  m = re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=', line)
+                  if m and m.group(1) in ('WC_URL', 'WC_URL_CLIENT'):
+                      continue
+                  kept.append(line)
+              kept.extend(('WC_URL=https://admin.aquathanhxuan.io.vn',
+                           'WC_URL_CLIENT=https://aquathanhxuan.io.vn'))
+              payload = ('\n'.join(kept).rstrip()+'\n').encode('utf-8')
+              expected = hashlib.sha256(payload).digest()
+              phase = 'create_private_directory'
+              try:
+                  ftp.mkd(private_dir)
+              except ftplib.error_perm as e:
+                  if not str(e).startswith('550'):
+                      raise
+                  # Directory may already exist from an earlier safe check.
+                  ftp.cwd(private_dir)
+                  ftp.cwd('..')
+              ftp.sendcmd('SITE CHMOD 700 ' + private_dir)
+              ftp.cwd(private_dir)
+              if ftp.pwd().rstrip('/') != domain_root+'/'+private_dir:
+                  raise RuntimeError('Private directory unexpectedly redirected')
+              phase = 'upload'
+              if remote_size(ftp, final_name) is not None or remote_size(ftp, temp_name) is not None:
+                  raise FileExistsError('Migration export or staging copy already exists')
+              ftp.storbinary('STOR '+temp_name, io.BytesIO(payload), blocksize=65536)
+              staged = True
+              ftp.sendcmd('SITE CHMOD 600 '+temp_name)
+              phase = 'verify_temp'
+              h = hashlib.sha256()
+              ftp.retrbinary('RETR '+temp_name, h.update, blocksize=65536)
+              if h.digest() != expected:
+                  raise RuntimeError('Staging SHA mismatch')
+              phase = 'activate'
+              ftp.rename(temp_name,final_name)
+              renamed = True
+              ftp.sendcmd('SITE CHMOD 600 '+final_name)
+              phase = 'verify_final'
+              check = hashlib.sha256()
+              ftp.retrbinary('RETR '+final_name, check.update, blocksize=65536)
+              if check.digest() != expected:
+                  raise RuntimeError('Final SHA mismatch')
+              finished = True
+              print('AQUA_ENV_EXPORT=PASS outside_webroot=true private_dir_mode=700 file_mode=600 readback_sha256=true')
+              print('AQUA_EXPORT_RELATIVE_PATH='+domain_root+'/'+private_dir+'/'+final_name)
+          except Exception as e:
+              print('::error::AQUA_MIGRATION_FAILED phase='+phase+' class='+type(e).__name__+
+                    ' tls_verify_code='+str(getattr(e,'verify_code',0))+
+                    ' (values redacted)', file=sys.stderr)
+              raise SystemExit(1)
+          finally:
+              if ftp is not None:
+                  if not finished:
+                      try:
+                          if renamed:
+                              ftp.delete(final_name)
+                          elif staged:
+                              ftp.delete(temp_name)
+                      except Exception:
+                          pass
+                  try:
+                      ftp.quit()
+                  except Exception:
+                      ftp.close()
+          PY
