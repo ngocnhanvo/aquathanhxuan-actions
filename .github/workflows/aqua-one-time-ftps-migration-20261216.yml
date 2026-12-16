@@ -27,6 +27,7 @@ jobs:
           set +x
           python3 - <<'PY'
           import ftplib
+          import json
           import hashlib
           import io
           import os
@@ -73,29 +74,28 @@ jobs:
               ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
               ftp.prot_p()
               ftp.set_pasv(True)
-              phase = 'navigate'
+              phase = 'verify_docroot'
               try:
                   ftp.cwd(domain_root)
               except ftplib.error_perm:
-                  print('AQUA_FTPS_TLS_LOGIN=PASS; target_domain_root=DENIED')
-                  for label, directory in (
-                      ('document_root', domain_root+'/public_html/'),
-                      ('relative_document_root', 'public_html'),
-                  ):
-                      try:
-                          ftp.cwd(directory)
-                          print('AQUA_FTPS_DIRECTORY '+label+'=ACCESSIBLE')
-                          try:
-                              ftp.cwd('..')
-                              print('AQUA_FTPS_PARENT_TRAVERSAL=ALLOWED')
-                          except ftplib.error_perm:
-                              print('AQUA_FTPS_PARENT_TRAVERSAL=DENIED')
-                      except ftplib.error_perm:
-                          print('AQUA_FTPS_DIRECTORY '+label+'=DENIED')
-                  raise
-              if ftp.pwd().rstrip('/') != domain_root:
-                  raise RuntimeError('FTPS virtual directory mismatch')
-              print('AQUA_FTPS_CHECK=PASS verified_tls=true login=true domain_root=true')
+                  # FTP account may be chrooted at the domain directory.
+                  pass
+              ftp_parent = ftp.pwd()
+              ftp.cwd('public_html')
+              marker_bytes = bytearray()
+              ftp.retrbinary('RETR aquathanhxuan-staging-build.json',
+                             marker_bytes.extend, blocksize=65536)
+              if not 10 <= len(marker_bytes) <= 8192:
+                  raise RuntimeError('Aqua deployment marker is missing or invalid')
+              marker = json.loads(marker_bytes.decode('utf-8'))
+              if (marker.get('target') != 'aquathanhxuan.io.vn' or
+                  marker.get('branch') != 'master' or
+                  not re.fullmatch(r'[0-9a-f]{40}', str(marker.get('commit', '')))):
+                  raise RuntimeError('FTP public_html does not identify expected Aqua deployment')
+              ftp.cwd('..')
+              if ftp.pwd().rstrip('/') != ftp_parent.rstrip('/'):
+                  raise RuntimeError('FTP traversal returned outside verified parent')
+              print('AQUA_FTPS_CHECK=PASS verified_tls=true login=true public_html_marker=true parent_access=true')
               raw_env = os.environ.get('ENV_FILE', '')
               if len(raw_env) < 10 or len(raw_env) > 200000 or chr(0) in raw_env:
                   raise ValueError('Invalid migration ENV_FILE')
@@ -120,7 +120,8 @@ jobs:
                   ftp.cwd('..')
               ftp.sendcmd('SITE CHMOD 700 ' + private_dir)
               ftp.cwd(private_dir)
-              if ftp.pwd().rstrip('/') != domain_root+'/'+private_dir:
+              expected_dir = ftp_parent.rstrip('/')+'/'+private_dir
+              if ftp.pwd().rstrip('/') != expected_dir:
                   raise RuntimeError('Private directory unexpectedly redirected')
               phase = 'upload'
               if remote_size(ftp, final_name) is not None or remote_size(ftp, temp_name) is not None:
@@ -144,7 +145,7 @@ jobs:
                   raise RuntimeError('Final SHA mismatch')
               finished = True
               print('AQUA_ENV_EXPORT=PASS outside_webroot=true private_dir_mode=700 file_mode=600 readback_sha256=true')
-              print('AQUA_EXPORT_RELATIVE_PATH='+domain_root+'/'+private_dir+'/'+final_name)
+              print('AQUA_EXPORT_FTP_PATH='+ftp_parent.rstrip('/')+'/'+private_dir+'/'+final_name)
           except Exception as e:
               print('::error::AQUA_MIGRATION_FAILED phase='+phase+' class='+type(e).__name__+
                     ' tls_verify_code='+str(getattr(e,'verify_code',0))+
