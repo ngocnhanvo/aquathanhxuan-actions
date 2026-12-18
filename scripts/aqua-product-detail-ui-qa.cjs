@@ -47,6 +47,8 @@ async function verifyZeroPriceDetail() {
   assert.equal(await page.locator('#product-sticky-purchase').count(),0,'Zero-price product cannot offer sticky cart purchase');
   assert.equal(await page.locator('#quantity-selector-block').count(),0,'Zero-price product cannot offer quantity controls');
   assert.equal(await page.locator('a[href*="quote=1"][href*="coi-thanh-hoa"]').count(),1,'Zero-price product must link to quote contact');
+  const quoteLink=await page.locator('a[href*="quote=1"][href*="coi-thanh-hoa"]').first().getAttribute('href');
+  assert.equal(new URL(quoteLink,url).pathname,'/lien-he','Vietnamese quote link must open /lien-he');
   report.status='PASS';
   report.samples.push({slug:'coi-thanh-hoa',priceDisplay:'contact',purchaseActions:0,sourceSha:marker.commit});
   persist();
