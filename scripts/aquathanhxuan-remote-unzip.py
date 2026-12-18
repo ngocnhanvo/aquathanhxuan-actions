@@ -270,6 +270,15 @@ def main():
                              for value in (image_marker, static_marker))
         print("AQUA_PREPARED_REUSE_PAYLOAD original_bytes=%d encoded_chars=%d" %
               (original_bytes, encoded_bytes))
+        # Hosting can reject larger POST bodies at the reverse proxy (HTTP 413).
+        # Do not discard ZIP image delta: PHP already supports the original
+        # verified restore-from-live path when unpack has no prepare ticket.
+        # Reserve headroom for the signed JSON envelope and optional static
+        # marker; skip the entire snapshot so both marker sets restore alike.
+        if encoded_bytes > 65536:
+            print("AQUA_PREPARED_REUSE=SKIPPED oversized-request; "
+                  "delta-restored-during-signed-activation encoded_chars=%d" % encoded_bytes)
+            return
         result = signed_post(backend + "/aquathanhxuan-unzip.php", token, {
             "action": "prepare_reuse",
             **common,
