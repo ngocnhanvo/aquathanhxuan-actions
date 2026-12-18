@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/aquathanhxuan-astro
-          ref: 9039c1aeb5f3cd5cfa129ac994d2900cdde4d88e
+          ref: a092a58ed0eb8daaf2a2721cb39213c744895967
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
@@ -29,4 +29,4 @@ jobs:
         run: |
           set -euo pipefail
           pnpm install --frozen-lockfile
-          pnpm exec vitest run src/lib/wordpress/removeWooCartItem.test.ts src/lib/wordpress/cartSync.test.ts src/lib/wordpress/cartCouponNotes.test.ts
+          pnpm exec vitest run src/lib/wordpress/removeWooCartItem.test.ts src/lib/wordpress/cartSync.test.ts src/lib/wordpress/cartCouponNotes.test.ts src/lib/cartOperationQueue.test.ts
