@@ -4,8 +4,6 @@
 No changes to Astro build, WordPress data/cache, SSR or full ZIP fallback.
 The manifest is populated from compiler output, never from guessed WP paths.
 """
-import base64
-import gzip
 import hashlib
 import json
 import os
@@ -85,15 +83,9 @@ def main():
     payload = json.dumps({
         "format": 1, "files": local, "reuse": reused
     }, sort_keys=True, separators=(",", ":"))
-    # The hosting reverse proxy rejects large signed prepare_reuse POSTs
-    # (HTTP 413). Retain every image in the ZIP rather than send an unsafe
-    # oversized marker or remove bytes that PHP cannot restore.
-    # The static-delta marker is sent in the same request, so reserve room
-    # for it and for JSON/HMAC protocol fields.
-    prepared_chars = len(base64.b64encode(gzip.compress(payload.encode("utf-8"), compresslevel=9, mtime=0)))
-    if prepared_chars > 65536:
-        print("AQUATHANHXUAN_IMAGE_DELTA=FULL_ZIP prepare-request-size-limit encoded_chars=%d" % prepared_chars)
-        return
+    # Large markers remain ZIP-private. The signed prepare step skips oversized
+    # HTTP payloads, and the existing PHP activator restores identical bytes
+    # from the verified live tree before the atomic swap.
     # Match the PHP v2 marker bound before removing any compiled bytes.
     if len(payload.encode("utf-8")) > 1048576:
         print("AQUATHANHXUAN_IMAGE_DELTA=FULL_ZIP marker-size-limit")
