@@ -31,7 +31,31 @@ async function verifyDeployedSha(){
  }while(Date.now()<deadline);
  throw Error('DEPLOY_READY_TIMEOUT expected='+request.astro_sha+' actual='+last);
 }
+async function verifyZeroPriceDetail() {
+ const url='https://aquathanhxuan.com/san-pham/coi-thanh-hoa';
+ const markerResponse=await fetch('https://aquathanhxuan.com/aquathanhxuan-staging-build.json?check='+Date.now(),{signal:AbortSignal.timeout(20000)});
+ assert.equal(markerResponse.status,200,'Production deployment marker HTTP status');
+ const marker=await markerResponse.json();
+ assert.equal(marker.commit,request.astro_sha,'Product detail QA must target exact deployed source');
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ try {
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  const response=await page.goto(url+'?qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
+  assert.equal(response?.status(),200,'Zero-price product detail HTTP status');
+  await page.getByRole('heading',{name:'Cói Thanh Hóa',exact:true}).waitFor();
+  assert.equal(await page.locator('#product-purchase-actions').count(),0,'Zero-price product cannot offer cart purchase');
+  assert.equal(await page.locator('#product-sticky-purchase').count(),0,'Zero-price product cannot offer sticky cart purchase');
+  assert.equal(await page.locator('#quantity-selector-block').count(),0,'Zero-price product cannot offer quantity controls');
+  assert.equal(await page.locator('a[href*="quote=1"][href*="coi-thanh-hoa"]').count(),1,'Zero-price product must link to quote contact');
+  report.status='PASS';
+  report.samples.push({slug:'coi-thanh-hoa',priceDisplay:'contact',purchaseActions:0,sourceSha:marker.commit});
+  persist();
+  console.log('ZERO_PRICE_DETAIL_PRODUCTION_QA_PASS source_sha='+marker.commit);
+ } finally { await browser.close(); }
+}
+
 async function run(){
+ if(request.zero_price_guard===true){ await verifyZeroPriceDetail(); return; }
  await verifyDeployedSha();
  console.log('DETAIL_DEPLOY_READY='+request.astro_sha);
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
