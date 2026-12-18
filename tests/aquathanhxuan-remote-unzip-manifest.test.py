@@ -144,6 +144,32 @@ class AquaThanhXuanPreparedReuseTests(unittest.TestCase):
             finally:
                 os.chdir(original)
 
+    def test_large_manifest_skips_http_but_preserves_delta_for_signed_unpack(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            original = os.getcwd()
+            try:
+                os.chdir(tmp)
+                Path("source/deploy").mkdir(parents=True)
+                files = {"photo-%04d.webp" % i: {
+                    "size": 1, "sha256": hashlib.sha256(str(i).encode()).hexdigest()
+                } for i in range(4000)}
+                image_marker = json.dumps({"format": 1, "files": files,
+                                           "reuse": list(files)}, separators=(",", ":"))
+                marker_path = Path("source/deploy/aquathanhxuan-image-delta.json")
+                marker_path.write_text(image_marker)
+                with mock.patch.dict(os.environ, ENV, clear=True), \\
+                        mock.patch.object(sys, "argv", [str(SCRIPT), "prepare"]), \\
+                        mock.patch.object(unzip, "signed_post") as post, \\
+                        contextlib.redirect_stdout(io.StringIO()) as output:
+                    unzip.main()
+                post.assert_not_called()
+                self.assertIn("delta-restored-during-signed-activation", output.getvalue())
+                self.assertFalse(Path("source/.aquathanhxuan-prepared-reuse.json").exists())
+                self.assertEqual(marker_path.read_text(), image_marker)
+            finally:
+                os.chdir(original)
+
     def test_unpack_binds_and_consumes_prepared_ticket(self):
         with tempfile.TemporaryDirectory() as tmp:
             original = os.getcwd()
