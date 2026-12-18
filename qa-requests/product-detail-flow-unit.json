@@ -1,7 +1,7 @@
 {
   "project": "aquathanhxuan.com",
-  "astro_sha": "b0742c4122ad3d9d2e49161a4a3fd0679c7b9975",
-  "php_sha": "ff56182ac437f76fc7c10b8f3d04035ba46a5d11",
-  "scope": "Product detail add-to-cart quantity and multi-product CoCart identity; Astro compiler plus cart mapping regression (no real orders)",
-  "attempt": 9
+  "astro_sha": "8848f50856916e8cb288c8961a780dec1f911634",
+  "php_sha": "e9caba0e32a41ff4c550c82a342675a052ba8925",
+  "scope": "Verify zero-priced WooCommerce product detail does not offer cart purchase and preserve priced products, variation and cart flow",
+  "attempt": 10
 }
