@@ -23,9 +23,10 @@ class DeltaTest(unittest.TestCase):
                 root.mkdir(parents=True)
                 files = {}
                 for index in range(2100):
-                    name = 'image-%04d-' % index + 'x' * 218 + '.webp'
-                    (root / name).write_bytes(b'x')
-                    files[name] = {'size': 1, 'sha256': sha(b'x')}
+                    name = 'image-%04d.webp' % index
+                    data = str(index).encode('ascii')
+                    (root / name).write_bytes(data)
+                    files[name] = {'size': len(data), 'sha256': sha(data)}
                 Path('.aquathanhxuan-remote-image-manifest.json').write_text(json.dumps({'images': files}))
                 MODULE['main']()
                 marker = json.loads(Path('deploy/aquathanhxuan-image-delta.json').read_text())
