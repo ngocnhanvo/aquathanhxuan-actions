@@ -1,11 +1,13 @@
 {
   "project": "aquathanhxuan.com",
   "environment": "production",
-  "astro_sha": "c465bc2eff875dfdbb65e802f86031fad3e91452",
+  "astro_sha": "8848f50856916e8cb288c8961a780dec1f911634",
   "php_sha": "54a305357893461b1fc8256e899a424b90840a88",
   "scope": "Production recently viewed Product history: first detail empty, next detail shows previous item but excludes current; responsive 1440/390; preserve four Woo product stock/price/CTA/footer QA and exact product route; no WP/cart writes",
-  "attempt": 7,
+  "attempt": 8,
   "productionBuildRun": 42761913327,
   "productionDeployRun": 42762007229,
-  "sourceUnitRun": 42761725076
+  "sourceUnitRun": 42761725076,
+  "zero_price_guard": true,
+  "target_url": "https://aquathanhxuan.com/san-pham/coi-thanh-hoa"
 }
