@@ -23,7 +23,7 @@ jobs:
           node-version: '24'
       - name: Wait for the exact production source marker
         env:
-          EXPECTED_AQUA_SOURCE: '4f9deb31adc17bb08cb252356659400869806287'
+          EXPECTED_AQUA_SOURCE: 'ceccb04bb223d399039f754e26bf64be28a2c8e0'
         run: |
           node --input-type=module <<'JS'
           for (let i=0;;i++) {

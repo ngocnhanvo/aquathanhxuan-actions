@@ -61,12 +61,17 @@ const defer=()=>{let resolve;return {promise:new Promise(r=>resolve=r),resolve:v
    }
    await checkTotals(1,1);
    for(const [i,selector] of [`.btn-qty-plus[data-key="${ids[0]}"]`,`.btn-qty-minus[data-key="${ids[0]}"]`,`.btn-remove-item[data-key="${ids[1]}"]`].entries()){
+    const previousAmount = (await total.textContent()).trim();
     await page.locator(selector).click();
     await seen[i].promise;
+    await page.locator('#page-nav-indicator').waitFor({state:'visible'});
+    assert.equal(await page.locator('#page-nav-indicator-spin').isVisible(),true);
     assert.equal(await total.getAttribute('aria-busy'),'true');
-    assert.equal((await total.textContent()).trim(),'…');
+    assert.equal((await total.textContent()).trim(),previousAmount);
+    assert.notEqual(previousAmount,'…');
     res[i].resolve();
     await checkTotals(steps[i][2],steps[i][3]);
+    await page.locator('#page-nav-indicator').waitFor({state:'hidden'});
     assert.equal(await total.getAttribute('aria-busy'),'false');
    }
    assert.equal(await page.locator(`.btn-remove-item[data-key="${ids[1]}"]`).count(),0);
