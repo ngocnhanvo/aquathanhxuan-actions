@@ -159,7 +159,7 @@ try {
       });
       if (response.ok) {
         const data = await response.json();
-        if (data?.commit === expectedSha && data?.branch === 'master' && data?.target === 'aquathanhxuan.io.vn') {
+        if (data?.commit === expectedSha && data?.branch === 'master' && data?.target === 'aquathanhxuan.com') {
           marker = data;
           break;
         }
