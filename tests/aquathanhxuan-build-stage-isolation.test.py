@@ -19,7 +19,7 @@ ORDER = list(STEPS)
 class ProductionBuildStepsContract(unittest.TestCase):
     def test_each_blocking_phase_is_a_separate_actions_step(self):
         required = [
-            "Install locked Astro dependencies",
+            "Install locked Astro dependencies on exact-cache miss",
             "Prepare canonical WordPress build environment",
             "Build Astro Production (incremental WordPress data cache)",
             "Validate compiled Astro dist output",
@@ -38,7 +38,7 @@ class ProductionBuildStepsContract(unittest.TestCase):
 
     def test_astro_and_python_ftps_preflight_are_separate_and_bounded(self):
         astro = STEPS["Build Astro Production (incremental WordPress data cache)"]
-        dependencies = STEPS["Install locked Astro dependencies"]
+        dependencies = STEPS["Install locked Astro dependencies on exact-cache miss"]
         ftps = STEPS["Validate built-in Python FTPS upload client"]
         self.assertIn("pnpm install --frozen-lockfile --prefer-offline", dependencies)
         self.assertNotIn("pnpm run build-git", dependencies)
@@ -53,8 +53,8 @@ class ProductionBuildStepsContract(unittest.TestCase):
 
     def test_staging_and_delta_packaging_guards_are_preserved(self):
         env = STEPS["Prepare canonical WordPress build environment"]
-        self.assertIn("AQUATHANHXUAN_CANONICAL_WP_ORIGIN", env)
-        self.assertIn("AQUATHANHXUAN_CANONICAL_CLIENT_ORIGIN", env)
+        self.assertIn("AQUATHANHXUAN_WP_ORIGIN", env)
+        self.assertIn("AQUATHANHXUAN_CLIENT_ORIGIN", env)
         stage = STEPS["Prepare staging files and SEO metadata (strictly no .env)"]
         delta = STEPS["Compute signed reusable image/static deltas"]
         archive = STEPS["Create compiled staging ZIP"]
