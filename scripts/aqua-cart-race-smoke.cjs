@@ -3,13 +3,13 @@ const assert=require('node:assert/strict');
 const origin='https://aquathanhxuan.com', key='aqua-qa-isolated-race';
 const ids={a:'a'.repeat(32), b:'b'.repeat(32)};
 const local=(id,qty,name)=>({item_key:id,_id:id===ids.a?1:2,_name:name,itemName:{vi:name},
- quantity:qty,itemCurrency:{vi:'VND'},itemPriceCart:{vi:10000},totals:{subtotal:qty*10000}});
+ quantity:qty,itemCurrency:{vi:'VND'},itemPriceCart:{vi:10000},totals:{subtotal:qty*10000,subtotal_tax:0}});
 const raw=(id,qty,name)=>({item_key:id,id:id===ids.a?1:2,cart_item_data:{_name:name},quantity:{value:qty},
- slug:name,price:'10000',totals:{subtotal:qty*10000}});
+ slug:name,price:'10000',totals:{subtotal:qty*10000,subtotal_tax:0}});
 const cart=(a,b,display=false)=>{
  const item=display?local:raw;
  const items=[...(a?[item(ids.a,a,'QA Aqua A')]:[]),...(b?[item(ids.b,b,'QA Aqua B')]:[])];
- return {cart_key:key,items,currency:{currency_code:'VND'},totals:{subtotal:(a+b)*10000,total:(a+b)*10000},coupons:[]};
+ return {cart_key:key,items,currency:{currency_code:'VND'},totals:{subtotal:(a+b)*10000,subtotal_tax:0,total_tax:0,discount_total:0,discount_tax:0,total:(a+b)*10000},coupons:[]};
 };
 const deferred=()=>{let resolve;const value=new Promise(r=>resolve=r);return {value,resolve};};
 (async()=>{
