@@ -1,0 +1,32 @@
+name: Aqua cart remove contracts (no deploy)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aqua-cart-remove-ci.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/aquathanhxuan-astro
+          ref: 9039c1aeb5f3cd5cfa129ac994d2900cdde4d88e
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - name: Verify cart removal response, coupon preservation, and reconciliation
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm exec vitest run src/lib/wordpress/removeWooCartItem.test.ts src/lib/wordpress/cartSync.test.ts src/lib/wordpress/cartCouponNotes.test.ts
