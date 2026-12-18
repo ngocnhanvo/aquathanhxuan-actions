@@ -158,9 +158,9 @@ class AquaThanhXuanPreparedReuseTests(unittest.TestCase):
                                            "reuse": list(files)}, separators=(",", ":"))
                 marker_path = Path("source/deploy/aquathanhxuan-image-delta.json")
                 marker_path.write_text(image_marker)
-                with mock.patch.dict(os.environ, ENV, clear=True), \\
-                        mock.patch.object(sys, "argv", [str(SCRIPT), "prepare"]), \\
-                        mock.patch.object(unzip, "signed_post") as post, \\
+                with mock.patch.dict(os.environ, ENV, clear=True), \
+                        mock.patch.object(sys, "argv", [str(SCRIPT), "prepare"]), \
+                        mock.patch.object(unzip, "signed_post") as post, \
                         contextlib.redirect_stdout(io.StringIO()) as output:
                     unzip.main()
                 post.assert_not_called()
