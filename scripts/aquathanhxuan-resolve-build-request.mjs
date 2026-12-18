@@ -49,11 +49,11 @@ catch { fail('Aqua build request is invalid JSON'); }
 const sourceSha = String(request.source_sha || '');
 if (!/^[0-9a-f]{40}$/.test(sourceSha)) fail('Invalid source_sha');
 if (request.environment !== 'production') fail('Only production request is accepted');
-if (request.frontend_host !== 'aquathanhxuan.io.vn') fail('Unexpected frontend host in request');
+if (request.frontend_host !== 'aquathanhxuan.com') fail('Unexpected frontend host in request');
 process.stdout.write([
   `request_file=${requestFile}`,
   `source_sha=${sourceSha}`,
-  'wp_url=https://admin.aquathanhxuan.io.vn',
-  'frontend_url=https://aquathanhxuan.io.vn',
+  'wp_url=https://admin.aquathanhxuan.com',
+  'frontend_url=https://aquathanhxuan.com',
   ''
 ].join('\n'));
