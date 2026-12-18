@@ -14,7 +14,7 @@ def sha(value):
     return hashlib.sha256(value).hexdigest()
 
 class DeltaTest(unittest.TestCase):
-    def test_oversized_marker_keeps_full_zip_bytes(self):
+    def test_large_image_manifest_keeps_delta_and_omits_unchanged_images(self):
         cwd = os.getcwd()
         with tempfile.TemporaryDirectory() as place:
             os.chdir(place)
@@ -28,8 +28,10 @@ class DeltaTest(unittest.TestCase):
                     files[name] = {'size': 1, 'sha256': sha(b'x')}
                 Path('.aquathanhxuan-remote-image-manifest.json').write_text(json.dumps({'images': files}))
                 MODULE['main']()
-                self.assertFalse(Path('deploy/aquathanhxuan-image-delta.json').exists())
-                self.assertEqual(len(list(root.iterdir())), len(files))
+                marker = json.loads(Path('deploy/aquathanhxuan-image-delta.json').read_text())
+                self.assertEqual(len(marker['files']), len(files))
+                self.assertEqual(len(marker['reuse']), len(files))
+                self.assertEqual(len(list(root.iterdir())), 0)
             finally:
                 os.chdir(cwd)
 
