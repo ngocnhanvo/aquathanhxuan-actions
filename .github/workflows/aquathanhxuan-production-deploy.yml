@@ -26,8 +26,6 @@ jobs:
       AQUATHANHXUAN_PRODUCTION_SOURCE: master
       AQUATHANHXUAN_DEPLOY_SOURCE_BRANCH: master
       AQUATHANHXUAN_DEPLOY_REQUEST_DOMAIN: ${{ github.event.client_payload.site_domain }}
-      AQUATHANHXUAN_CANONICAL_WP_ORIGIN: https://admin.aquathanhxuan.io.vn
-      AQUATHANHXUAN_CANONICAL_CLIENT_ORIGIN: https://aquathanhxuan.io.vn
     steps:
       - name: Checkout immutable AQUATHANHXUAN deploy scripts
         uses: actions/checkout@v4
@@ -59,16 +57,18 @@ jobs:
               m=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$',line)
               if m:vals[m[1]]=m[2].strip().strip('"\'')
           def canonical_origin(key):
-              url=urlsplit(os.environ.get(key,''))
+              url=urlsplit(vals.get(key,''))
               if (url.scheme!='https' or not url.hostname or url.username or url.password
                   or url.port not in (None,443) or url.path not in ('','/')
                   or url.query or url.fragment):
                   raise RuntimeError('Invalid canonical HTTPS origin: '+key)
               return url.hostname, 'https://'+url.hostname
-          wp_host,wp_origin=canonical_origin('AQUATHANHXUAN_CANONICAL_WP_ORIGIN')
-          client_host,client_origin=canonical_origin('AQUATHANHXUAN_CANONICAL_CLIENT_ORIGIN')
-          if wp_host!='admin.aquathanhxuan.io.vn' or client_host!='aquathanhxuan.io.vn':
-              raise RuntimeError('Aqua canonical origins changed unexpectedly')
+          wp_host,wp_origin=canonical_origin('WC_URL')
+          client_host,client_origin=canonical_origin('WC_URL_CLIENT')
+          if client_host not in ('aquathanhxuan.com', 'aquathanhxuan.io.vn'):
+              raise RuntimeError('Frontend domain is not an approved Aqua Thanh Xuan destination')
+          if wp_host != 'admin.'+client_host:
+              raise RuntimeError('WordPress and frontend domains disagree in ENV_FILE')
           target='/domains/'+client_host+'/public_html/'
           if os.environ.get('AQUATHANHXUAN_DEPLOY_REQUEST_DOMAIN')!=client_host:
               raise RuntimeError('Build trigger domain disagrees with Aqua canonical frontend')
@@ -82,7 +82,7 @@ jobs:
               out.write('AQUATHANHXUAN_WP_ORIGIN='+wp_origin+'\n')
               out.write('ASTRO_FTP_TARGET='+target+'\n')
               out.write('FTP_ASTRO_DIR='+target+'\n')
-          print('PASS: AQUATHANHXUAN master pinned to canonical WordPress/frontend origins')
+          print('PASS: AQUATHANHXUAN master pinned to validated ENV_FILE WordPress/frontend origins')
           PY
       - name: Refuse application-specific private runtime in reusable Aqua Thanh Xuân
         shell: bash
@@ -227,8 +227,8 @@ jobs:
               if m and m.group(1) in ('WC_URL','WC_URL_CLIENT'):
                   continue
               kept.append(line)
-          kept.append('WC_URL='+os.environ['AQUATHANHXUAN_CANONICAL_WP_ORIGIN'])
-          kept.append('WC_URL_CLIENT='+os.environ['AQUATHANHXUAN_CANONICAL_CLIENT_ORIGIN'])
+          kept.append('WC_URL='+os.environ['AQUATHANHXUAN_WP_ORIGIN'])
+          kept.append('WC_URL_CLIENT='+os.environ['AQUATHANHXUAN_CLIENT_ORIGIN'])
           with open('.env','w',encoding='utf8') as out:
               out.write('\n'.join(kept).rstrip()+'\n')
           PY
