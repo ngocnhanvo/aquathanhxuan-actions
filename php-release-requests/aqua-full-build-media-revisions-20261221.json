@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "ae2ddf8082eb9c6660615f37de68be8cc961fc45",
+  "intent": "Expose read-only opaque WooCommerce image revision fingerprints for correct incremental image reuse; no catalog edits or Astro build."
+}
