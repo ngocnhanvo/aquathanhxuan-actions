@@ -1,4 +1,4 @@
-name: Aqua Thanh Xuân deploy transport contracts (NO BUILD OR FTP)
+name: Aqua Thanh Xuân deploy transport contracts (NO DEPLOY OR FTP)
 on:
   push:
     branches: [main]
@@ -47,6 +47,36 @@ jobs:
             src/lib/wordpress/pages/ssrActionAudit.test.ts \
             src/lib/wordpress/pages/publishedPageAudit.test.ts \
             src/lib/wordpress/pages/homepageContentAudit.test.ts
+      - name: Verify Aqua Live Build dependency, cache, and fragment contracts
+        run: |
+          set -euo pipefail
+          node --test scripts/aqua-live-*.test.mjs
+      - name: Compile real Aqua Astro and inspect Live Build artifacts (no FTP)
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$ENV_FILE"
+          trap 'rm -f .env' EXIT
+          printf '%s\n' "$ENV_FILE" > .env
+          pnpm run build-git
+          test -s dist/server/aqua-live-overlay.mjs
+          node --check dist/server/entry.mjs
+          node --input-type=module - <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const manifest=JSON.parse(fs.readFileSync('dist/client/data/aqua-live-mounts.json','utf8'));
+          assert.equal(manifest.format,2);
+          for (const route of ['/','/trang-chu']) {
+            assert.ok(Object.hasOwn(manifest.routes,route));
+            assert.ok(manifest.mounts[route].some(m=>m.table==='home_02'&&m.dependencies.includes('tool_home02products')));
+          }
+          assert.equal(Object.hasOwn(manifest.routes,'/san-pham'),false);
+          console.log('AQUA_LIVE_BUILD_REAL_ARTIFACT=PASS');
+          NODE
       - name: Identify tested Astro source SHA
         run: git rev-parse HEAD
   offline-contracts:
@@ -72,6 +102,9 @@ jobs:
           php -l source-php/aquathanhxuan-image-delta.php
           php source-php/tests/aquathanhxuan-image-delta.php
           php source-php/tests/aquathanhxuan-static-delta.php
+          for file in source-php/wp-content/plugins/github-trigger/aqua-*.php; do php -l "$file"; done
+          for suite in source-php/wp-content/plugins/github-trigger/tests/aqua-live-*-regression.php; do php "$suite"; done
+          git -C source-php rev-parse HEAD
       - name: Python packaging, compatibility and ZIP roundtrip contracts
         shell: bash
         env:
