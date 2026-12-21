@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "e47434abf89df41f3ec46a83e8116ad09d12d8c8",
+  "reason": "Install Aqua Live Build backend after verified isolated PHP/Astro rehearsal; leave the default off."
+}

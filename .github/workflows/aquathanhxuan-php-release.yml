@@ -83,6 +83,8 @@ jobs:
           php source-php/tests/aqua-product-admin-view-link.test.php
           php source-php/tests/aqua-cod-api-plugin-profile.test.php
           php -l source-php/wp-content/plugins/github-trigger/vcs-build-trigger.php
+          for file in source-php/wp-content/plugins/github-trigger/aqua-*.php; do php -l "$file"; done
+          for suite in source-php/wp-content/plugins/github-trigger/tests/aqua-live-*-regression.php; do php "$suite"; done
           php -l source-php/wp-content/plugins/github-trigger/products/endpoint.php
           php -l source-php/wp-content/plugins/github-trigger/product-categories/endpoint.php
           php -l source-php/wp-content/plugins/github-trigger/pages/endpoint.php

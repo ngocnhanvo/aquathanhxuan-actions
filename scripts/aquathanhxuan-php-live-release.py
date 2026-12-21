@@ -19,6 +19,14 @@ from urllib.parse import urlsplit
 SOURCE = Path("source-php")
 FILES = (
     "aquathanhxuan-image-delta.php",
+    "wp-content/plugins/github-trigger/aqua-build-queue.php",
+    "wp-content/plugins/github-trigger/aqua-live-products.php",
+    "wp-content/plugins/github-trigger/aqua-live-scope.php",
+    "wp-content/plugins/github-trigger/aqua-live-publish.php",
+    "wp-content/plugins/github-trigger/aqua-live-setting.php",
+    "wp-content/plugins/github-trigger/aqua-live-spool.php",
+    "wp-content/plugins/github-trigger/aqua-live-fence.php",
+    "wp-content/plugins/github-trigger/aqua-live-worker.php",
     "aquathanhxuan-unzip.php",
     "aquathanhxuan-unzip-v2.ready",
     "wp-content/mu-plugins/esc-github-trigger-config.php",
@@ -47,6 +55,7 @@ FILES = (
     "wp-content/themes/vibe-code-theme/inc/checkout/index.php",
     "wp-content/themes/vibe-code-theme/inc/user/login.php",
     "wp-content/themes/vibe-code-theme/inc/user/lostpass.php",
+    "wp-content/plugins/github-trigger/vcs-hook.php",
     "wp-content/plugins/github-trigger/vcs-build-trigger.php",
     "wp-content/plugins/github-trigger/products/endpoint.php",
     "wp-content/plugins/github-trigger/product-categories/endpoint.php",
@@ -183,3 +192,4 @@ except BaseException as err:
 finally:
     try:ftp.quit()
     except Exception:ftp.close()
+
