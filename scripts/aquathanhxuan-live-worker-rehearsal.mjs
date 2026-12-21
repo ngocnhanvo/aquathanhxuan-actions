@@ -68,6 +68,11 @@ try {
  const stateFile=path.join(path.dirname(root),'.aquathanhxuan-live/current.json');
  assert.equal(await run('0'),'off');
  assert.deepEqual(await pending(),[event]);
+ // Provision the fixture spool before testing a missing ticket: OFF correctly
+ // does not create it, and a missing spool is service-unavailable, not 404.
+ const fixtureSpool=path.dirname(stateFile);
+ await fs.mkdir(fixtureSpool,{mode:0o700});
+ assert.equal((await fs.stat(fixtureSpool)).mode&0o077,0);
  assert.equal((await fetch(local+'/api/live-build/render',{method:'POST',headers:{'X-Aqua-Render-Ticket':'a'.repeat(48)}})).status,404);
  assert.equal(await run('1'),'published');
  assert.deepEqual(await pending(),[]);
