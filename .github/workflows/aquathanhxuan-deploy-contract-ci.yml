@@ -77,6 +77,22 @@ jobs:
           assert.equal(Object.hasOwn(manifest.routes,'/san-pham'),false);
           console.log('AQUA_LIVE_BUILD_REAL_ARTIFACT=PASS');
           NODE
+      - name: Checkout fixture runners only (no deploy)
+        uses: actions/checkout@v4
+        with:
+          path: actions-hub
+          persist-credentials: false
+      - name: Checkout Aqua PHP worker for isolated rehearsal
+        uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/aquathanhxuan-php
+          ref: master
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-php
+          persist-credentials: false
+      - name: Verify real Astro and PHP publishing using loopback and fixture queue (no production writes)
+        run: node actions-hub/scripts/aquathanhxuan-live-worker-rehearsal.mjs
+          source-php/wp-content/plugins/github-trigger/aqua-live-worker.php
       - name: Identify tested Astro source SHA
         run: git rev-parse HEAD
   offline-contracts:
