@@ -36,7 +36,11 @@ jobs:
           b,a=payload.get('before',''),payload.get('after','')
           if payload.get('ref')!='refs/heads/main' or not all(re.fullmatch(r'[a-f0-9]{40}',s) for s in (b,a)):
               raise SystemExit('Unknown activation ref')
-          names=subprocess.check_output(['git','diff','--no-renames','--name-status',b,a,'--','live-build-enable-requests/'],text=True).splitlines()
+          workspace=os.environ['GITHUB_WORKSPACE']
+          git=['git','-c','safe.directory='+workspace,'-C',workspace]
+          if subprocess.check_output(git+['rev-parse','HEAD'],text=True).strip()!=a or subprocess.check_output(git+['rev-parse','HEAD^'],text=True).strip()!=b:
+              raise SystemExit('Checked out commit does not match activation push')
+          names=subprocess.check_output(git+['diff','--no-renames','--name-status',b,a,'--','live-build-enable-requests/'],text=True).splitlines()
           if len(names)!=1 or not re.fullmatch(r'A\tlive-build-enable-requests/[a-z0-9-]+\.json',names[0]):
               raise SystemExit('Exactly one new activation request is required')
           request=names[0].split('\t')[1]
