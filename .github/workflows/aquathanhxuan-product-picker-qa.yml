@@ -1,0 +1,29 @@
+name: Aqua product picker browser layout (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths: ['builder-product-picker-qa/*.json']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'ngocnhanvo/aquathanhxuan-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run product-picker layout and text checks
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          npm install --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          node scripts/aquathanhxuan-product-picker-qa.cjs
