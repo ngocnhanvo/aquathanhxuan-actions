@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "1c3208d7d1cbbc05bf53a945ed08bb41d25a1f8b",
+  "intent": "Fix overlapping product picker result labels and decode display-only WooCommerce product names. WordPress PHP only; no Astro build or CMS writes."
+}

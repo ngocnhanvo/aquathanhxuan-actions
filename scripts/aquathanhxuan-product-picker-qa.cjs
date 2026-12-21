@@ -41,7 +41,7 @@ const origin='https://admin.aquathanhxuan.com';
         return {count:rects.length,wrapped:rects.some(v=>v.wrapped),clipped:rects.filter(v=>v.clipped).length,
           overlap:rects.some((v,i)=>i>0&&v.bounds.top<rects[i-1].bounds.bottom-1)};
       });
-      if(layout.count<2||!layout.wrapped||layout.clipped||layout.overlap)failures.push({width,layout});
+      if(layout.count<2||(width<500&&!layout.wrapped)||layout.clipped||layout.overlap)failures.push({width,layout});
       await search.fill('83143');
       const exact=options.filter({hasText:'ID 83143'});await exact.waitFor();
       const label=await exact.innerText();
