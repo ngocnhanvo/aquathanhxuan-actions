@@ -1,0 +1,74 @@
+name: Aqua Thanh Xuân verify and enable Live Build (NO BUILD OR FTP)
+on:
+  push:
+    branches: [main]
+    paths: ['live-build-enable-requests/*.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: aquathanhxuan-live-build-enable
+  cancel-in-progress: false
+jobs:
+  ready-and-enable:
+    if: github.repository == 'ngocnhanvo/aquathanhxuan-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate exact request and successful acceptance, PHP and baseline runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,pathlib,re,subprocess,urllib.request
+          payload=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          b,a=payload.get('before',''),payload.get('after','')
+          if payload.get('ref')!='refs/heads/main' or not all(re.fullmatch(r'[a-f0-9]{40}',s) for s in (b,a)):
+              raise SystemExit('Unknown activation ref')
+          names=subprocess.check_output(['git','diff','--no-renames','--name-status',b,a,'--','live-build-enable-requests/'],text=True).splitlines()
+          if len(names)!=1 or not re.fullmatch(r'A\tlive-build-enable-requests/[a-z0-9-]+\.json',names[0]):
+              raise SystemExit('Exactly one new activation request is required')
+          request=names[0].split('\t')[1]
+          doc=json.loads(pathlib.Path(request).read_text())
+          if doc.get('project')!='aquathanhxuan.com' or doc.get('action')!='enable-after-acceptance':
+              raise SystemExit('Wrong project or activation instruction')
+          expected={'e2e_run':'Aqua Thanh Xuân deploy transport contracts (NO DEPLOY OR FTP)',
+                    'php_run':'Aqua Thanh Xuân PHP deployment (manual opt-in)',
+                    'baseline_run':'Aqua Thanh Xuân Astro deployment (WordPress Build Website only)'}
+          result={}
+          for name,value in expected.items():
+              i=doc.get(name)
+              if type(i) is not int or i<1:
+                  raise SystemExit('Invalid run ID '+name)
+              url='https://api.github.com/repos/ngocnhanvo/aquathanhxuan-actions/actions/runs/'+str(i)
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+              with urllib.request.urlopen(req,timeout=20) as response:
+                  run=json.load(response)
+              if run.get('id')!=i or run.get('name')!=value or run.get('status')!='completed' or run.get('conclusion')!='success':
+                  raise SystemExit('Unverified GitHub Actions proof '+name)
+              result[name]=run
+          live=result['baseline_run']
+          marker=str(live['id'])+'.'+str(live['run_attempt'])
+          if marker!=doc.get('release_id'):
+              raise SystemExit('Incorrect fenced baseline version')
+          if result['e2e_run'].get('head_sha')!='058db337d400df0817c84ad4230d9a2aa1ef78fa':
+              raise SystemExit('Unverified real Live Build rehearsal revision')
+          pathlib.Path('.aqua-live-activation-request').write_text(request,encoding='utf8')
+          print('AQUA_LIVE_ACTIVATION_PREREQUISITES=PASS')
+          PY
+      - name: Read back public release and enable via the native WordPress setting
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          npm install --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+          node scripts/aquathanhxuan-live-activate.mjs "$(cat .aqua-live-activation-request)"

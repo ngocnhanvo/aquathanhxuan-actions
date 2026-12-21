@@ -1,0 +1,9 @@
+{
+  "project": "aquathanhxuan.com",
+  "action": "enable-after-acceptance",
+  "astro_sha": "3911dcc991239d5f0c1a2ac7c6c7878dd9d44f8b",
+  "release_id": "50825690026.1",
+  "e2e_run": 50820331937,
+  "php_run": 50823294781,
+  "baseline_run": 50825690026
+}
