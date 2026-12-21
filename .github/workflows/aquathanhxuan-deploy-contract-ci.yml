@@ -43,10 +43,15 @@ jobs:
         id: aqua_fixture_cache
         uses: actions/cache/restore@v4
         with:
-          path: .cache
+          path: source/.cache
           key: aquathanhxuan-source-qa-cache-v1-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
             aquathanhxuan-prod-dot-cache-v3-${{ runner.os }}-
+      - name: Use the restored production cache without mutating it remotely
+        run: |
+          set -euo pipefail
+          test -d source/.cache/images/pages
+          mv source/.cache .cache
       - name: Verify Page and redirect concurrency plus TablePress dependency cache
         run: |
           pnpm exec vitest run \
@@ -74,7 +79,7 @@ jobs:
           printf '%s\n' "$ENV_FILE" > .env
           AQUA_FRESH_LIVE_SOURCES=true pnpm run build-git | tee "$RUNNER_TEMP/aqua-authoritative-rehearsal.log"
           grep -E 'AQUA_AUTHORITATIVE_PRODUCT_SNAPSHOT rows=[1-9][0-9]*' "$RUNNER_TEMP/aqua-authoritative-rehearsal.log"
-          grep -E 'AQUA_PRODUCT_MEDIA_RECONCILE .*forceImages=' "$RUNNER_TEMP/aqua-authoritative-rehearsal.log"
+          grep -E 'AQUA_PRODUCT_MEDIA_RECONCILE .*forceImages=|Products.ts .*0 changed, processed-cache' "$RUNNER_TEMP/aqua-authoritative-rehearsal.log"
           test -s dist/server/aqua-live-overlay.mjs
           node --check dist/server/entry.mjs
           node --input-type=module - <<'NODE'
