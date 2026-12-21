@@ -39,6 +39,14 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore production data and image cache for authoritative rehearsal (read-only)
+        id: aqua_fixture_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache
+          key: aquathanhxuan-source-qa-cache-v1-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            aquathanhxuan-prod-dot-cache-v3-${{ runner.os }}-
       - name: Verify Page and redirect concurrency plus TablePress dependency cache
         run: |
           pnpm exec vitest run \
@@ -64,7 +72,9 @@ jobs:
           test -n "$ENV_FILE"
           trap 'rm -f .env' EXIT
           printf '%s\n' "$ENV_FILE" > .env
-          pnpm run build-git
+          AQUA_FRESH_LIVE_SOURCES=true pnpm run build-git | tee "$RUNNER_TEMP/aqua-authoritative-rehearsal.log"
+          grep -E 'AQUA_AUTHORITATIVE_PRODUCT_SNAPSHOT rows=[1-9][0-9]*' "$RUNNER_TEMP/aqua-authoritative-rehearsal.log"
+          grep -E 'AQUA_PRODUCT_MEDIA_RECONCILE .*forceImages=' "$RUNNER_TEMP/aqua-authoritative-rehearsal.log"
           test -s dist/server/aqua-live-overlay.mjs
           node --check dist/server/entry.mjs
           node --input-type=module - <<'NODE'

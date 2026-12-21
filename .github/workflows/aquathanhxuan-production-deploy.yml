@@ -229,16 +229,17 @@ jobs:
           except (OSError,ValueError):
               cache_epoch=None
           refresh_live=epoch is not None and epoch!=cache_epoch
-          flags={'cacheAll','cacheProduct','cacheTablePress'} if refresh_live else set()
+          flags={'cacheAll'} if refresh_live else set()
           if refresh_live:
-              print('AQUA_FULL_REFRESH_LIVE_PRODUCTS_AND_TABLES=1')
+              print('AQUA_FULL_REFRESH_LIVE_PRODUCTS_AND_TABLES=1 (reuse cached image outputs)')
           kept=[]
           for line in os.environ['ENV_FILE'].splitlines():
               m=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=',line)
-              if m and m.group(1) in ({'WC_URL','WC_URL_CLIENT'}|flags):
+              if m and m.group(1) in ({'WC_URL','WC_URL_CLIENT','AQUA_FRESH_LIVE_SOURCES'}|flags):
                   continue
               kept.append(line)
           kept.extend(name+'=false' for name in sorted(flags))
+          kept.append('AQUA_FRESH_LIVE_SOURCES='+('true' if refresh_live else 'false'))
           kept.append('WC_URL='+os.environ['AQUATHANHXUAN_WP_ORIGIN'])
           kept.append('WC_URL_CLIENT='+os.environ['AQUATHANHXUAN_CLIENT_ORIGIN'])
           with open('.env','w',encoding='utf8') as out:
