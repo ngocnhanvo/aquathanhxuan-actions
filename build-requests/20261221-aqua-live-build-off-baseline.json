@@ -1,0 +1,6 @@
+{
+  "source_sha": "3911dcc991239d5f0c1a2ac7c6c7878dd9d44f8b",
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.com",
+  "reason": "Publish fenced Astro baseline after isolated Live Build acceptance; keep option off until production readiness."
+}

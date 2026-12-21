@@ -139,6 +139,13 @@ def main():
         result = signed_post(backend + "/aquathanhxuan-unzip.php", token, {"action": "check", **common}, 30)
         if result.get("host") != client_host or result.get("target") != ftp_target:
             raise RuntimeError("Remote WordPress unzip target does not match the verified FTP target")
+        if os.environ.get("AQUA_PREPARE_LIVE_EPOCH") == "1":
+            if "live_epoch" not in result:
+                raise RuntimeError("Aqua Live Build-aware PHP receiver must be deployed before Full Build")
+            epoch = result["live_epoch"]
+            if epoch is not None and (not isinstance(epoch, str) or not re.fullmatch("[0-9a-f]{32}", epoch)):
+                raise RuntimeError("Invalid Aqua Live Build epoch from signed receiver")
+            Path("source/.aqua-live-epoch.json").write_text(json.dumps(epoch), encoding="utf-8")
         print("SIGNED_UNZIP_PREFLIGHT_OK: %s" % ftp_target)
         return
 
@@ -305,6 +312,7 @@ def main():
     if not archive.is_file():
         raise ValueError("No Astro deployment ZIP exists")
     # Archived recovery ZIPs from a previous domain must not be deployed to a new domain.
+    manifest = {}
     with ZipFile(archive) as zf:
         staging = os.environ.get("AQUATHANHXUAN_STAGING_SOURCE") == "github"
         production = os.environ.get("AQUATHANHXUAN_PRODUCTION_SOURCE") == "master"
@@ -342,6 +350,12 @@ def main():
     unpack_body = {
         "action": "unpack", **common, "sha256": expected,
     }
+    if "live_epoch" in manifest:
+        epoch = manifest["live_epoch"]
+        if epoch is not None and (not isinstance(epoch, str) or not re.fullmatch("[0-9a-f]{32}", epoch)):
+            raise ValueError("Invalid Aqua Live Build epoch in protected bundle")
+        unpack_body["live_epoch"] = epoch
+
 
     chunk_ticket_path = Path("source/.aquathanhxuan-ftps-chunks.json")
     if chunk_ticket_path.is_file() and not chunk_ticket_path.is_symlink():
@@ -399,3 +413,4 @@ if __name__ == "__main__":
     except Exception as exc:
         print("::error::Signed unzip failed: %s" % exc, file=sys.stderr)
         sys.exit(1)
+

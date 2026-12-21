@@ -107,7 +107,7 @@ jobs:
           verify_log="$(mktemp)"
           inventory_log="$(mktemp)"
           trap 'rm -f "$verify_log" "$inventory_log"' EXIT
-          python3 actions-hub/scripts/aquathanhxuan-remote-unzip.py verify >"$verify_log" 2>&1 &
+          AQUA_PREPARE_LIVE_EPOCH=1 python3 actions-hub/scripts/aquathanhxuan-remote-unzip.py verify >"$verify_log" 2>&1 &
           verify_pid=$!
           python3 actions-hub/scripts/aquathanhxuan-remote-unzip.py manifest >"$inventory_log" 2>&1 &
           inventory_pid=$!
@@ -220,13 +220,25 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import os,re
+          import json,os,re
+          from pathlib import Path
+          epoch=json.loads(Path(".aqua-live-epoch.json").read_text())
+          stamp=Path(".cache/aqua-live-epoch.json")
+          try:
+              cache_epoch=json.loads(stamp.read_text()) if stamp.is_file() else None
+          except (OSError,ValueError):
+              cache_epoch=None
+          refresh_live=epoch is not None and epoch!=cache_epoch
+          flags={'cacheAll','cacheProduct','cacheTablePress'} if refresh_live else set()
+          if refresh_live:
+              print('AQUA_FULL_REFRESH_LIVE_PRODUCTS_AND_TABLES=1')
           kept=[]
           for line in os.environ['ENV_FILE'].splitlines():
               m=re.match(r'^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=',line)
-              if m and m.group(1) in ('WC_URL','WC_URL_CLIENT'):
+              if m and m.group(1) in ({'WC_URL','WC_URL_CLIENT'}|flags):
                   continue
               kept.append(line)
+          kept.extend(name+'=false' for name in sorted(flags))
           kept.append('WC_URL='+os.environ['AQUATHANHXUAN_WP_ORIGIN'])
           kept.append('WC_URL_CLIENT='+os.environ['AQUATHANHXUAN_CLIENT_ORIGIN'])
           with open('.env','w',encoding='utf8') as out:
@@ -242,6 +254,10 @@ jobs:
           echo "AQUA_BUILD_STAGE=ASTRO_START $(date -u +%FT%TZ)"
           # An open Node handle can remain after Astro prints Complete!.
           timeout --signal=TERM --kill-after=15s 1200s pnpm run build-git
+          test -s dist/client/data/aqua-live-mounts.json
+          test -s dist/server/aqua-live-overlay.mjs
+          mkdir -p .cache
+          cp .aqua-live-epoch.json .cache/aqua-live-epoch.json
           echo "AQUA_BUILD_STAGE=ASTRO_PROCESS_EXIT $(date -u +%FT%TZ)"
       - name: Fingerprint Astro cache after build
         id: astro_cache_after
@@ -375,10 +391,13 @@ jobs:
           echo "$(date +%s)" > deploy/pm2-reload.txt
           python3 - <<'PY'
           import json,os
+          from pathlib import Path
+          epoch=json.loads(Path('.aqua-live-epoch.json').read_text())
           sha=os.environ['AQUATHANHXUAN_DEPLOY_COMMIT']
           with open('deploy/aquathanhxuan-staging-build.json','w',encoding='utf8') as handle:
               json.dump({
                   'branch':'master','commit':sha,'target':os.environ['AQUATHANHXUAN_CLIENT_HOST'],
+                  'live_epoch':epoch, 'release_id':os.environ['GITHUB_RUN_ID']+'.'+os.environ['GITHUB_RUN_ATTEMPT'],
               },handle)
           PY
           # PHP uses the root copy for signed activation/rollback provenance.
