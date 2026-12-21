@@ -22,7 +22,7 @@ try {
  const marker={commit:'a'.repeat(40),release_id:'900.1',target:'aquathanhxuan.com'};
  await fs.writeFile(path.join(root,'client','aquathanhxuan-staging-build.json'),JSON.stringify(marker));
  const manifest=JSON.parse(await fs.readFile(path.join(root,'client/data/aqua-live-mounts.json'),'utf8'));
- const chosen=Object.fromEntries(routes.map(route=>[route,manifest.mounts[route].filter(m=>m.dependencies.includes(target))]));
+ const chosen=Object.fromEntries(routes.map(route=>[route,manifest.mounts[route].filter(m=>(m.dependencies.includes(target)||m.table==='home_00'))]));
  for(const route of routes) assert.ok(chosen[route].some(m=>m.table==='home_02'),route+' actual parent mount');
  // Scope this harness to known real mounts. No live CMS writes and no production renderer.
  const ids=[...new Set(Object.values(chosen).flatMap(rows=>rows.flatMap(m=>m.dependencies)))];
@@ -84,6 +84,37 @@ try {
    assert.ok(body.includes('data-tablepress-preview="home_02"'));
  }
  assert.equal(await html('/'),baseline['/'],'Live Build does not overwrite static baseline');
+ // Reproduce the actual hero regression through the deployed PHP -> Astro render contract.
+ const heroTable=tables.home_00;
+ assert.ok(Array.isArray(heroTable?.items)&&heroTable.items.length>1,'Hero fixture needs published rows');
+ const heroMountHtml=(html,route)=>{
+   const mount=chosen[route].find(row=>row.table==='home_00')?.mount;
+   assert.ok(mount);
+   const left='<!--aqua-live:'+mount+':begin-->',right='<!--aqua-live:'+mount+':end-->';
+   const start=html.indexOf(left), stop=html.indexOf(right);
+   assert.ok(start>=0&&stop>start);
+   return html.slice(start+left.length,stop);
+ };
+ const heroEvent={type:'tablepress',id:201,shortcode:'home_00',action:'modify',event_id:'fixture-hero'
+ };
+ heroTable.items=heroTable.items.slice().reverse();
+ await fs.writeFile(tablesFile,JSON.stringify(tables));
+ await fs.writeFile(queue,JSON.stringify([heroEvent]));
+ assert.equal(await run('1'),'published');
+ assert.deepEqual(await pending(),[]);
+ for(const route of routes){
+   const body=await (await fetch(local+route)).text();
+   const original=heroMountHtml(baseline[route],route), patched=heroMountHtml(body,route);
+   assert.notEqual(original,patched,route+' hero reorder changes the actual mount');
+   assert.ok(patched.includes('data-aqua-home-hero'),route+' still serves the interactive hero structure');
+   assert.doesNotMatch(original,/<script\b/i,route+' original mounts cannot own client startup');
+   assert.doesNotMatch(patched,/<script\b/i,route+' Live Build must not inject a source-path script');
+   const moduleTags=(document)=>[...document.matchAll(/<script\b[^>]*type=["']module["'][\s\S]*?<\/script>/gi)].map(m=>m[0]);
+   const modules=moduleTags(baseline[route]);
+   assert.ok(modules.length>=2,route+' baseline must include compiled client assets');
+   assert.deepEqual(moduleTags(body),modules,route+' real overlay keeps the full-page client modules');
+ }
+ console.log('AQUA_LIVE_HERO_PATCH=PASS changed both mounts without replacing browser controllers');
  const candidate=tables[target].items.find(row=>/^[1-9][0-9]*$/.test(String(row.keyAPI||row['api-key']||row.key||row._id)));
  const productId=Number(candidate.keyAPI||candidate['api-key']||candidate.key||candidate._id);
  const wpProduct=await fetch(wp+'/wp-json/wp/v2/product/'+productId,{signal:AbortSignal.timeout(25000)});
