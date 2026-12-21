@@ -11,6 +11,8 @@ on:
       - 'scripts/aquathanhxuan-resumable-ftps.py'
       - 'scripts/aquathanhxuan-php-live-release.py'
       - 'tests/aquathanhxuan-*.test.py'
+      - 'scripts/aquathanhxuan-live-worker-rehearsal.mjs'
+      - 'scripts/aqua-live-worker-fixture.php'
   workflow_dispatch:
 permissions:
   contents: read
