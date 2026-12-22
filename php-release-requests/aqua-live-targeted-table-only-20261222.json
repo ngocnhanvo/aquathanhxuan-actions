@@ -1,0 +1,8 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "7370d74601fb3bd3e157777ac6450de1b8c58bf1",
+  "intent": "Target only the published dependencies of changed ESC Tables; preserve exact Aqua locale mapping and product groups. No CMS data changes or Astro build."
+}
