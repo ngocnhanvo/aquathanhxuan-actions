@@ -1,0 +1,9 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "7c103103423e829b2528aa44842766065fd05228",
+  "verify_live_wake": true,
+  "intent": "Use normal WordPress bootstrap for the existing signed Live Build wake. Verify the live bootstrap and one published table read without editing CMS or triggering Astro."
+}

@@ -38,6 +38,7 @@ jobs:
           path: source-php
           persist-credentials: false
       - name: Verify one explicit PHP release request and source SHA (push only)
+        id: release_request
         if: github.event_name == 'push'
         shell: bash
         run: |
@@ -68,6 +69,9 @@ jobs:
           source=subprocess.check_output(['git','-C','source-php','rev-parse','HEAD'],text=True).strip()
           if source != requested:
               raise SystemExit('PHP master moved; refusing to deploy unintended SHA')
+          if payload.get('verify_live_wake') is True:
+              with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as output:
+                  output.write('verify_live_wake=true\n')
           print('AQUATHANHXUAN_PHP_RELEASE_REQUEST=PASS source_sha='+source)
           PY
       - name: PHP syntax and project identity
@@ -76,6 +80,7 @@ jobs:
           set -euo pipefail
           php -l source-php/aquathanhxuan-image-delta.php
           php -l source-php/aquathanhxuan-unzip.php
+          if test -f source-php/tests/aqua-live-wake-bootstrap.test.php; then php source-php/tests/aqua-live-wake-bootstrap.test.php; fi
           php source-php/tests/aquathanhxuan-image-delta.php
           php source-php/tests/aquathanhxuan-static-delta.php
           php -l source-php/wp-content/mu-plugins/disable-plugins-for-api.php
@@ -219,4 +224,35 @@ jobs:
               if attempt==2:
                   raise RuntimeError('Configured WP unzip readiness endpoint unavailable')
               time.sleep(3)
+          PY
+      - name: Verify actual Aqua Live Build wake bootstrap without CMS writes
+        if: steps.release_request.outputs.verify_live_wake == 'true'
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          SOURCE_REPO_PAT: ${{ secrets.SOURCE_REPO_PAT }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import importlib.util, os, time
+          spec=importlib.util.spec_from_file_location('aqua_deploy','scripts/aquathanhxuan-remote-unzip.py')
+          mod=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+          cfg=os.environ['ENV_FILE']
+          admin,_=mod.validate_url(mod.env_value(cfg,'WC_URL'))
+          _,host=mod.validate_url(mod.env_value(cfg,'WC_URL_CLIENT'))
+          if admin!='https://admin.aquathanhxuan.com' or host!='aquathanhxuan.com':
+              raise SystemExit('Unexpected Aqua live-wake target')
+          target='/domains/aquathanhxuan.com/public_html/'
+          start=time.monotonic()
+          result=mod.signed_post(admin+'/aquathanhxuan-unzip.php',os.environ['SOURCE_REPO_PAT'],{
+              'action':'live_worker_wake','host':host,'target':target,'health_only':True,
+          },30)
+          if result.get('host')!=host or result.get('target')!=target or result.get('result')!='ready' or result.get('enabled') is not True:
+              raise SystemExit('Aqua Live Build not ready or not enabled')
+          metrics=(result.get('bootstrap_ms'),result.get('source_read_ms'))
+          if any(type(i) is not int or i<0 for i in metrics):
+              raise SystemExit('Invalid read-only wake timings')
+          print('AQUA_LIVE_WAKE_READY=PASS bootstrap_ms=%d table_read_ms=%d probe_roundtrip_ms=%d no_cms_writes=true' %
+                (*metrics,round((time.monotonic()-start)*1000)))
           PY
