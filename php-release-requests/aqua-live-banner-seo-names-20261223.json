@@ -1,0 +1,9 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "d32147dd55be09c6817651df7e85b0aeb944b816",
+  "intent": "Preserve exact original filenames for responsive Astro Live Build banner assets; hashes only in private cache",
+  "verify_live_wake": true
+}
