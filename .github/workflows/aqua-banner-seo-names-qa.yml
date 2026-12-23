@@ -13,10 +13,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/aquathanhxuan-php
-          ref: 70dafe3859982388a99ebf3de19a983145d3c72a
+          ref: d32147dd55be09c6817651df7e85b0aeb944b816
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - name: Run original basename regression
         run: |
           php -r 'exit(function_exists("imagewebp")?0:1);'
-          php wp-content/plugins/github-trigger/tests/aqua-live-banner-regression.php
+          php -l wp-content/plugins/github-trigger/aqua-live-publish.php
+          php -l wp-content/plugins/github-trigger/aqua-live-worker.php
+          for suite in wp-content/plugins/github-trigger/tests/aqua-live-*-regression.php; do php "$suite" || exit 1; done
