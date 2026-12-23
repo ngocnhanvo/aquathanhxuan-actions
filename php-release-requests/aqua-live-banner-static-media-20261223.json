@@ -1,0 +1,9 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "57bd79dd1e3ff6cad123d6fc4f8a92bbc6ae52aa",
+  "intent": "Use static responsive WebP banner images in Aqua Live Build without Full Build",
+  "verify_live_wake": true
+}
