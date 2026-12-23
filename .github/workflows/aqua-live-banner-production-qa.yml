@@ -1,0 +1,42 @@
+name: Aqua production static banner acceptance
+on:
+  push:
+    branches: ['qa/live-banner-static-media-20261223']
+    paths: ['.github/workflows/aqua-live-banner-production-qa.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+      WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Require actual PHP release success before touching native Save
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const url='https://api.github.com/repos/ngocnhanvo/aquathanhxuan-actions/actions/runs/51321233944';
+          for(let i=0;i<40;i++){
+            const res=await fetch(url,{headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'}});
+            assert.equal(res.status,200);
+            const run=await res.json();
+            assert.equal(run.head_sha,'8086fe2ec7a774fbf8441e360d565d875b6146a1');
+            if(run.status==='completed'){assert.equal(run.conclusion,'success');process.exit(0);}
+            await new Promise(r=>setTimeout(r,5000));
+          }
+          throw Error('PHP production release has not succeeded');
+          JS
+      - name: Verify native save and frontend assets, without data change
+        run: node scripts/aqua-live-banner-static-production-qa.mjs
