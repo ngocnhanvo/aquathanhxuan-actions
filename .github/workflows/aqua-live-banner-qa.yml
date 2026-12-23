@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/aquathanhxuan-php
-          ref: 10392a42eec9fbc7529d5280627dd3bf2123b728
+          ref: 533e480494d2c1eddc3ed01dc77b35782baf7333
           token: ${{ secrets.SOURCE_REPO_PAT }}
           persist-credentials: false
       - name: Run isolated banner regression
