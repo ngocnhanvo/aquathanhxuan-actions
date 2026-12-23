@@ -1,0 +1,61 @@
+name: Aqua banner asset source diagnostic (read only)
+on:
+  push:
+    branches: ['qa/banner-static-assets-20261223']
+    paths: ['.github/workflows/aqua-banner-assets-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare public and base home banner URLs, and probe static assets
+        run: |
+          python -u - <<'PY'
+          import re,json,urllib.request,urllib.error,urllib.parse,concurrent.futures
+          from html.parser import HTMLParser
+          base='https://aquathanhxuan.com'
+          def fetch(path):
+            with urllib.request.urlopen(urllib.request.Request(base+path,headers={'User-Agent':'Mozilla/5.0','Cache-Control':'no-cache'}),timeout=20) as r:
+              return r.status,r.read().decode('utf-8','replace'),dict(r.headers)
+          class Hero(HTMLParser):
+            def __init__(self): super().__init__();self.hero=False;self.records=[];self.preloads=[]
+            def handle_starttag(self,tag,attrs):
+              a=dict(attrs)
+              if tag=='section' and 'data-aqua-home-hero' in a:self.hero=True
+              if tag=='link' and a.get('rel')=='preload' and a.get('as')=='image': self.preloads.append({k:v for k,v in a.items() if k in ['href','imagesrcset','media']})
+              if self.hero and tag in ['img','source']: self.records.append({k:v for k,v in a.items() if k in ['src','srcset','data-srcset','data-hero-src','data-hero-srcset','alt','media']})
+            def handle_endtag(self,tag):
+              if tag=='section' and self.hero: self.hero=False
+          candidates=set()
+          for route in ['/','/trang-chu','/index.html','/trang-chu/index.html']:
+            try:
+              status,html,headers=fetch(route+'?bannerasset-audit=20261223')
+              p=Hero();p.feed(html)
+              print('HTML',route,status,headers.get('Cache-Control'),json.dumps(p.records,ensure_ascii=False), 'PRELOAD',json.dumps(p.preloads,ensure_ascii=False))
+              for r in p.records:
+                for k,v in r.items():
+                  if 'src' in k and isinstance(v,str) and not v.startswith('data:'):
+                    v=v.split(',')[-1].strip().split(' ')[0];candidates.add(urllib.parse.urljoin(base,v))
+            except Exception as e: print('HTML_UNAVAILABLE',route,str(e))
+          for route in ['/data/page-default.json','/data/page-trang-chu.json','/aquathanhxuan-staging-build.json']:
+            try:
+              status,text,headers=fetch(route+'?bannerasset-audit=20261223')
+              j=json.loads(text)
+              if 'staging-build' in route:print('RELEASE',j.get('commit'),j.get('release_id'));continue
+              for block in j.get('contents',[]):
+                if str(block.get('shortcode','')).lower()=='home_00':
+                  data=block.get('data',{})
+                  if isinstance(data,list):data=next((x for x in data if str(x.get('id','')).lower()=='home_00'),{})
+                  print('BASE_SNAPSHOT',route,json.dumps([{'image':x.get('image'),'mobile':x.get('mobile')} for x in data.get('items',[])],ensure_ascii=False))
+            except Exception as e: print('SNAPSHOT_UNAVAILABLE',route,str(e))
+          def probe(u):
+            try:
+              p=urllib.parse.urlsplit(u)
+              if p.hostname not in ('aquathanhxuan.com','admin.aquathanhxuan.com'): return (u,'external not probed')
+              with urllib.request.urlopen(urllib.request.Request(u,method='HEAD',headers={'User-Agent':'Mozilla/5.0'}),timeout=12) as r: return (u,r.status,r.headers.get('Content-Type'),r.headers.get('Content-Length'),r.geturl())
+            except Exception as e:return (u,str(e))
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as p:
+            for x in p.map(probe,sorted(candidates)):print('ASSET',json.dumps(x,ensure_ascii=False))
+          PY
