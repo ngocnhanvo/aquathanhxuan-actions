@@ -80,7 +80,9 @@ try {
        const r=await publicPage.request.head(site+src,{timeout:15000});
        assert.equal(r.status(),200,'static '+src);
        assert.match(r.headers()['content-type']||'',/^image\/webp/i);
-       assert.ok(!r.headers()['cache-control']?.includes('immutable'),'stable source must not be cached immutable');
+       const cacheControl=r.headers()['cache-control']||'';
+       assert.ok(!cacheControl.includes('immutable'),'stable source must not be cached immutable');
+       if(src===checks.sources[0])console.log('STABLE_URL_CACHE_CONTROL='+cacheControl);
      }
      const active=publicPage.locator('[data-aqua-home-hero] [data-hero-slide][data-active=true] img');
      await active.waitFor({state:'visible',timeout:20000});
