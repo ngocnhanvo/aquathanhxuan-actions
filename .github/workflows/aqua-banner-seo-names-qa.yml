@@ -1,0 +1,22 @@
+name: Aqua SEO banner filename regression
+on:
+  push:
+    branches: ['qa/live-banner-seo-names-20261223']
+    paths: ['.github/workflows/aqua-banner-seo-names-qa.yml']
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/aquathanhxuan-php
+          ref: 70dafe3859982388a99ebf3de19a983145d3c72a
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+      - name: Run original basename regression
+        run: |
+          php -r 'exit(function_exists("imagewebp")?0:1);'
+          php wp-content/plugins/github-trigger/tests/aqua-live-banner-regression.php
