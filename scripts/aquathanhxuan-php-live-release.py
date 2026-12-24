@@ -75,6 +75,8 @@ FILES = (
     "wp-content/plugins/github-trigger/redirects/endpoint.php",
     "wp-content/plugins/github-trigger/vcs-build-trigger.js",
     "wp-content/themes/vibe-code-theme/inc/products/product_endpoint.php",
+    "wp-content/plugins/esc-visual-builder/includes/section-visibility.php",
+    "wp-content/themes/vibe-code-theme/inc/tablepress/endpoint.php",
     "wp-content/plugins/esc-visual-builder/esc-visual-builder.php",
     "wp-content/plugins/esc-visual-builder/includes/site-config.php",
     "wp-content/plugins/esc-visual-builder/includes/change-index.php",
@@ -86,8 +88,6 @@ FILES = (
     "wp-content/plugins/esc-visual-builder/includes/shared-footer-ui.php",
     "wp-content/plugins/esc-visual-builder/includes/item-manager.php",
     "wp-content/plugins/esc-visual-builder/includes/item-section-ui.php",
-    "wp-content/plugins/esc-visual-builder/includes/section-visibility.php",
-    "wp-content/themes/vibe-code-theme/inc/tablepress/endpoint.php",
     "wp-content/mu-plugins/aqua-live-admin-loader.php",
 )
 # An explicit, exact request may narrow the verified signed release scope.
