@@ -1,0 +1,5 @@
+{
+  "check": "Production read-only verification after Builder upgrade",
+  "php_sha": "09a2fb080f1752de70f2e82b8bd3acf6cf364b13",
+  "astro_sha": "1dd0f34ab8e84ab2e3ff6f419023193f49f5599a"
+}
