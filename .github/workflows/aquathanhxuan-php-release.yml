@@ -122,6 +122,9 @@ jobs:
           php -l source-php/wp-content/plugins/esc-visual-builder/includes/item-section-ui.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/selection-skeleton.portable.test.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/items-and-sections.test.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/section-visibility.php
+          php -l source-php/wp-content/themes/vibe-code-theme/inc/tablepress/endpoint.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/section-visibility.test.php | grep -Fx AQUA_SECTION_VISIBILITY_SCOPE_PASS
           php source-php/wp-content/plugins/esc-visual-builder/tests/nested-table-item-authorization.test.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/site-config.test.php
           php -l source-php/wp-content/mu-plugins/esc-github-trigger-config.php

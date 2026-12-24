@@ -84,6 +84,41 @@ try {
    assert.ok(body.includes('data-tablepress-preview="home_02"'));
  }
  assert.equal(await html('/'),baseline['/'],'Live Build does not overwrite static baseline');
+ // Exercise independent Page and global visibility through real PHP worker / built Astro.
+ const originalVisibility=tables.home_02.meta?.section_visibility;
+ assert.equal(originalVisibility,undefined,'Rehearsal expects default visible source, never mutate WordPress');
+ const pageIds={};
+ for(const route of routes){
+   const slug=manifest.routes[route].replace(/^\/+|\/+$/g,'');
+   const snapshot=JSON.parse(await fs.readFile(path.join(root,'client/data','page-'+(slug||'default')+'.json'),'utf8'));
+   pageIds[route]=Number(snapshot.id);
+   assert.ok(Number.isSafeInteger(pageIds[route])&&pageIds[route]>0,'deployed Page identity');
+ }
+ const checkMask=async (mask,tag)=>{
+   tables.home_02.meta={...tables.home_02.meta,section_visibility:mask};
+   await fs.writeFile(tablesFile,JSON.stringify(tables));
+   await fs.writeFile(queue,JSON.stringify([{type:'tablepress',id:202,shortcode:'home_02',action:'modify',event_id:'fixture-visibility-'+tag}]));
+   assert.equal(await run('1'),'published',tag+' worker publication');
+   assert.deepEqual(await pending(),[],tag+' journal acknowledged');
+   for(const route of routes){
+     const body=await (await fetch(local+route)).text();
+     const mount=chosen[route].find(m=>m.table==='home_02').mount;
+     const left='<!--aqua-live:'+mount+':begin-->',right='<!--aqua-live:'+mount+':end-->';
+     assert.ok(body.includes(left)&&body.includes(right),tag+' restorable mount retained');
+     const fragment=body.split(left)[1].split(right)[0];
+     const expected=mask.global_hidden||mask.page_ids.includes(pageIds[route]);
+     if(expected)assert.equal(fragment,'',tag+' public fragment hidden '+route);
+     else assert.match(fragment,/data-tablepress-preview="home_02"/,tag+' public fragment visible '+route);
+     assert.doesNotMatch(body,/data-esc-builder-visibility-label/,tag+' preview markers stay private');
+   }
+ };
+ await checkMask({global_hidden:false,page_ids:[pageIds['/']]},'page-only');
+ await checkMask({global_hidden:true,page_ids:[pageIds['/']]},'global-hide');
+ await checkMask({global_hidden:false,page_ids:[pageIds['/']]},'global-show-retains-page');
+ await checkMask({global_hidden:false,page_ids:[]},'all-restored');
+ delete tables.home_02.meta.section_visibility;
+ await fs.writeFile(tablesFile,JSON.stringify(tables));
+ console.log('AQUA_SECTION_VISIBILITY_LIVE_E2E_PASS local/global masks, retained markers, restored fragments and acknowledged events');
  // Reproduce the actual hero regression through the deployed PHP -> Astro render contract.
  const heroTable=tables.home_00;
  assert.ok(Array.isArray(heroTable?.items)&&heroTable.items.length>1,'Hero fixture needs published rows');

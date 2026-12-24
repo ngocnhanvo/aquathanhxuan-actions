@@ -65,7 +65,7 @@ jobs:
       - name: Verify Aqua Live Build dependency, cache, and fragment contracts
         run: |
           set -euo pipefail
-          node --test scripts/aqua-live-*.test.mjs
+          node --test scripts/aqua-live-*.test.mjs scripts/aqua-section-visibility.test.mjs
       - name: Verify Aqua Builder item patch and public chat runtime contracts
         run: |
           pnpm exec vitest run src/lib/wordpress/builderItemAjax.test.ts src/lib/aquaAgentBranding.test.ts
@@ -151,6 +151,9 @@ jobs:
           php source-php/tests/aqua-agent-conversations.test.php
           php source-php/wp-content/mu-plugins/tests/aqua-agent-stream-progress-regression.php
           php source-php/wp-content/plugins/esc-visual-builder/tests/items-and-sections.test.php
+          php -l source-php/wp-content/plugins/esc-visual-builder/includes/section-visibility.php
+          php -l source-php/wp-content/themes/vibe-code-theme/inc/tablepress/endpoint.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/section-visibility.test.php | grep -Fx AQUA_SECTION_VISIBILITY_SCOPE_PASS
           node source-php/wp-content/plugins/github-trigger/tests/aqua-live-admin-status.browser.test.cjs
           git -C source-php rev-parse HEAD
       - name: Python packaging, compatibility and ZIP roundtrip contracts
