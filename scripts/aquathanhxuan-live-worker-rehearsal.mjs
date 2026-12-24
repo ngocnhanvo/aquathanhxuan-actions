@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const local='http://127.0.0.1:4329';
@@ -95,6 +95,36 @@ try {
    assert.ok(start>=0&&stop>start);
    return html.slice(start+left.length,stop);
  };
+ // Preserve the actual published row data and order, but substitute only
+ // image src with deterministic private fixture originals. Astro's preview
+ // path keeps the WordPress media URL; the real PHP publisher must map it to
+ // real responsive WebP files under the local artifact before serving it.
+ const uploadDir=path.join(wpRoot,'wp-content/uploads/aqua-live-rehearsal');
+ await fs.mkdir(uploadDir,{recursive:true});
+ const heroImages=[];
+ for(const [index,row] of heroTable.items.entries()){
+   if(typeof row.image!=='string' || !/<img\b/i.test(row.image)) continue;
+   const tags=[...row.image.matchAll(/<img\b[^>]*>/gi)];
+   assert.equal(tags.length,1,'one visible image per genuine hero row');
+   const originalSrc=/(\s)src\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i;
+   assert.match(tags[0][0],originalSrc,'original hero row has an image source');
+   const stem='Aqua-QA-Hero-'+(index+1);
+   const audience=String(row.mobile??'').trim()==='1'?'mobile':String(row.mobile??'').trim()==='0'?'desktop':'both';
+   const width=audience==='mobile'?450:1000,height=audience==='mobile'?650:400;
+   const file=path.join(uploadDir,stem+'.png');
+   const generated=spawnSync('php',['-r',
+     '$im=imagecreatetruecolor((int)$argv[2],(int)$argv[3]); imagefill($im,0,0,imagecolorallocate($im,((int)$argv[4]*43)%256,100,200)); if(!imagepng($im,$argv[1])) exit(1); imagedestroy($im);',
+     '--',file,String(width),String(height),String(index+1)],{stdio:'inherit'});
+   assert.equal(generated.status,0,'GD creates synthetic original');
+   const marker='/wp-content/uploads/aqua-live-rehearsal/'+stem+'.png';
+   row.image=row.image.replace(tags[0][0],tags[0][0].replace(originalSrc,'$1src="'+marker+'"'));
+   assert.ok(row.image.includes(marker),'exact original src replaced; row text and controls unchanged');
+   const labels=[40,150,300,480,640,768,1024,1536,2560];
+   const widths=labels.slice(0,labels.findIndex(label=>label>=width)+1).map(label=>[label,Math.min(label,width)]);
+   heroImages.push({stem,audience,widths});
+ }
+ assert.ok(heroImages.length>1,'Genuine published hero rows must contain multiple images');
+ const expectedHero=heroImages.slice().reverse();
  const heroEvent={type:'tablepress',id:201,shortcode:'home_00',action:'modify',event_id:'fixture-hero'
  };
  heroTable.items=heroTable.items.slice().reverse();
@@ -102,11 +132,41 @@ try {
  await fs.writeFile(queue,JSON.stringify([heroEvent]));
  assert.equal(await run('1'),'published');
  assert.deepEqual(await pending(),[]);
+ const namedAssets=new Map();
  for(const route of routes){
    const body=await (await fetch(local+route)).text();
    const original=heroMountHtml(baseline[route],route), patched=heroMountHtml(body,route);
    assert.notEqual(original,patched,route+' hero reorder changes the actual mount');
    assert.ok(patched.includes('data-aqua-home-hero'),route+' still serves the interactive hero structure');
+   assert.match(patched,/data-hero-prev(?:[\s=>])/i,route+' previous button retained');
+   assert.match(patched,/data-hero-next(?:[\s=>])/i,route+' next button retained');
+   assert.match(patched,/data-hero-dots(?:[\s=>])/i,route+' pager retained');
+   assert.doesNotMatch(patched,/\/wp-content\/uploads\/aqua-live-rehearsal\//,route+' local CMS originals cannot leak onto public HTML');
+   // Independent order oracle from untouched row identities (before reverse).
+   const slides=[...patched.matchAll(/<article\b[^>]*\bdata-hero-slide(?:[\s=>])[\s\S]*?<\/article>/gi)].map(m=>m[0]);
+   assert.equal(slides.length,expectedHero.length,route+' all genuine slides retained');
+   for(const [i,slide] of slides.entries()){
+     const expected=expectedHero[i];
+     assert.ok(slide.includes('data-audience="'+expected.audience+'"'),route+' audience stays paired with row '+i);
+     const expectedSet=expected.widths.map(([label,width])=>'/images/pages/'+expected.stem+'-'+label+'w.webp '+width+'w').join(', ');
+     const actualAttrs=[...slide.matchAll(/\s(?:srcset|data-srcset|data-hero-srcset)="([^"]+)"/gi)].map(m=>m[1]);
+     assert.ok(actualAttrs.includes(expectedSet),route+' exact reversed image identity and responsive variants '+i);
+     for(const [label,width] of expected.widths){
+       namedAssets.set('/images/pages/'+expected.stem+'-'+label+'w.webp',width);
+     }
+   }
+   // The first eligible slide after the actual reorder owns each hero preload.
+   const links=[...body.slice(0,body.indexOf('</head>')).matchAll(/<link\b[^>]*>/gi)].map(m=>m[0]);
+   for(const [audience,media] of [['desktop','(min-width: 768px)'],['mobile','(max-width: 767px)']]){
+     const first=expectedHero.find(image=>audience==='desktop'?image.audience!=='mobile':image.audience!=='desktop');
+     const matches=links.filter(link=>link.includes('rel="preload"')&&link.includes('as="image"')&&
+       link.includes('imagesizes="100vw"')&&link.includes('media="'+media+'"'));
+     if(!first){assert.equal(matches.length,0);continue;}
+     assert.equal(matches.length,1,route+' exactly one '+audience+' hero preload');
+     const last=first.widths.at(-1)[0];
+     assert.ok(matches[0].includes('href="/images/pages/'+first.stem+'-'+last+'w.webp"'),route+' preload follows reordered hero');
+     assert.ok(matches[0].includes('imagesrcset="')&&matches[0].includes(first.stem+'-40w.webp 40w'));
+   }
    assert.doesNotMatch(original,/<script\b/i,route+' original mounts cannot own client startup');
    assert.doesNotMatch(patched,/<script\b/i,route+' Live Build must not inject a source-path script');
    const moduleTags=(document)=>[...document.matchAll(/<script\b[^>]*type=["']module["'][\s\S]*?<\/script>/gi)].map(m=>m[0]);
@@ -114,7 +174,27 @@ try {
    assert.ok(modules.length>=2,route+' baseline must include compiled client assets');
    assert.deepEqual(moduleTags(body),modules,route+' real overlay keeps the full-page client modules');
  }
- console.log('AQUA_LIVE_HERO_PATCH=PASS changed both mounts without replacing browser controllers');
+ // The publisher has to create real static files, not just rewrite URLs.
+ const imagePaths=[];
+ for(const [url,width] of namedAssets){
+   const file=path.join(root,'client',url.slice(1));
+   const disk=await fs.readFile(file);
+   assert.equal(disk.subarray(0,4).toString(),'RIFF');
+   assert.equal(disk.subarray(8,12).toString(),'WEBP');
+   const visible=await fetch(local+url,{signal:AbortSignal.timeout(10000)});
+   assert.equal(visible.status,200,url+' actual local static asset served');
+   assert.deepEqual(Buffer.from(await visible.arrayBuffer()),disk,url+' served exact published bytes');
+   imagePaths.push([file,width]);
+ }
+ const verified=spawnSync('php',['-r',
+   'foreach(json_decode($argv[1],true,512,JSON_THROW_ON_ERROR) as [$file,$width]){ $size=getimagesize($file); if(!$size || $size[0]!==$width || ($size["mime"]??"")!=="image/webp") exit(1); }',
+   '--',JSON.stringify(imagePaths)],{stdio:'inherit'});
+ assert.equal(verified.status,0,'all responsive WebP widths, MIME and no enlargement verified');
+ assert.ok(namedAssets.size>0,'real local banner generation is not bypassed');
+ const privateCache=path.join(path.dirname(stateFile),'banner-cache');
+ assert.equal((await fs.stat(privateCache)).mode&0o077,0,'banner cache remains private');
+ assert.ok((await fs.readdir(privateCache)).some(name=>/^[a-f0-9]{64}-[0-9]+w\.webp$/.test(name)));
+ console.log('AQUA_LIVE_HERO_PATCH=PASS actual reversed rows, responsive static WebP files='+namedAssets.size+'; both mounts preserve controller modules and preload');
  const candidate=tables[target].items.find(row=>/^[1-9][0-9]*$/.test(String(row.keyAPI||row['api-key']||row.key||row._id)));
  const productId=Number(candidate.keyAPI||candidate['api-key']||candidate.key||candidate._id);
  const wpProduct=await fetch(wp+'/wp-json/wp/v2/product/'+productId,{signal:AbortSignal.timeout(25000)});

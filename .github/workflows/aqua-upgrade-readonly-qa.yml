@@ -1,0 +1,58 @@
+name: Aqua scoped upgrade browser QA (READ ONLY)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'qa-requests/aqua-upgrade-readonly-*.json'
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'ngocnhanvo/aquathanhxuan-actions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate exact scope and source requested
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, re, subprocess
+          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          before,after=event['before'],event['after']
+          rows=subprocess.check_output(['git','diff','--name-only',before,after,'--','qa-requests/aqua-upgrade-readonly-*.json'],text=True).splitlines()
+          if len(rows)!=1: raise RuntimeError('One request required')
+          data=json.loads(pathlib.Path(rows[0]).read_text())
+          if data.get('site')!='aquathanhxuan.com' or data.get('scope') not in ('live','all'): raise RuntimeError('Unexpected Aqua QA request')
+          sha=data.get('astro_sha','')
+          if not re.fullmatch('[a-f0-9]{40}',sha): raise RuntimeError('Exact Astro SHA required')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('scope='+data['scope']+'\nastro_sha='+sha+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/aquathanhxuan-astro
+          ref: ${{ steps.scope.outputs.astro_sha }}
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          path: source-astro
+          persist-credentials: false
+      - name: Install matching browser driver
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0
+      - name: Read-only WordPress checks and mock Live Build responses
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          AQUA_UPGRADE_QA_SCOPE: ${{ steps.scope.outputs.scope }}
+        run: node scripts/aqua-upgrade-readonly-qa.cjs
+      - name: Mocked production Chatbox browser acceptance (no live chat writes)
+        if: steps.scope.outputs.scope == 'all'
+        env:
+          AQUA_AGENT_TEST_URL: https://aquathanhxuan.com/
+        run: node source-astro/scripts/aqua-agent-chat-browser.test.mjs

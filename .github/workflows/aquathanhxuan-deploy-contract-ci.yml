@@ -66,6 +66,10 @@ jobs:
         run: |
           set -euo pipefail
           node --test scripts/aqua-live-*.test.mjs
+      - name: Verify Aqua Builder item patch and public chat runtime contracts
+        run: |
+          pnpm exec vitest run src/lib/wordpress/builderItemAjax.test.ts src/lib/aquaAgentBranding.test.ts
+          node --test scripts/aqua-agent-chat-runtime.test.mjs
       - name: Compile real Aqua Astro and inspect Live Build artifacts (no FTP)
         shell: bash
         env:
@@ -137,6 +141,17 @@ jobs:
           php source-php/tests/aquathanhxuan-static-delta.php
           for file in source-php/wp-content/plugins/github-trigger/aqua-*.php; do php -l "$file"; done
           for suite in source-php/wp-content/plugins/github-trigger/tests/aqua-live-*-regression.php; do php "$suite"; done
+          php -l source-php/wp-content/mu-plugins/aqua-agent-public-settings.php
+          php -l source-php/wp-content/mu-plugins/aqua-agent-conversations.php
+          php -l source-php/wp-content/mu-plugins/esc-agent.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/Agent.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php
+          php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/Context.php
+          php source-php/tests/aqua-agent-public-settings.test.php
+          php source-php/tests/aqua-agent-conversations.test.php
+          php source-php/wp-content/mu-plugins/tests/aqua-agent-stream-progress-regression.php
+          php source-php/wp-content/plugins/esc-visual-builder/tests/items-and-sections.test.php
+          node source-php/wp-content/plugins/github-trigger/tests/aqua-live-admin-status.browser.test.cjs
           git -C source-php rev-parse HEAD
       - name: Python packaging, compatibility and ZIP roundtrip contracts
         shell: bash
