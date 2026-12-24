@@ -1,0 +1,17 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "09a2fb080f1752de70f2e82b8bd3acf6cf364b13",
+  "intent": "Publish read-only Live Build status on lightweight admin screens",
+  "verify_live_wake": true,
+  "files": [
+    "wp-content/plugins/github-trigger/aqua-live-read-model.php",
+    "wp-content/plugins/github-trigger/aqua-live-setting.php",
+    "wp-content/plugins/github-trigger/aqua-live-worker.php",
+    "wp-content/plugins/github-trigger/aqua-live-admin-status.php",
+    "wp-content/plugins/github-trigger/vcs-build-trigger.php",
+    "wp-content/mu-plugins/aqua-live-admin-loader.php"
+  ]
+}

@@ -57,6 +57,12 @@ jobs:
           WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
           AQUA_UPGRADE_QA_SCOPE: ${{ steps.scope.outputs.scope }}
         run: node scripts/aqua-upgrade-readonly-qa.cjs
+      - name: Verify deployed toast across lightweight admin screens
+        if: steps.scope.outputs.scope == 'all'
+        env:
+          WP_ADMIN_USERNAME: ${{ secrets.WP_ADMIN_USERNAME }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+        run: node scripts/aqua-live-slim-admin-qa.cjs
       - name: Mocked production Chatbox browser acceptance (no live chat writes)
         if: steps.scope.outputs.scope == 'all'
         env:
