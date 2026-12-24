@@ -14,6 +14,9 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-noble
       options: --ipc=host
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,9 +31,12 @@ jobs:
           import json, os, pathlib, re, subprocess
           event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
           before,after=event['before'],event['after']
-          rows=subprocess.check_output(['git','diff','--name-only',before,after,'--','qa-requests/aqua-upgrade-readonly-*.json'],text=True).splitlines()
+          workspace=os.environ['GITHUB_WORKSPACE']
+          git=['git','-c','safe.directory='+workspace,'-C',workspace]
+          if subprocess.check_output(git+['rev-parse','HEAD'],text=True).strip()!=after: raise RuntimeError('Checkout SHA mismatch')
+          rows=subprocess.check_output(git+['diff','--name-only',before,after,'--','qa-requests/aqua-upgrade-readonly-*.json'],text=True).splitlines()
           if len(rows)!=1: raise RuntimeError('One request required')
-          data=json.loads(pathlib.Path(rows[0]).read_text())
+          data=json.loads((pathlib.Path(workspace)/rows[0]).read_text())
           if data.get('site')!='aquathanhxuan.com' or data.get('scope') not in ('live','all'): raise RuntimeError('Unexpected Aqua QA request')
           sha=data.get('astro_sha','')
           if not re.fullmatch('[a-f0-9]{40}',sha): raise RuntimeError('Exact Astro SHA required')
