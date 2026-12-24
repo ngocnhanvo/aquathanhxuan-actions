@@ -1,0 +1,14 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "32a5989da1e23db87498298ea7ee713ef0038c31",
+  "intent": "Release only Aqua section visibility controls and public metadata after CI",
+  "verify_live_wake": true,
+  "files": [
+    "wp-content/plugins/esc-visual-builder/includes/section-visibility.php",
+    "wp-content/themes/vibe-code-theme/inc/tablepress/endpoint.php",
+    "wp-content/plugins/esc-visual-builder/esc-visual-builder.php"
+  ]
+}
