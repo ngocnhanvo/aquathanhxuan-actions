@@ -27,6 +27,8 @@ FILES = (
     "wp-content/plugins/github-trigger/aqua-live-spool.php",
     "wp-content/plugins/github-trigger/aqua-live-fence.php",
     "wp-content/plugins/github-trigger/aqua-live-worker.php",
+    "wp-content/plugins/github-trigger/aqua-live-admin-status.php",
+    "wp-content/plugins/github-trigger/aqua-live-admin-status.js",
     "aquathanhxuan-unzip.php",
     "aquathanhxuan-unzip-v2.ready",
     "wp-content/mu-plugins/esc-github-trigger-config.php",

@@ -1,0 +1,9 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "802647bc6ec1cb2583f9ebaa3619abe3744ceabd",
+  "intent": "Publish persistent Live Build toast and bounded worker diagnostics",
+  "verify_live_wake": true
+}
