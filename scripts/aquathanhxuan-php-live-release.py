@@ -9,6 +9,7 @@ from __future__ import annotations
 import ftplib
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -23,6 +24,7 @@ FILES = (
     "wp-content/plugins/github-trigger/aqua-live-products.php",
     "wp-content/plugins/github-trigger/aqua-live-scope.php",
     "wp-content/plugins/github-trigger/aqua-live-publish.php",
+    "wp-content/plugins/github-trigger/aqua-live-read-model.php",
     "wp-content/plugins/github-trigger/aqua-live-setting.php",
     "wp-content/plugins/github-trigger/aqua-live-spool.php",
     "wp-content/plugins/github-trigger/aqua-live-fence.php",
@@ -84,7 +86,20 @@ FILES = (
     "wp-content/plugins/esc-visual-builder/includes/shared-footer-ui.php",
     "wp-content/plugins/esc-visual-builder/includes/item-manager.php",
     "wp-content/plugins/esc-visual-builder/includes/item-section-ui.php",
+    "wp-content/mu-plugins/aqua-live-admin-loader.php",
 )
+# An explicit, exact request may narrow the verified signed release scope.
+# It cannot grant access to any path outside this static allowlist.
+scope = os.environ.get("AQUA_RELEASE_FILES", "").strip()
+if scope:
+    requested = json.loads(scope)
+    if (not isinstance(requested, list) or not requested or len(requested) > len(FILES)
+            or any(not isinstance(name, str) or name not in FILES for name in requested)
+            or len(requested) != len(set(requested))):
+        raise RuntimeError("Invalid explicit Aqua PHP file scope")
+    DEPLOY_FILES = tuple(name for name in FILES if name in requested)
+else:
+    DEPLOY_FILES = FILES
 raw = os.environ.get("FTP_SERVER", "").strip()
 if "://" not in raw:
     raw = "ftp://" + raw
@@ -151,7 +166,7 @@ try:
             in_dir(root)
     print("AQUATHANHXUAN_PHP_RELEASE tls=PASS identity=PASS wp_docroot=PASS")
 
-    for rel in FILES:
+    for rel in DEPLOY_FILES:
         directory=root+"/"+str(Path(rel).parent).replace("\\","/")
         if directory.endswith("/."):directory=root
         in_dir(directory)
@@ -180,7 +195,7 @@ try:
         in_dir(ent["dir"])
         if ent["was_there"]:
             ftp.delete(ent["bak"])
-    print("AQUATHANHXUAN_PHP_RELEASE completed=PASS files_checked="+str(len(FILES)))
+    print("AQUATHANHXUAN_PHP_RELEASE completed=PASS files_checked="+str(len(DEPLOY_FILES)))
     print("AQUATHANHXUAN_PHP_RELEASE no_astro_build=PASS")
 except BaseException as err:
     print("AQUATHANHXUAN_PHP_RELEASE FAILED; restoring previous PHP files where possible")

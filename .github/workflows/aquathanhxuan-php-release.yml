@@ -72,6 +72,13 @@ jobs:
           if payload.get('verify_live_wake') is True:
               with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as output:
                   output.write('verify_live_wake=true\n')
+          if 'files' in payload:
+              files=payload['files']
+              if not isinstance(files,list) or not files or len(files)>80 or any(not isinstance(item,str) or not re.fullmatch(r'wp-content/[A-Za-z0-9_./-]{1,240}',item) or '..' in item.split('/') for item in files) or len(files)!=len(set(files)):
+                  raise SystemExit('Invalid explicit release scope')
+              # The signed deployment script independently enforces the static allowlist.
+              with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as output:
+                  output.write('release_files='+json.dumps(files,separators=(',',':'))+'\n')
           print('AQUATHANHXUAN_PHP_RELEASE_REQUEST=PASS source_sha='+source)
           PY
       - name: PHP syntax and project identity
@@ -138,6 +145,7 @@ jobs:
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Skills/ContactSkill.php
           php -l source-php/wp-content/mu-plugins/esc-agent/src/Skills/CompanySkill.php
           php source-php/tests/aqua-agent-advice.test.php
+          php source-php/tests/aqua-agent-nonadmin-bootstrap.test.php | grep -Fx AQUA_NONADMIN_MU_BOOTSTRAP_NO_OUTPUT_PASS
           php source-php/tests/aqua-auto-cart-promotion.test.php
           php -l source-php/wp-content/themes/vibe-code-theme/inc/cart/cart_endpoint.php
           php source-php/tests/aqua-cart-coupon-sync.test.php
@@ -184,6 +192,7 @@ jobs:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          AQUA_RELEASE_FILES: ${{ steps.release_request.outputs.release_files }}
         run: |
           set -euo pipefail
           python3 scripts/aquathanhxuan-php-live-release.py

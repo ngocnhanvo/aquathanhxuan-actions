@@ -1,0 +1,12 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "09a2fb080f1752de70f2e82b8bd3acf6cf364b13",
+  "intent": "Restore public WordPress bootstrap with exact MU guard fix",
+  "verify_live_wake": true,
+  "files": [
+    "wp-content/mu-plugins/aqua-agent-conversations.php"
+  ]
+}
