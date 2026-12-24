@@ -1,0 +1,9 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "5651a1baacb7452346a384cfdfda3c2c343b8a29",
+  "intent": "Release tested Builder item and multilingual improvements plus Aqua Agent streaming, settings and conversation administration",
+  "verify_live_wake": true
+}
