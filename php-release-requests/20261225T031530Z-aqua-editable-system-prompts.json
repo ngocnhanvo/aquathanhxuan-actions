@@ -1,0 +1,15 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "7455a212d056fe4df593648184c23e2e83af6fb0",
+  "intent": "Editable existing Aqua public planner and synthesis business prompts, with unchanged mandatory contracts and no Astro build",
+  "files": [
+    "wp-content/mu-plugins/esc-agent/src/Core/AquaAgentSettings.php",
+    "wp-content/mu-plugins/esc-agent/src/Core/Planner.php",
+    "wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php",
+    "wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php",
+    "wp-content/mu-plugins/aqua-agent-public-settings.php"
+  ]
+}
