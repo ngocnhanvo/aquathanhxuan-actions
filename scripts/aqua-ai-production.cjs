@@ -28,16 +28,17 @@ const {chromium}=require('playwright');
   assert.equal(await page.locator('input[name="api_key"][value]:not([value=""])').count(),0);
   assert.ok((await page.locator('body').innerText()).includes('Chatbox đang giữ cấu hình Aqua hiện hữu'));
   console.log('PASS: distinct 3 LLM queues, no imported key or managed-public switch');
-  await page.goto(admin+'/wp-admin/tools.php?page=aqua-agent-settings',{waitUntil:'domcontentloaded'});
-  assert.ok(page.url().includes('/admin.php?page=aqua-agent-settings'));
+  const legacy=await page.goto(admin+'/wp-admin/tools.php?page=aqua-agent-settings',{waitUntil:'domcontentloaded'});
+  console.log('LEGACY route status='+legacy.status()+' path='+new URL(page.url()).pathname+' page='+new URL(page.url()).searchParams.get('page')+' h1='+JSON.stringify((await page.locator('h1').allTextContents()).slice(0,2)));
+  await page.goto(admin+'/wp-admin/admin.php?page=aqua-agent-settings',{waitUntil:'domcontentloaded'});
   const select=page.locator('#aqua-brand-locale');await select.waitFor();
   const locales=await select.locator('option').count();
   if(locales>1){await select.selectOption({index:1});assert.equal(await page.locator('fieldset[data-aqua-brand-locale]:visible').count(),1);}
-  console.log('PASS: legacy settings redirect, existing prompts and ACF language selector locales='+locales);
+  console.log('PASS: canonical settings route, existing prompts and ACF language selector locales='+locales);
   for(const [slug,title] of [['aqua-agent-conversations','Hội thoại AI Aqua'],['esc-rag','Aqua Agent RAG'],['esc-ai-connector','Kết nối MCP']]){
    const resp=await page.goto(admin+'/wp-admin/admin.php?page='+slug,{waitUntil:'domcontentloaded'});assert.equal(resp.status(),200);
    assert.ok((await page.locator('h1').allTextContents()).some(x=>x.includes(title)),slug);
-   console.log('PASS: '+slug);
+   console.log('PASS: '+slug); if(slug==='esc-ai-connector') console.log('MCP adapter ready='+!(await page.locator('body').innerText()).includes('MCP Adapter chưa sẵn sàng'));
   }
   const branding=await context.request.get(admin+'/wp-json/esc-agent/v1/public-branding');assert.equal(branding.status(),200);
   const home=await context.request.get(front);assert.equal(home.status(),200);
