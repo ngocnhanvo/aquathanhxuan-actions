@@ -1,0 +1,11 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "e842951e93a2e167718d2db4d89af39f9dfffef9",
+  "intent": "Explicit public chat activation fence; admin LLM queue remains independent",
+  "files": [
+    "wp-content/mu-plugins/aqua-ai-llm-manager.php"
+  ]
+}
