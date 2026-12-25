@@ -20,7 +20,7 @@ const fixtureRows=`
 <section data-tablepress-preview="duplicate"><div id="duplicate-b" data-esc-builder-row="0">B</div></section>`;
 const parentSetup=`<script>
 window.fixtureCache=new Map();
-window.escVBSelectionCache={peek:key=>fixtureCache.get(key),load:async(key,fn)=>{let v=await fn();fixtureCache.set(key,v);return v},invalidateTable:table=>fixtureCache.delete('item:'+table)};
+window.escVBSelectionCache={peek:key=>fixtureCache.get(key),load:async(key,fn)=>{let v=await fn();fixtureCache.set(key,v);return v},invalidateTable:table=>fixtureCache.delete('item:'+table),clear:()=>fixtureCache.clear()};
 window.escVBSelectionBegin=()=>1;
 window.escVBSelectionFinish=()=>{};
 window.escVBGetTicket=async()=> 'a'.repeat(64);
