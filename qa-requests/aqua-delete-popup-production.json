@@ -4,5 +4,6 @@
   "astro": "ab62500e759298e251211796165e91982f4b11e7",
   "php": "a1cd5c33a3e1a8a598b857046dfeee2cb6c7eee4",
   "php_release": 51695458374,
-  "scope": "read-only"
+  "scope": "read-only",
+  "attempt": 2
 }
