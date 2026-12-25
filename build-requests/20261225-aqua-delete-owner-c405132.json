@@ -1,0 +1,7 @@
+{
+  "source_sha": "c405132263d46bd61f5fd8eaf42f73931cd7d8db",
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.com",
+  "reason": "Publish exact matching nested Aqua banner source ownership fix; verified cross-origin regression",
+  "source_qa": 51696072542
+}
