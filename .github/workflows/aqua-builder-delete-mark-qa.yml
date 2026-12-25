@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ngocnhanvo/aquathanhxuan-astro
-          ref: ab62500e759298e251211796165e91982f4b11e7
+          ref: c405132263d46bd61f5fd8eaf42f73931cd7d8db
           token: ${{secrets.SOURCE_REPO_PAT}}
           path: astro
           persist-credentials: false
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C backend rev-parse HEAD)" = "a1cd5c33a3e1a8a598b857046dfeee2cb6c7eee4"
-          test "$(git -C astro rev-parse HEAD)" = "ab62500e759298e251211796165e91982f4b11e7"
+          test "$(git -C astro rev-parse HEAD)" = "c405132263d46bd61f5fd8eaf42f73931cd7d8db"
           path=wp-content/plugins/esc-visual-builder/includes/item-section-ui.php
           php -l "backend/$path"
           cat > /tmp/render-builder.php <<'PHP'
