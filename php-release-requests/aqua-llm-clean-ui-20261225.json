@@ -1,0 +1,11 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "6b827b9da41b9d2ce65f2ce5c2f017315c03d156",
+  "intent": "Remove outdated read-only LLM panel after migration; preserve runtime, profiles and keys; no Full Build",
+  "files": [
+    "wp-content/mu-plugins/aqua-ai-llm-manager.php"
+  ]
+}

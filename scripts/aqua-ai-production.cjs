@@ -30,11 +30,12 @@ const {chromium}=require('playwright');
   assert.ok(locales>0);
   if(locales>1){await sel.selectOption({index:1});assert.equal(await page.locator('fieldset[data-aqua-brand-locale]:visible').count(),1);}
   assert.ok(await page.evaluate(()=>typeof wp?.media==='function'),'WordPress media picker loaded');
-  if(await page.locator('#aqua-current-llms').count()) {
-    assert.ok(await page.locator('#aqua-current-llms li').count()>0);
-    const modelCounts=await page.locator('#aqua-current-llms ol').evaluateAll(x=>x.map(y=>y.children.length));
-    console.log('PASS: legacy public queues read-only; model counts='+modelCounts.join('/')+'; not activated');
-  }
+  assert.equal(await page.locator('#aqua-current-llms').count(),0);
+  const queueCounts=await page.locator('#aqua-llm-queues .aqua-llm-list').evaluateAll(xs=>xs.map(x=>x.querySelectorAll('li').length));
+  const needsActivation=await page.locator('#aqua-llm-queues input[name="activate_public"]').count();
+  const importButton=await page.locator('input[name="operation"][value="import"]').count();
+  if(queueCounts[0]||queueCounts[1]||!needsActivation)assert.equal(importButton,0);
+  console.log('PASS: no legacy LLM summary; managed queue counts='+queueCounts.join('/')+'; public activation required='+Boolean(needsActivation)+'; import button='+importButton);
   console.log('PASS: one Cấu hình AI page, three managed queues, prompts, icon picker, localized greeting; no duplicate menu or legacy input');
   for(const path of ['/wp-admin/admin.php?page=aqua-agent-settings','/wp-admin/tools.php?page=aqua-agent-settings']){
    const response=await page.goto(admin+path,{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);
