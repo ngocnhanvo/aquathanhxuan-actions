@@ -1,0 +1,11 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "f8a6c53418408d0e4ac3d482927c84b623615060",
+  "intent": "Redirect authorized legacy AI menu bookmarks before WordPress permission check",
+  "files": [
+    "wp-content/mu-plugins/aqua-ai-menu-compat.php"
+  ]
+}
