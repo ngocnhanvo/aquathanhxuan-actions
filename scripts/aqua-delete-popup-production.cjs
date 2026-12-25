@@ -25,12 +25,13 @@ const {chromium}=require('playwright');
   assert.ok(Math.abs(geom.right-16)<2&&Math.abs(geom.bottom-16)<2&&geom.width<=390&&geom.backdrop==='rgba(15, 23, 42, 0.17)'&&geom.top==='4px',JSON.stringify(geom));
   await page.locator('#esc-vb-item-delete-dismiss').click();await mark.first().waitFor({state:'detached'});await dialog.waitFor({state:'hidden'});
   const labels=await Promise.all(['new','duplicate','edit','delete'].map(id=>page.locator('#esc-vb-item-'+id).textContent()));assert.deepEqual(labels.map(x=>x.trim()),['Thêm','Nhân bản','Sửa','Xóa']);
+  await frame.evaluate(()=>{window.qaDeleteMessages=[];window.addEventListener('message',event=>{if(event.data?.type==='esc-vb-item-delete-mark')window.qaDeleteMessages.push(event.data);});});
   const banner=frame.locator('[data-tablepress-preview="home_00"] [data-esc-builder-image-row]:visible').first();
   if(await banner.count()){
     const row=await banner.getAttribute('data-esc-builder-image-row');await banner.click({position:{x:5,y:5}});
     await page.waitForFunction(row=>document.getElementById('esc-vb-item-context')?.textContent?.includes('home_00 · dòng '+(Number(row)+1)),row);
     await deletion.click();await dialog.waitFor({state:'visible'});await page.waitForFunction(()=>!document.getElementById('esc-vb-item-delete-confirm')?.disabled);
-    await mark.first().waitFor({state:'attached'});
+    try{await mark.first().waitFor({state:'attached',timeout:6000});}catch(error){const diag=await frame.evaluate(()=>({messages:window.qaDeleteMessages,roots:[...document.querySelectorAll('[data-tablepress-preview="home_00"]')].map(r=>({tag:r.tagName,source:r.getAttribute('data-esc-source-table'),rows:[...r.querySelectorAll('[data-esc-builder-image-row],[data-esc-builder-row],[data-esc-builder-cell-row]')].map(n=>({tag:n.tagName,row:n.getAttribute('data-esc-builder-row'),img:n.getAttribute('data-esc-builder-image-row'),cell:n.getAttribute('data-esc-builder-cell-row'),owner:n.closest('[data-tablepress-preview],[data-esc-source-table]')?.getAttribute('data-tablepress-preview'),source:n.closest('[data-tablepress-preview],[data-esc-source-table]')?.getAttribute('data-esc-source-table')})).slice(0,25)}))}));console.log('AQUA_GENERIC_MARK_DIAGNOSTIC='+JSON.stringify(diag));throw error;}
     const owners=await mark.evaluateAll(nodes=>nodes.map(n=>({row:n.getAttribute('data-esc-builder-image-row')||n.getAttribute('data-esc-builder-row'),owner:n.closest('[data-tablepress-preview]')?.getAttribute('data-tablepress-preview')||'mobile'})));
     assert.ok(owners.length>0&&owners.every(n=>n.row===row&&(n.owner==='home_00'||n.owner==='mobile')),JSON.stringify(owners));
     await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});await mark.first().waitFor({state:'detached'});
