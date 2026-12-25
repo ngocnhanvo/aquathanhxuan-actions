@@ -1,0 +1,23 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "d95eebf116d12c9be2390c6903f0a342b90b3827",
+  "intent": "ESC AI Aqua independent local vault, model queues, admin assistant, conversation and RAG navigation; no frontend build",
+  "files": [
+    "wp-content/mu-plugins/aqua-agent-conversations.php",
+    "wp-content/mu-plugins/aqua-agent-public-settings.php",
+    "wp-content/mu-plugins/aqua-ai-admin-runtime.php",
+    "wp-content/mu-plugins/aqua-ai-key-vault.php",
+    "wp-content/mu-plugins/aqua-ai-llm-manager.php",
+    "wp-content/mu-plugins/aqua-ai-menu-compat.php",
+    "wp-content/mu-plugins/esc-agent-admin-history.php",
+    "wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php",
+    "wp-content/mu-plugins/esc-agent/src/Core/OpenAICompatibleProviderClient.php",
+    "wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php",
+    "wp-content/mu-plugins/esc-ai-admin-agent.php",
+    "wp-content/mu-plugins/esc-ai-connector.php",
+    "wp-content/mu-plugins/esc-zz-agent-rag.php"
+  ]
+}

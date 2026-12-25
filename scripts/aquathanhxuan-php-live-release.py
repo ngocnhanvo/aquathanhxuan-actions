@@ -19,6 +19,15 @@ from urllib.parse import urlsplit
 
 SOURCE = Path("source-php")
 FILES = (
+    "wp-content/mu-plugins/aqua-ai-key-vault.php",
+    "wp-content/mu-plugins/aqua-ai-llm-manager.php",
+    "wp-content/mu-plugins/aqua-ai-admin-runtime.php",
+    "wp-content/mu-plugins/esc-ai-connector.php",
+    "wp-content/mu-plugins/esc-ai-admin-agent.php",
+    "wp-content/mu-plugins/aqua-ai-menu-compat.php",
+    "wp-content/mu-plugins/esc-agent-admin-history.php",
+    "wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php",
+    "wp-content/mu-plugins/esc-agent/src/Core/OpenAICompatibleProviderClient.php",
     "aquathanhxuan-image-delta.php",
     "wp-content/plugins/github-trigger/aqua-build-queue.php",
     "wp-content/plugins/github-trigger/aqua-live-products.php",

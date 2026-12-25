@@ -85,6 +85,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if test -f source-php/tests/aqua-esc-ai-contract.php; then
+            php -l source-php/wp-content/mu-plugins/aqua-agent-conversations.php
+            php -l source-php/wp-content/mu-plugins/aqua-agent-public-settings.php
+            php -l source-php/wp-content/mu-plugins/aqua-ai-admin-runtime.php
+            php -l source-php/wp-content/mu-plugins/aqua-ai-key-vault.php
+            php -l source-php/wp-content/mu-plugins/aqua-ai-llm-manager.php
+            php -l source-php/wp-content/mu-plugins/aqua-ai-menu-compat.php
+            php -l source-php/wp-content/mu-plugins/esc-agent-admin-history.php
+            php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/LlmProviderConfig.php
+            php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/OpenAICompatibleProviderClient.php
+            php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/TelemetryPlanner.php
+            php -l source-php/wp-content/mu-plugins/esc-ai-admin-agent.php
+            php -l source-php/wp-content/mu-plugins/esc-ai-connector.php
+            php -l source-php/wp-content/mu-plugins/esc-zz-agent-rag.php
+            php source-php/tests/aqua-esc-ai-contract.php source-php
+          fi
           php -l source-php/aquathanhxuan-image-delta.php
           php -l source-php/aquathanhxuan-unzip.php
           if test -f source-php/tests/aqua-live-wake-bootstrap.test.php; then php source-php/tests/aqua-live-wake-bootstrap.test.php; fi
