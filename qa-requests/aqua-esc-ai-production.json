@@ -1,7 +1,7 @@
 {
   "project": "aquathanhxuan.com",
   "read_only": true,
-  "source_sha": "6b827b9da41b9d2ce65f2ce5c2f017315c03d156",
-  "release_run": 51710706972,
-  "intent": "Verify the legacy LLM panel is removed and read current managed queue activation without writes"
+  "source_sha": "7455a212d056fe4df593648184c23e2e83af6fb0",
+  "release_run": 51715521810,
+  "intent": "Verify real WordPress editable nonempty Planner and Phản hồi fields, independent default reset guidance, existing queues and public site"
 }
