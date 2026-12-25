@@ -13,7 +13,7 @@ const fixtureRows=`
 <section data-tablepress-preview="missing"><article id="missing-card" data-esc-builder-row="0">No matching visual row</article></section>
 <section data-tablepress-preview="simple"><article id="simple-0" data-esc-builder-row="0">Remaining</article><article id="simple-1" data-esc-builder-row="1">Delete this</article></section>
 <section data-tablepress-preview="fail"><article id="fail-card" data-esc-builder-row="0">Failed save</article></section>
-<section data-tablepress-preview="home_00"><div data-home-slider id="home-00-slider-desktop"><figure id="desktop-card" data-home-slide data-esc-builder-image-row="0">Desktop</figure></div></section>
+<section data-tablepress-preview="home_00"><div data-home-slider id="home-00-slider-desktop" data-esc-source-table="home_00"><figure id="desktop-card" data-home-slide data-esc-builder-image-row="0">Desktop</figure></div></section>
 <section><div data-home-slider id="home-00-slider-mobile"><figure id="mobile-card" data-home-slide data-esc-builder-image-row="0">Mobile</figure></div></section>
 <section data-tablepress-preview="outer"><div data-esc-source-table="product_ref"><article id="product-2" data-esc-builder-product-id="222">222</article><article id="product-1" data-esc-builder-product-id="111">111</article></div></section><section data-tablepress-preview="unrelated"><div data-esc-source-table="other_ref"><article id="other-product" data-esc-builder-product-id="111">Other</article></div></section>
 <section data-tablepress-preview="duplicate"><div id="duplicate-a" data-esc-builder-row="0">A</div></section>
