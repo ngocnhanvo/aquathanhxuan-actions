@@ -3,5 +3,5 @@
   "read_only": true,
   "source_sha": "7455a212d056fe4df593648184c23e2e83af6fb0",
   "release_run": 51715521810,
-  "intent": "Retry authenticated readiness after browser runner DNS failure; verify actual prompt fields and untouched queue"
+  "intent": "Use existing authenticated production QA outside container after two verified DNS failures; read actual WordPress prompt form"
 }

@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   qa:
+    if: github.event.head_commit.message != 'Check live Aqua prompts over verified HTTPS'
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.55.0-noble
@@ -24,3 +25,16 @@ jobs:
           WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
           WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
         run: node scripts/aqua-ai-production.cjs
+  http-qa:
+    if: github.event.head_commit.message == 'Check live Aqua prompts over verified HTTPS'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the authenticated WordPress prompt form
+        env:
+          WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
+          WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
+        run: python3 scripts/aqua-ai-production-http.py
