@@ -1,0 +1,11 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "a1cd5c33a3e1a8a598b857046dfeee2cb6c7eee4",
+  "files": [
+    "wp-content/plugins/esc-visual-builder/includes/item-section-ui.php"
+  ],
+  "intent": "Publish verified Aqua compact delete dialog, exact red target marker and four compact labels; no CMS writes"
+}
