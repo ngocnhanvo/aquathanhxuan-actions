@@ -8,7 +8,12 @@ const {chromium}=require('playwright');
   // No CMS writes or model calls are permitted during this acceptance.
   await context.route(/\/wp-json\/esc-(?:ai-agent|agent)\/v1\/(?:chat|action|attachment)\b/,r=>r.abort());
   const page=await context.newPage();page.setDefaultTimeout(25000);
-  await page.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded'});
+  for(let attempt=0;;attempt++){
+    try{await page.goto(admin+'/wp-login.php',{waitUntil:'domcontentloaded'});break;}
+    catch(e){if(attempt>=2||!/(ERR_NAME_NOT_RESOLVED|ERR_CONNECTION_RESET|ERR_CONNECTION_TIMED_OUT|ERR_CONNECTION_CLOSED)/.test(String(e.message)))throw e;
+      console.log('Transient WP readiness error; retry '+(attempt+1));
+      await new Promise(r=>setTimeout(r,3000));}
+  }
   await page.locator('#user_login').fill(process.env.WP_ADMIN_USERNAME);
   await page.locator('#user_pass').fill(process.env.WP_ADMIN_PASSWORD);
   if(await page.locator('#loginform input[type="number"],#loginform input[name*="captcha" i],#loginform input[id*="captcha" i],#loginform input[name*="math" i]').count())throw Error('Owner authentication challenge');
