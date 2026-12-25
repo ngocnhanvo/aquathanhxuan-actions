@@ -1,0 +1,14 @@
+{
+  "project": "aquathanhxuan.com",
+  "environment": "production",
+  "php_source_repo": "ngocnhanvo/aquathanhxuan-php",
+  "source_branch": "master",
+  "source_sha": "5b13cde0a0ba4641160075f1c1aa755ae662b391",
+  "intent": "Unified Cấu hình AI with existing Aqua public settings and legacy priority import; no CMS mutations, no Full Build",
+  "files": [
+    "wp-content/mu-plugins/aqua-agent-public-settings.php",
+    "wp-content/mu-plugins/esc-ai-admin-agent.php",
+    "wp-content/mu-plugins/aqua-ai-menu-compat.php",
+    "wp-content/mu-plugins/aqua-ai-llm-manager.php"
+  ]
+}
