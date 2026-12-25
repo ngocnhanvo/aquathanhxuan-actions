@@ -1,0 +1,26 @@
+name: Aqua ESC AI production read-only acceptance
+on:
+  push:
+    branches: [main]
+    paths: ['qa-requests/aqua-esc-ai-production.json']
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.55.0-noble
+      options: --ipc=host
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.55.0
+      - env:
+          WP_ADMIN_USERNAME: ${{secrets.WP_ADMIN_USERNAME}}
+          WP_ADMIN_PASSWORD: ${{secrets.WP_ADMIN_PASSWORD}}
+        run: node scripts/aqua-ai-production.cjs
