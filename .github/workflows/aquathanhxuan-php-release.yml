@@ -99,6 +99,11 @@ jobs:
             php -l source-php/wp-content/mu-plugins/esc-ai-admin-agent.php
             php -l source-php/wp-content/mu-plugins/esc-ai-connector.php
             php -l source-php/wp-content/mu-plugins/esc-zz-agent-rag.php
+            php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/AquaAgentSettings.php
+            php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/Planner.php
+            php -l source-php/wp-content/mu-plugins/esc-agent/src/Core/AgentSynthesisPrompt.php
+            php source-php/tests/aqua-agent-public-prompts.test.php source-php
+            php source-php/tests/aqua-agent-public-settings.test.php
             php source-php/tests/aqua-esc-ai-contract.php source-php
           fi
           php -l source-php/aquathanhxuan-image-delta.php

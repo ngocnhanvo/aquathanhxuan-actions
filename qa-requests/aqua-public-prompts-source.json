@@ -1,4 +1,4 @@
 {
-  "source_sha": "b1d767fda1b01f91cf5876dd4c52bb4941129cf3",
-  "intent": "Prove the prompt regression fails before implementation"
+  "source_sha": "7455a212d056fe4df593648184c23e2e83af6fb0",
+  "intent": "Verify actual two-stage editable business prompt runtime and regressions"
 }
