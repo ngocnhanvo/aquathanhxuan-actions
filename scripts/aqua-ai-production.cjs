@@ -30,6 +30,7 @@ const {chromium}=require('playwright');
   console.log('PASS: distinct 3 LLM queues, no imported key or managed-public switch');
   const legacy=await page.goto(admin+'/wp-admin/tools.php?page=aqua-agent-settings',{waitUntil:'domcontentloaded'});
   console.log('LEGACY route status='+legacy.status()+' path='+new URL(page.url()).pathname+' page='+new URL(page.url()).searchParams.get('page')+' h1='+JSON.stringify((await page.locator('h1').allTextContents()).slice(0,2)));
+  assert.equal(legacy.status(),200); assert.ok(page.url().includes('/admin.php?page=aqua-agent-settings'),'legacy route must redirect');
   await page.goto(admin+'/wp-admin/admin.php?page=aqua-agent-settings',{waitUntil:'domcontentloaded'});
   const select=page.locator('#aqua-brand-locale');await select.waitFor();
   const locales=await select.locator('option').count();
