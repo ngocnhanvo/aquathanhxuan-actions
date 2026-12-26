@@ -1,0 +1,6 @@
+{
+  "environment": "production",
+  "frontend_host": "aquathanhxuan.com",
+  "source_sha": "1502ff88f9985e44f5014a72c880cbeb71f55af1",
+  "reason": "Fix accessibility of chatbot conversation role"
+}
