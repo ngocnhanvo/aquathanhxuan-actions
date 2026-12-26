@@ -1,0 +1,134 @@
+name: Aqua chat ARIA production QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aqua-chat-aria-production-qa.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --ipc=host
+    env:
+      SITE: https://aquathanhxuan.com
+      EXPECTED_SHA: 1502ff88f9985e44f5014a72c880cbeb71f55af1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ngocnhanvo/aquathanhxuan-astro
+          ref: 1502ff88f9985e44f5014a72c880cbeb71f55af1
+          token: ${{ secrets.SOURCE_REPO_PAT }}
+          persist-credentials: false
+          path: source
+      - name: Install isolated QA dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa/scripts qa/src/lib/agent qa/reports
+          cp source/scripts/aqua-agent-chat-{browser,runtime}.test.mjs qa/scripts/
+          cp source/src/lib/agent/chatRuntime.mjs qa/src/lib/agent/
+          cd qa
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.64.0 axe-core@4.11.1 lighthouse@13.5.0 jsdom@20
+      - name: Source regression and runtime contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const widget=fs.readFileSync('source/src/astro/components/Tool/ContactWidget.astro','utf8');
+          const tag=widget.match(/<div\s+id="chat-messages"[\s\S]*?>/)[0];
+          assert.match(tag,/role="log"/);
+          assert.match(tag,/tabindex="0"/);
+          assert.match(tag,/aria-label="Nội dung hội thoại"/);
+          console.log('AQUA_CHAT_ARIA_SOURCE_PASS');
+          JS
+          cd qa
+          node --test scripts/aqua-agent-chat-runtime.test.mjs
+      - name: Wait for exact deployed source marker, read only
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          const deadline=Date.now()+7*60*1000;
+          let last='';
+          while(Date.now()<deadline){
+            try {
+              const r=await fetch(process.env.SITE+'/aquathanhxuan-staging-build.json?qa='+Date.now(),{headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(10000)});
+              if(r.ok){const m=await r.json();last=String(m.commit||'');if(last===process.env.EXPECTED_SHA){console.log('AQUA_ARIA_DEPLOY_SHA='+last);process.exit(0);}}
+            }catch(e){last=e.name;}
+            await new Promise(r=>setTimeout(r,10000));
+          }
+          throw new Error('Expected production source not ready; last marker='+last);
+          JS
+      - name: Browser and axe audit on open chat, no real AI writes
+        working-directory: qa
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
+          import {createRequire} from 'node:module';
+          const require=createRequire(import.meta.url);
+          const browser=await chromium.launch({args:['--no-sandbox']});
+          try {
+            for (const viewport of [{width:1440,height:900},{width:390,height:844}]){
+              const page=await browser.newPage({viewport});
+              await page.route('**/api/agent/**',async route=>{
+                const path=new URL(route.request().url()).pathname;
+                if(path==='/api/agent/public-config')return route.fulfill({json:{branding:{vi:{title:'Aqua QA',greeting:'Xin chào'}}}});
+                if(path==='/api/agent/history')return route.fulfill({json:[]});
+                return route.abort();
+              });
+              await page.goto(process.env.SITE+'/?aria_qa='+Date.now(),{waitUntil:'domcontentloaded',timeout:45000});
+              await page.locator('#ai-agent-btn').click();
+              await page.locator('#open-agent-from-consultation').click();
+              const chat=page.getByRole('log',{name:'Nội dung hội thoại',exact:true});
+              await chat.waitFor({state:'visible'});
+              assert.equal(await chat.count(),1);
+              assert.equal(await chat.getAttribute('tabindex'),'0');
+              await chat.focus();
+              assert.equal(await page.evaluate(()=>document.activeElement?.id),'chat-messages');
+              await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+              const report=await page.evaluate(async()=>await axe.run('#chat-messages',{runOnly:{type:'rule',values:['aria-prohibited-attr']}}));
+              assert.equal(report.violations.length,0,JSON.stringify(report.violations.map(x=>({id:x.id,nodes:x.nodes.map(n=>n.target)}))));
+              console.log('AQUA_CHAT_ARIA_AXE_PASS '+JSON.stringify({viewport,role:await chat.getAttribute('role'),violations:report.violations.length,passes:report.passes.map(x=>x.id)}));
+              await page.close();
+            }
+          }finally{await browser.close();}
+          JS
+          AQUA_AGENT_TEST_URL="$SITE/" node scripts/aqua-agent-chat-browser.test.mjs
+      - name: Lighthouse accessibility mobile and desktop
+        working-directory: qa
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          for device in mobile desktop; do
+            flags=()
+            if [ "$device" = desktop ]; then flags+=(--preset=desktop); fi
+            ./node_modules/.bin/lighthouse "$SITE/" --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" "${flags[@]}" --only-categories=accessibility --output=json --output-path="reports/$device.json" --quiet --max-wait-for-load=60000
+            DEVICE="$device" node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const report=JSON.parse(fs.readFileSync('reports/'+process.env.DEVICE+'.json','utf8'));
+          assert.equal(report.runtimeError,undefined);
+          const audit=report.audits['aria-prohibited-attr'];
+          assert(audit,'Missing ARIA prohibited attribute audit');
+          const nodes=(audit.details?.items||[]).map(x=>x.node?.selector||x.node?.snippet||'');
+          assert(!nodes.some(x=>x.includes('chat-messages')),'Original chat ARIA issue remains');
+          console.log('AQUA_LIGHTHOUSE_ARIA '+JSON.stringify({device:process.env.DEVICE,accessibility:Math.round(report.categories.accessibility.score*100),auditScore:audit.score,violations:nodes}));
+          JS
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aqua-chat-aria-lighthouse
+          path: qa/reports/
+          if-no-files-found: ignore
+          retention-days: 7
